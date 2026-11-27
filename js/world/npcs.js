@@ -165,6 +165,61 @@
     return AMBIENT_LOCALS[zoneId] || [];
   }
 
+  function formatVND(amount) {
+    const abs = Math.abs(Math.round(amount || 0));
+    return (amount < 0 ? '-' : '') + abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+  }
+
+  /**
+   * Builds a concise (<=2 sentences) priority reaction for Bà Tâm, Chú Hùng, Anh Tuấn, or Chị Hoa.
+   */
+  function buildPersonalNpcReaction(npcId, sim) {
+    if (!sim) return null;
+    const dl = sim.getNextDebtDeadline ? sim.getNextDebtDeadline() : { dueDay: 7, remainingMin: 2000000 };
+    const debtText = sim.formatDebtProgressText ? sim.formatDebtProgressText() : `Đã trả ${formatVND(sim.totalDebtPaid)}`;
+
+    if (npcId === 'ba_tam') {
+      if ((sim.statuses?.injured || 0) > 0 || sim.health <= 45) {
+        return 'Nhìn cậu đi đứng nhăn nhó chắc vừa va chạm hay đau lưng rồi. Chạy sang Nhà Thuốc đầu Chợ (Khu 6) băng bó lấy liều thuốc cho lành hẳn kẻo mất công nhé!';
+      }
+      if (sim.hunger <= 35) {
+        return 'Mặt mày xanh xao thế kia là bụng đói lả rồi đấy! Ghé ngay Quán Cơm Bình Dân ở Mặt Phố Cổ (Khu 2) làm suất cơm nóng lấy sức đi!';
+      }
+      if ((sim.stats?.shiftsAttempted || 0) >= 1) {
+        return 'Chịu khó lăn lộn kiếm tiền thế là quý rồi, nhớ giữ sức và tắm giặt trước khi xin việc quán ăn. Có mệt thì về ngay phòng trọ ngả lưng một lát!';
+      }
+      return 'Ngõ tuy cũ nhưng có chỗ che mưa nắng giá 35.000đ/đêm là ổn định rồi. Mới tới cứ sang Bãi Xe Khu 4 tập thử một lượt rồi nhận ca đầu tiên nhé!';
+    }
+
+    if (npcId === 'chu_hung') {
+      if (sim.keyErrand?.status === 'accepted' && sim.day <= sim.keyErrand.dueDay) {
+        return 'Nghe nói cậu vừa nhận lời mai đưa chùm chìa khóa cho chị Hoa hộ anh Tuấn à? Giữ đúng hẹn trước 10:00 sáng mai để lấy uy tín đầu phố nhé!';
+      }
+      if (sim.quests?.chu_hung_trust === 'active') {
+        return `Lời hứa "Chữ Tín Đầu Phố" ta vẫn nhớ: ${debtText} · Uy tín ${sim.reputation}/14. Đủ mốc qua đây ta lì xì mở hàng!`;
+      }
+      if ((sim.totalDebtPaid || 0) > 0) {
+        return `Ta nhớ rõ cậu đã trả được ${formatVND(sim.totalDebtPaid)} tiền nợ rồi (${debtText}). Giữ nhịp làm ăn đàng hoàng thì chủ nợ không làm khó nổi đâu!`;
+      }
+      return `Cháu chưa trả đồng nợ nào đâu đấy, mốc Ngày ${dl.dueDay} cần tối thiểu ${formatVND(dl.remainingMin)}. Muốn tra thêm đường làm ăn bấm nút Hỏi thêm ngay dưới!`;
+    }
+
+    if (npcId === 'anh_tuan') {
+      if (sim.keyErrand?.status === 'declined' && sim.day > sim.keyErrand.declinedDay) {
+        return 'Hôm qua tôi nhờ người khác chạy qua đưa chùm chìa cho chị Hoa rồi, cậu đừng ngại. Cứ lo cày cuốc ổn định, rảnh quay lại bãi xe phụ tôi tiếp!';
+      }
+      if (sim.stats?.lastParkingOutcome === 'mistake') {
+        return 'Ca trông xe vừa rồi cậu nhầm vé làm trầy xe nên bị trừ tiền đền đấy, lần sau nhớ đọc kỹ số vé phấn nhé. Chăm chỉ sửa sai rồi anh em mình tính tiếp việc khác!';
+      }
+      if (sim.stats?.lastParkingOutcome === 'clean') {
+        return 'Hôm trước cậu trả xe đúng vé chuẩn từng chiếc một, khách bãi này ưng cái bụng lắm! Quen tay rồi thì cứ qua phụ tôi hoặc học thêm bằng Shipper nhé!';
+      }
+      return 'Làm bãi xe văn phòng nhớ đọc đúng số vé phấn kẻo đền 90.000đ oan. Nếu chưa quen, vào bãi bấm tập thử 1 lượt miễn phí trước rồi hãy bấm ca thật!';
+    }
+
+    return null;
+  }
+
   /**
    * Builds context-aware guidance tailored to Minh's current vitals, debt, hygiene, and goals.
    */
@@ -186,7 +241,7 @@
       tips.push('❤️ Sức khỏe dưới 40 không thể đi Phụ hồ — nhớ ăn cơm hoặc mua thuốc bổ ở Khu 6 Chợ.');
     }
     if (daysLeft <= 2 && dl.remainingMin > 0 && sim.debt > 0) {
-      tips.push(`📅 Sắp chốt nợ Ngày ${dl.dueDay} (còn ${daysLeft} ngày)! Cần trả thêm tối thiểu ${Math.round(dl.remainingMin / 1000)}k tại Sổ Nợ Khu 1.`);
+      tips.push(`📅 Sắp chốt nợ Ngày ${dl.dueDay} (còn ${daysLeft} ngày)! Cần trả thêm tối thiểu ${formatVND(dl.remainingMin)} tại Sổ Nợ Khu 1.`);
     }
     if (sim.flags?.outfitWishlist) {
       const wDef = cfg?.OUTFIT_DEFS?.[sim.flags.outfitWishlist];
@@ -194,7 +249,7 @@
         if (sim.money >= wDef.cost) {
           tips.push(`⭐ Tin vui: Bạn đã đủ tiền mua "${wDef.name}" rồi! Quay lại Sạp Cô Lan (Khu 6 Chợ) để rước về!`);
         } else {
-          tips.push(`⭐ Mục tiêu: Còn thiếu ${Math.round((wDef.cost - sim.money) / 1000)}k nữa là mua được "${wDef.name}" ở Khu 6 Chợ.`);
+          tips.push(`⭐ Mục tiêu: Còn thiếu ${formatVND(wDef.cost - sim.money)} nữa là mua được "${wDef.name}" ở Khu 6 Chợ.`);
         }
       }
     }
@@ -215,6 +270,7 @@
     AMBIENT_LOCALS,
     getZoneNpcs,
     getZoneAmbientLocals,
+    buildPersonalNpcReaction,
     buildContextualAdvice
   };
 })(typeof window !== 'undefined' ? window : globalThis);

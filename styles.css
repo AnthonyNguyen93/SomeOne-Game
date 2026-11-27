@@ -166,11 +166,47 @@ html, body {
   color: #f4ebd9;
   font-weight: 500;
 }
+.story-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pin-badge {
+  background: rgba(255, 210, 105, 0.16);
+  border: 1px solid rgba(255, 210, 105, 0.65);
+  color: #ffe9b2;
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pin-badge.hidden, .btn.hidden { display: none; }
 .story-btn {
   background: rgba(229, 184, 105, 0.15);
   border-color: rgba(229, 184, 105, 0.6);
   color: #ffe5a8;
   font-weight: 600;
+}
+
+.action-preview-box {
+  background: #121722;
+  border: 1px solid rgba(82, 152, 230, 0.42);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #cfe3ff;
+}
+.mg-settle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: rgba(12, 14, 20, 0.55);
+  border-radius: 6px;
+  font-size: 13.5px;
 }
 
 kbd {
@@ -226,6 +262,18 @@ kbd {
   .main-grid { grid-template-columns: 1fr; flex: none; }
   .stage-wrap { aspect-ratio: 16 / 9; height: auto; }
   .side-panel { height: auto; }
+}
+
+@media (max-width: 540px) {
+  .shell { padding: 6px 8px; gap: 6px; }
+  .top-hud, .zone-bar, .story-banner { padding: 7px 9px; gap: 6px; }
+  .modal-backdrop { padding: 8px; }
+  .modal-card { padding: 13px 14px; max-height: 92vh; }
+  .mg-parking-grid, .mg-settle-grid { grid-template-columns: 1fr; }
+  .mg-bike-plate { font-size: 15px; word-break: break-word; }
+  .mg-scrap-grid, .mg-flyer-lanes, .mg-waiter-orders, .mg-kitchen-grid, .mg-ing-grid, .mg-mascot-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .profile-card, .vitals-card, .log-card {

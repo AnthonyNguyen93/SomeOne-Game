@@ -75,11 +75,29 @@
       this.talkedNpcsToday = [];
 
       this.stats = {
+        shiftsAttempted: 0,
         shiftsCompleted: 0,
         jobCounts: {},
-        totalEarned: 0
+        jobAttemptCounts: {},
+        totalEarned: 0,
+        firstShiftClean: null,
+        lastShift: null,
+        lastParkingOutcome: null,
+        todaySummary: null,
+        yesterdaySummary: null
       };
       this.quests = {}; // questId -> 'active' | 'claimed'
+      this.keyErrand = {
+        status: 'none', // 'none' | 'accepted' | 'declined' | 'completed_ontime' | 'completed_late'
+        offeredDay: null,
+        dueDay: null,
+        declinedDay: null,
+        completedDay: null,
+        completedOnTime: null,
+        rewardPaid: false
+      };
+      this.worldState = { zoneId: 'alley', playerX: 360 };
+      this.pinnedDest = null;
 
       this.flags = {
         overdueStrikes: 0,
@@ -88,6 +106,8 @@
         outfitWishlist: null,
         completedSideStories: [],
         seenStories: [],
+        parkingPracticeDone: false,
+        morningBanner: null,
         ending: null
       };
 
@@ -151,6 +171,75 @@
         remainingMin: Math.max(0, this.debt),
         isFinal: true
       };
+    }
+
+    setWorldPosition(zoneId, playerX) {
+      const Zones = global.HanoiZones;
+      const z = Zones ? Zones.getZone(zoneId) : null;
+      const validZoneId = z ? z.id : (typeof zoneId === 'string' && zoneId ? zoneId : 'alley');
+      const maxW = z ? z.width : 1280;
+      const clampedX = Math.max(46, Math.min(maxW - 46, Math.round(Number.isFinite(playerX) ? playerX : 360)));
+      this.worldState = { zoneId: validZoneId, playerX: clampedX };
+    }
+
+    setPinnedDest(dest = null) {
+      if (!dest || !dest.zoneId) {
+        this.pinnedDest = null;
+        return null;
+      }
+      this.pinnedDest = {
+        zoneId: dest.zoneId,
+        spotId: dest.spotId || null,
+        label: dest.label || ''
+      };
+      return this.pinnedDest;
+    }
+
+    previewActionOutcome(opts = {}) {
+      const hours = Math.max(0, Number(opts.hours) || 0);
+      const hungerDelta = Number(opts.hungerDelta) || 0;
+      const staminaDelta = Number(opts.staminaDelta) || 0;
+      const moneyDelta = Number(opts.moneyDelta) || 0;
+
+      const startHour = this.hour;
+      const endHourRaw = startHour + hours;
+      const crossesDay = endHourRaw >= CFG.END_HOUR;
+      const endHourDisplay = crossesDay ? CFG.START_HOUR : endHourRaw;
+      const endHourLabel = crossesDay
+        ? `06:00 (Qua ngày ${this.day + 1})`
+        : `${String(endHourDisplay).padStart(2, '0')}:00`;
+
+      // Exact same hunger ordering as applyAction + advanceTime
+      const afterActionHunger = clamp(this.hunger + hungerDelta);
+      const hungerDrain = hours * CFG.HUNGER_DRAIN_PER_HOUR;
+      const projectedHunger = clamp(afterActionHunger - hungerDrain);
+      const projectedStamina = clamp(this.stamina + staminaDelta);
+
+      return {
+        startHour,
+        endHourRaw,
+        endHourLabel,
+        crossesDay,
+        hungerBefore: this.hunger,
+        projectedHunger,
+        staminaBefore: this.stamina,
+        projectedStamina,
+        moneyAfter: this.money + moneyDelta
+      };
+    }
+
+    formatDebtProgressText() {
+      const dl = this.getNextDebtDeadline();
+      if (this.debt <= 0) {
+        return `Đã trả ${formatVND(this.totalDebtPaid)} · Đã sạch nợ!`;
+      }
+      if (dl.isFinal) {
+        return `Đã trả ${formatVND(this.totalDebtPaid)} · Còn ${formatVND(this.debt)} cho hạn cuối Ngày ${dl.dueDay}`;
+      }
+      if (dl.remainingMin <= 0) {
+        return `Đã trả ${formatVND(this.totalDebtPaid)} · Đã đủ chỉ tiêu kỳ Ngày ${dl.dueDay} (Tổng nợ còn ${formatVND(this.debt)})`;
+      }
+      return `Đã trả ${formatVND(this.totalDebtPaid)} · Còn ${formatVND(dl.remainingMin)} cho kỳ này`;
     }
 
     canAfford(cost) {
@@ -461,6 +550,107 @@
       return { ok: true, def };
     }
 
+    // ==================== PHASE 2: CHÌA KHÓA ĐỂ QUÊN (KEY ERRAND) ====================
+    canOfferKeyErrand() {
+      return (
+        !this.isGameOver() &&
+        (this.stats?.shiftsAttempted || 0) >= 1 &&
+        this.keyErrand?.status === 'none' &&
+        this.day < CFG.MAX_DAYS
+      );
+    }
+
+    acceptKeyErrand() {
+      if (!this.canOfferKeyErrand()) return { ok: false, reason: 'CANNOT_OFFER' };
+      const dueDay = this.day + 1;
+      this.keyErrand = {
+        status: 'accepted',
+        offeredDay: this.day,
+        dueDay,
+        declinedDay: null,
+        completedDay: null,
+        completedOnTime: null,
+        rewardPaid: false
+      };
+      this.setPinnedDest({
+        zoneId: 'food_street',
+        spotId: 'waiter_job',
+        label: 'Quán Phở Chị Hoa (Khu 3 · trước 10:00)'
+      });
+      this.addLog(
+        `Nhận lời Anh Tuấn: Ngày ${dueDay} từ 06:00 đến trước 10:00 giao chùm chìa khóa cho Chị Hoa ở quán phở Khu 3 (nhận 40.000đ).`,
+        'info'
+      );
+      return { ok: true, dueDay };
+    }
+
+    declineKeyErrand() {
+      if (!this.canOfferKeyErrand()) return { ok: false, reason: 'CANNOT_OFFER' };
+      this.keyErrand = {
+        status: 'declined',
+        offeredDay: this.day,
+        dueDay: null,
+        declinedDay: this.day,
+        completedDay: null,
+        completedOnTime: null,
+        rewardPaid: false
+      };
+      this.addLog('Từ chối khéo việc giao chìa khóa hộ Anh Tuấn để tập trung lo ca làm của mình.', 'info');
+      return { ok: true };
+    }
+
+    getKeyErrandDeliveryStatus() {
+      const ke = this.keyErrand;
+      if (!ke || ke.status === 'none' || ke.status === 'declined') return ke?.status || 'none';
+      if (ke.status === 'completed_ontime' || ke.status === 'completed_late') return ke.status;
+      if (this.day < ke.dueDay) return 'before_due';
+      if (this.day === ke.dueDay && this.hour < 10) return 'ontime';
+      return 'late';
+    }
+
+    deliverKeyErrand() {
+      const st = this.getKeyErrandDeliveryStatus();
+      if (st !== 'ontime' && st !== 'late') {
+        return { ok: false, reason: st };
+      }
+      if (this.keyErrand.rewardPaid) {
+        return { ok: false, reason: 'ALREADY_REWARDED' };
+      }
+
+      if (st === 'ontime') {
+        this.keyErrand.status = 'completed_ontime';
+        this.keyErrand.completedDay = this.day;
+        this.keyErrand.completedOnTime = true;
+        this.keyErrand.rewardPaid = true;
+        this.money += 40000;
+        this.mood = clamp(this.mood + 6);
+        this.reputation = clamp(this.reputation + 2);
+        this.stats.todaySummary = 'giao chìa khóa cho Chị Hoa đúng hẹn (Khu 3)';
+        if (this.pinnedDest?.zoneId === 'food_street') {
+          this.pinnedDest = null;
+        }
+        this.addLog(
+          'Giao chùm chìa khóa cho Chị Hoa trước 10:00: Nhận 40.000đ tiền công, +6 Tinh thần, +2 Uy tín! Chị Hoa cũng giới thiệu việc bưng bê ở quán.',
+          'good'
+        );
+        return { ok: true, onTime: true, money: 40000 };
+      }
+
+      this.keyErrand.status = 'completed_late';
+      this.keyErrand.completedDay = this.day;
+      this.keyErrand.completedOnTime = false;
+      this.keyErrand.rewardPaid = false;
+      this.mood = clamp(this.mood + 2);
+      if (this.pinnedDest?.zoneId === 'food_street') {
+        this.pinnedDest = null;
+      }
+      this.addLog(
+        'Mang chìa khóa tới cho Chị Hoa từ 10:00 trở đi (trễ hẹn): Chị đã xoay tiền lẻ ở hàng bên, vẫn cảm ơn nhưng không trả 40.000đ công đúng hẹn.',
+        'warn'
+      );
+      return { ok: true, onTime: false, money: 0 };
+    }
+
     rollDailyWeatherAndEvent(rng = Math.random, allowWindfall = true) {
       const wr = rng();
       this.weather = wr < 0.28 ? 'rain' : (wr < 0.65 ? 'breeze' : 'clear');
@@ -667,6 +857,7 @@
 
       const netMoney = pay - fine;
       const hygieneDelta = -Math.round((job.hygieneCost || 8) * (outfitDef?.hygieneDrainMult ?? 1));
+      const injuredGained = Boolean(triggeredRisk && job.risk && job.risk.type === 'injury');
       const skillDelta = { [job.skillKey]: triggeredRisk ? 1 : job.skillGain };
       if (job.secondarySkillKey && job.secondarySkillGain) {
         skillDelta[job.secondarySkillKey] = triggeredRisk ? 1 : job.secondarySkillGain;
@@ -677,13 +868,37 @@
         }
       }
 
+      this.stats.shiftsAttempted = (this.stats.shiftsAttempted || 0) + 1;
+      this.stats.jobAttemptCounts = this.stats.jobAttemptCounts || {};
+      this.stats.jobAttemptCounts[jobId] = (this.stats.jobAttemptCounts[jobId] || 0) + 1;
+      if (this.stats.firstShiftClean === null || this.stats.firstShiftClean === undefined) {
+        this.stats.firstShiftClean = !triggeredRisk;
+      }
+      if (jobId === 'parking') {
+        this.stats.lastParkingOutcome = triggeredRisk ? 'mistake' : 'clean';
+      }
+      this.stats.lastShift = {
+        jobId,
+        jobName: job.name,
+        pay,
+        fine,
+        netMoney,
+        triggeredRisk,
+        injuredGained,
+        day: this.day,
+        hour: this.hour
+      };
+      this.stats.todaySummary = triggeredRisk
+        ? `làm ca ${job.name} nhưng bị sự cố`
+        : `hoàn thành ca ${job.name}`;
+
       // Ensure fine never causes NO_MONEY block inside job resolution
       if (this.money + netMoney < 0) {
         const deficit = -(this.money + netMoney);
         this.money = 0;
         this.debt += deficit;
         this.addLog(`Không đủ tiền đền sự cố, bị ghi thêm ${formatVND(deficit)} vào sổ nợ!`, 'danger');
-        return this.applyAction({
+        const res = this.applyAction({
           hours: job.hours,
           moneyDelta: 0,
           staminaDelta: -job.staminaCost,
@@ -696,6 +911,7 @@
           logText,
           tone
         });
+        return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained };
       }
 
       if (!triggeredRisk) {
@@ -719,7 +935,7 @@
         tone
       });
 
-      return { ...res, netMoney, triggeredRisk };
+      return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained };
     }
 
     // ==================== LOTTERY (LÔ ĐỀ) & FOLK GAMES ====================
@@ -1140,19 +1356,38 @@
         return { ok: true, ended: true };
       }
 
+      this.stats.yesterdaySummary = this.stats.todaySummary || 'nghỉ ngơi và làm quen xóm trọ';
+      this.stats.todaySummary = null;
       this.day += 1;
       this.hour = CFG.START_HOUR;
       this.lotteryDrawnToday = false;
       this.gambledToday = false;
       this.talkedNpcsToday = [];
       this.rollDailyWeatherAndEvent(Math.random, this.day >= 3);
+
+      let morningHook = null;
+      if (this.keyErrand?.status === 'accepted' && this.day === this.keyErrand.dueDay) {
+        morningHook = 'Sáng nay Chị Hoa đợi ở quán phở trước 10h (Khu 3 · giao chìa nhận 40.000đ).';
+        this.addLog(morningHook, 'warn');
+      } else if (this.keyErrand?.status === 'accepted' && this.day > this.keyErrand.dueDay) {
+        morningHook = 'Đã qua hẹn giao chìa khóa cho Chị Hoa hôm qua — có dịp ghé quán phở Khu 3 gửi lại chìa cho chị nhé.';
+        this.addLog(morningHook, 'warn');
+      } else if (this.keyErrand?.status === 'declined' && this.keyErrand.declinedDay === this.day - 1) {
+        morningHook = `Hôm qua Minh ${this.stats.yesterdaySummary}. Sáng nay có thể tiếp tục cày việc ổn định hoặc trả bớt nợ đầu ngày.`;
+        this.addLog(morningHook, 'info');
+      } else if (this.day === 2 && (this.stats?.shiftsAttempted || 0) >= 1 && this.keyErrand?.status === 'none') {
+        morningHook = `Hôm qua Minh ${this.stats.yesterdaySummary}. Hôm nay ghé Khu 4 Bãi Xe nói chuyện với Anh Tuấn xem có việc gửi gắm nhé.`;
+        this.addLog(morningHook, 'info');
+      }
+      this.flags.morningBanner = morningHook;
+
       this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội (${this.getWeatherLabel()}).`, 'info');
-      return { ok: true, ended: false };
+      return { ok: true, ended: false, morningHook };
     }
 
     serialize() {
       return JSON.stringify({
-        version: 3,
+        version: 4,
         day: this.day,
         hour: this.hour,
         money: this.money,
@@ -1180,9 +1415,13 @@
         weather: this.weather,
         dailyEvent: this.dailyEvent,
         talkedNpcsToday: [...(this.talkedNpcsToday || [])],
+        worldState: { ...(this.worldState || { zoneId: 'alley', playerX: 360 }) },
+        pinnedDest: this.pinnedDest ? { ...this.pinnedDest } : null,
+        keyErrand: { ...(this.keyErrand || {}) },
         stats: {
           ...this.stats,
-          jobCounts: { ...(this.stats?.jobCounts || {}) }
+          jobCounts: { ...(this.stats?.jobCounts || {}) },
+          jobAttemptCounts: { ...(this.stats?.jobAttemptCounts || {}) }
         },
         quests: { ...(this.quests || {}) },
         flags: {
@@ -1212,11 +1451,34 @@
       if (typeof data.weather === 'string') this.weather = data.weather;
       if (typeof data.dailyEvent === 'string' || data.dailyEvent === null) this.dailyEvent = data.dailyEvent;
       if (Array.isArray(data.talkedNpcsToday)) this.talkedNpcsToday = data.talkedNpcsToday;
+      if (data.worldState && typeof data.worldState === 'object') {
+        this.setWorldPosition(data.worldState.zoneId || 'alley', data.worldState.playerX ?? 360);
+      } else if (typeof data.zoneId === 'string') {
+        this.setWorldPosition(data.zoneId, data.playerX ?? 360);
+      } else if ((data.day && data.day > 1) || (data.logs && data.logs.length > 1)) {
+        // Legacy save without worldState: place cleanly in Ngõ Trọ or Phố Cổ
+        this.setWorldPosition('alley', 360);
+      }
+      if (data.pinnedDest && typeof data.pinnedDest === 'object' && data.pinnedDest.zoneId) {
+        this.setPinnedDest(data.pinnedDest);
+      }
+      if (data.keyErrand && typeof data.keyErrand === 'object') {
+        Object.assign(this.keyErrand, data.keyErrand);
+      }
       if (data.stats && typeof data.stats === 'object') {
+        const completed = data.stats.shiftsCompleted || 0;
+        const attempted = Math.max(completed, data.stats.shiftsAttempted || 0);
         this.stats = {
-          shiftsCompleted: data.stats.shiftsCompleted || 0,
+          shiftsAttempted: attempted,
+          shiftsCompleted: completed,
           jobCounts: { ...(data.stats.jobCounts || {}) },
-          totalEarned: data.stats.totalEarned || 0
+          jobAttemptCounts: { ...(data.stats.jobAttemptCounts || data.stats.jobCounts || {}) },
+          totalEarned: data.stats.totalEarned || 0,
+          firstShiftClean: typeof data.stats.firstShiftClean === 'boolean' ? data.stats.firstShiftClean : (completed > 0 ? true : null),
+          lastShift: data.stats.lastShift || null,
+          lastParkingOutcome: data.stats.lastParkingOutcome || null,
+          todaySummary: data.stats.todaySummary || null,
+          yesterdaySummary: data.stats.yesterdaySummary || null
         };
       }
       if (data.quests && typeof data.quests === 'object') {
@@ -1237,6 +1499,9 @@
       if (data.flags) Object.assign(this.flags, data.flags);
       if (!Array.isArray(this.flags.completedSideStories)) this.flags.completedSideStories = [];
       if (!Array.isArray(this.flags.seenStories)) this.flags.seenStories = [];
+      if (typeof this.flags.parkingPracticeDone !== 'boolean') {
+        this.flags.parkingPracticeDone = (this.stats.jobAttemptCounts?.parking || 0) > 0;
+      }
       if (Array.isArray(data.logs)) this.logs = data.logs;
     }
 

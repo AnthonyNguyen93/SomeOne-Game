@@ -96,7 +96,7 @@
       staminaCost: 10,
       hungerCost: 6,
       hygieneCost: 10,
-      basePay: 115000,
+      basePay: 125000,
       skillKey: 'craft',
       skillGain: 2,
       secondarySkillKey: 'dexterity',
@@ -133,7 +133,7 @@
       secondarySkillGain: 2,
       extraSkillDelta: { intelligence: 1 },
       req: {},
-      risk: { type: 'fine', label: 'Nhầm vé / trầy xe phải đền', fine: 90000, healthDelta: 0, moodDelta: -12, payMult: 0.6 }
+      risk: { type: 'fine', label: 'Nhầm vé / trầy xe phải đền', fine: 90000, healthDelta: 0, moodDelta: -8, payMult: 0.6 }
     },
     mason: {
       id: 'mason',
@@ -143,11 +143,11 @@
       staminaCost: 30,
       hungerCost: 16,
       hygieneCost: 22,
-      basePay: 420000,
+      basePay: 445000,
       skillKey: 'physical',
       skillGain: 3,
       req: { physical: 5, health: 40 },
-      risk: { type: 'injury', label: 'Đổ gạch & đau lưng', fine: 60000, healthDelta: -12, moodDelta: -8, payMult: 0.65 }
+      risk: { type: 'injury', label: 'Đổ gạch & đau lưng', fine: 55000, healthDelta: -12, moodDelta: -7, payMult: 0.7 }
     },
     waiter: {
       id: 'waiter',
@@ -184,15 +184,15 @@
       id: 'shipper',
       tier: 3,
       name: 'Chạy Shipper Phố Cổ',
-      hours: 4,
-      staminaCost: 24,
-      hungerCost: 12,
-      hygieneCost: 10,
-      basePay: 560000,
+      hours: 5,
+      staminaCost: 30,
+      hungerCost: 14,
+      hygieneCost: 11,
+      basePay: 490000,
       skillKey: 'logistics',
       skillGain: 3,
       req: { logistics: 15, bike: true, cert: 'delivery' },
-      risk: { type: 'fine', label: 'Trễ đơn bị khách bom hàng', fine: 60000, repDelta: -4, moodDelta: -9, payMult: 0.6 }
+      risk: { type: 'fine', label: 'Trễ đơn bị khách bom hàng', fine: 85000, repDelta: -4, moodDelta: -10, payMult: 0.55 }
     },
     mechanic: {
       id: 'mechanic',
@@ -215,7 +215,7 @@
 
   const CERTIFICATES = {
     barista: { id: 'barista', name: 'Chứng chỉ Pha chế cơ bản', cost: 150000, hours: 3, skillDelta: { craft: 6, dexterity: 2, intelligence: 1 } },
-    delivery: { id: 'delivery', name: 'Đăng ký Shipper & Luật phố cổ', cost: 200000, hours: 3, skillDelta: { logistics: 6, intelligence: 2 } },
+    delivery: { id: 'delivery', name: 'Đăng ký Shipper & Luật phố cổ', cost: 350000, hours: 3, skillDelta: { logistics: 6, intelligence: 2 } },
     repair: { id: 'repair', name: 'Bằng nghề Sửa xe máy', cost: 400000, hours: 4, skillDelta: { craft: 8, dexterity: 2, intelligence: 2 } }
   };
 

@@ -27,6 +27,9 @@
       }));
       this.onStepAudio = opts.onStepAudio || null;
       this.onAmbientClickAudio = opts.onAmbientClickAudio || null;
+      this.onEdgeExit = opts.onEdgeExit || null;
+      this.onTransitionEnd = opts.onTransitionEnd || null;
+      this.getPinnedDest = opts.getPinnedDest || (() => null);
 
       this.zoneId = 'street';
       this.playerX = 520;
@@ -318,6 +321,9 @@
         tr.alpha = Math.max(0, 1 - tr.timer / dur);
         if (tr.timer >= dur) {
           this.transition = null;
+          if (typeof this.onTransitionEnd === 'function') {
+            this.onTransitionEnd();
+          }
         }
       }
     }
@@ -385,9 +391,17 @@
       this.playerX = Math.max(minBound, Math.min(maxBound, this.playerX));
 
       if (this.playerX <= 34 && z.leftExit) {
-        this.moveToZone(z.leftExit.target, z.leftExit.spawnX);
+        if (typeof this.onEdgeExit === 'function') {
+          this.onEdgeExit(z.leftExit.target, z.leftExit.spawnX, z.leftExit.label);
+        } else {
+          this.moveToZone(z.leftExit.target, z.leftExit.spawnX);
+        }
       } else if (this.playerX >= z.width - 34 && z.rightExit) {
-        this.moveToZone(z.rightExit.target, z.rightExit.spawnX);
+        if (typeof this.onEdgeExit === 'function') {
+          this.onEdgeExit(z.rightExit.target, z.rightExit.spawnX, z.rightExit.label);
+        } else {
+          this.moveToZone(z.rightExit.target, z.rightExit.spawnX);
+        }
       } else {
         this._updateCamera();
         this.nearbySpot = Zones.findNearbySpot(this.zoneId, this.playerX);
@@ -495,10 +509,12 @@
         ctx.fill();
       }
 
-      // Spot curb markers
+      // Spot curb markers (highlight ONLY pinned target spot if active)
+      const pinned = this.getPinnedDest ? this.getPinnedDest() : null;
       for (const sp of z.spots) {
         const isNear = this.nearbySpot && this.nearbySpot.id === sp.id;
-        this._drawSpotMarker(ctx, sp, isNear, now);
+        const isPinned = Boolean(pinned && pinned.zoneId === z.id && pinned.spotId === sp.id);
+        this._drawSpotMarker(ctx, sp, isNear, now, isPinned);
       }
 
       // Calm hand-painted ambient locals in background sidewalk layer
@@ -560,8 +576,11 @@
       }
 
       // Screen-edge navigation signs + scroll indicator
-      if (z.leftExit) this._drawExitBadge(ctx, 20, z.leftExit.label, false);
-      if (z.rightExit) this._drawExitBadge(ctx, Zones.VIEW_W - 20, z.rightExit.label, true);
+      const pinnedZone = pinned && pinned.zoneId && pinned.zoneId !== z.id ? Zones.getZone(pinned.zoneId) : null;
+      const pinLeft = Boolean(pinnedZone && (pinnedZone.order ?? 0) < (z.order ?? 0));
+      const pinRight = Boolean(pinnedZone && (pinnedZone.order ?? 0) > (z.order ?? 0));
+      if (z.leftExit) this._drawExitBadge(ctx, 20, z.leftExit.label, false, pinLeft);
+      if (z.rightExit) this._drawExitBadge(ctx, Zones.VIEW_W - 20, z.rightExit.label, true, pinRight);
       if (z.width > Zones.VIEW_W) {
         const ratio = camX / (z.width - Zones.VIEW_W);
         ctx.fillStyle = 'rgba(12, 14, 20, 0.65)';
@@ -800,28 +819,36 @@
       this._drawSignboard(ctx, 1540, 435, 160, 34, 'BẦU CUA TÔM CÁ', '#24583c', '#ffefc4');
     }
 
-    _drawSpotMarker(ctx, sp, isNear, now) {
+    _drawSpotMarker(ctx, sp, isNear, now, isPinned = false) {
       const bob = Math.sin(now * 0.005) * 3;
       const mx = sp.x;
       const my = Zones.SIDEWALK_Y - 12 + bob;
 
       ctx.save();
-      if (isNear) {
-        const text = `[E] ${sp.label}`;
+      if (isNear || isPinned) {
+        const prefix = isNear ? '[E]' : '📌 Đích ghim:';
+        const text = `${prefix} ${sp.label}`;
         ctx.font = 'bold 16px system-ui, sans-serif';
         const tw = ctx.measureText(text).width + 28;
-        ctx.fillStyle = 'rgba(14, 16, 22, 0.94)';
-        ctx.strokeStyle = '#e5b869';
-        ctx.lineWidth = 1.8;
+        ctx.fillStyle = isPinned && !isNear ? 'rgba(42, 32, 14, 0.94)' : 'rgba(14, 16, 22, 0.94)';
+        ctx.strokeStyle = isPinned ? '#ffd269' : '#e5b869';
+        ctx.lineWidth = isPinned ? 2.4 : 1.8;
         ctx.beginPath();
-        ctx.roundRect(mx - tw / 2, 408 + bob, tw, 36, 7);
+        ctx.roundRect(mx - tw / 2, (isPinned && !isNear ? 396 : 408) + bob, tw, 36, 7);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#ffe9b2';
+        ctx.fillStyle = isPinned ? '#fff1b8' : '#ffe9b2';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(text, mx, 426 + bob);
+        ctx.fillText(text, mx, (isPinned && !isNear ? 414 : 426) + bob);
+
+        if (isPinned) {
+          ctx.fillStyle = '#ffd269';
+          ctx.beginPath();
+          ctx.arc(mx, my - 10, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else {
         ctx.fillStyle = 'rgba(229, 184, 105, 0.84)';
         ctx.beginPath();
@@ -834,24 +861,25 @@
       ctx.restore();
     }
 
-    _drawExitBadge(ctx, edgeX, label, alignRight) {
+    _drawExitBadge(ctx, edgeX, label, alignRight, isPinnedDir = false) {
       ctx.save();
+      const displayLabel = isPinnedDir ? `📌 ${label}` : label;
       ctx.font = 'bold 14.5px system-ui, sans-serif';
-      const w = ctx.measureText(label).width + 26;
+      const w = ctx.measureText(displayLabel).width + 26;
       const bx = alignRight ? edgeX - w : edgeX;
       const by = 524;
-      ctx.fillStyle = 'rgba(16, 18, 25, 0.88)';
-      ctx.strokeStyle = 'rgba(229, 184, 105, 0.65)';
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = isPinnedDir ? 'rgba(46, 34, 14, 0.95)' : 'rgba(16, 18, 25, 0.88)';
+      ctx.strokeStyle = isPinnedDir ? '#ffd269' : 'rgba(229, 184, 105, 0.65)';
+      ctx.lineWidth = isPinnedDir ? 2.2 : 1.5;
       ctx.beginPath();
       ctx.roundRect(bx, by, w, 32, 6);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#f4e2c6';
+      ctx.fillStyle = isPinnedDir ? '#fff1b8' : '#f4e2c6';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, bx + w / 2, by + 16);
+      ctx.fillText(displayLabel, bx + w / 2, by + 16);
       ctx.restore();
     }
 

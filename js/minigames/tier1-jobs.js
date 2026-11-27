@@ -399,9 +399,98 @@
   }
 
   /**
-   * 3. TRÔNG XE MÁY (Motorbike Parking Memory & Return - 3 customers)
+   * 3. TRÔNG XE MÁY (Motorbike Parking Memory & Return - with optional first-time practice)
    */
-  function mountParkingGame(container, finish) {
+  function mountParkingGame(container, finish, callbacks = {}) {
+    const sim = callbacks.sim || null;
+    const needPractice = Boolean(!callbacks.skipPractice && sim && !sim.flags?.parkingPracticeDone);
+    if (needPractice) {
+      return mountParkingPractice(container, finish, callbacks);
+    }
+    return mountParkingRealShift(container, finish);
+  }
+
+  function mountParkingPractice(container, finish, callbacks = {}) {
+    let cleanupReal = null;
+    const sampleBike = { model: 'Wave Đỏ', color: '#b5332a', icon: '🏍️', plate: '29B1-284.19', ticket: 28 };
+    let paired = false;
+
+    const wrap = el('div', 'mg-wrap');
+    const head = el('div', 'mg-header');
+    const phaseEl = el('span', 'mg-pill gold', '🎯 Lượt tập làm quen (0đ · 0h)');
+    const timerEl = el('span', 'mg-pill', '⏱ Không đếm giờ');
+    head.append(phaseEl, timerEl);
+
+    const promptBox = el(
+      'div',
+      'mg-parking-prompt',
+      `Khách đưa thẻ <strong>Vé phấn #${sampleBike.ticket}</strong> <span style="color:#ffe5a8">(Gợi ý: Nhìn số vé #${sampleBike.ticket} khớp với biển ${sampleBike.plate})</span>`
+    );
+    promptBox.innerHTML = `Khách đưa thẻ <strong>Vé phấn #${sampleBike.ticket}</strong><br><small style="color:#ffe5a8">💡 Gợi ý trực quan: Đối chiếu số <b>#${sampleBike.ticket}</b> ngay trên thẻ xe và biển số bên dưới để ghép 1 cặp.</small>`;
+
+    const grid = el('div', 'mg-parking-grid');
+    const feedback = el('div', 'mg-feedback', 'Bấm vào chiếc xe khớp với Vé phấn #28 để thử trả xe (hoặc Bỏ qua nếu đã quen tay).');
+    const actionRow = el('div', 'mg-actions');
+
+    const retryBtn = el('button', 'btn hidden', '🔄 Tập lại lượt này');
+    const startRealBtn = el('button', 'btn primary', '✅ Đã hiểu — Bắt đầu ca thật ▶');
+    const skipBtn = el('button', 'btn', '⏭️ Bỏ qua vào ca thật');
+    retryBtn.type = 'button';
+    startRealBtn.type = 'button';
+    skipBtn.type = 'button';
+
+    function renderPracticeCard() {
+      grid.innerHTML = '';
+      const card = el('button', 'mg-bike-card');
+      card.type = 'button';
+      card.style.borderColor = paired ? '#45b874' : '#e5b869';
+      card.innerHTML = `
+        <div class="mg-bike-badge" style="background:${sampleBike.color}">${sampleBike.icon} ${sampleBike.model}</div>
+        <div class="mg-bike-plate">${sampleBike.plate}</div>
+        <div class="mg-bike-ticket">Vé phấn: #${sampleBike.ticket} · 👈 Khớp thẻ #${sampleBike.ticket}!</div>
+      `;
+      card.addEventListener('click', () => {
+        paired = true;
+        feedback.className = 'mg-feedback good';
+        feedback.textContent = 'Chuẩn rồi! Vào ca thật sẽ có 4 chiếc xe để bạn ghi nhớ 7 giây trước khi trả đúng xe cho 3 khách.';
+        retryBtn.classList.remove('hidden');
+        renderPracticeCard();
+      });
+      grid.appendChild(card);
+    }
+
+    function launchReal() {
+      if (callbacks.sim?.flags) {
+        callbacks.sim.flags.parkingPracticeDone = true;
+        if (typeof callbacks.sim.saveToStorage === 'function') {
+          callbacks.sim.saveToStorage();
+        }
+      }
+      container.innerHTML = '';
+      cleanupReal = mountParkingRealShift(container, finish);
+    }
+
+    retryBtn.addEventListener('click', () => {
+      paired = false;
+      feedback.className = 'mg-feedback';
+      feedback.textContent = 'Thử bấm chọn lại cặp Vé phấn #28 — Wave Đỏ nhé!';
+      retryBtn.classList.add('hidden');
+      renderPracticeCard();
+    });
+    startRealBtn.addEventListener('click', launchReal);
+    skipBtn.addEventListener('click', launchReal);
+
+    actionRow.append(retryBtn, startRealBtn, skipBtn);
+    wrap.append(head, promptBox, grid, feedback, actionRow);
+    container.appendChild(wrap);
+    renderPracticeCard();
+
+    return () => {
+      if (cleanupReal) cleanupReal();
+    };
+  }
+
+  function mountParkingRealShift(container, finish) {
     const MODELS = [
       { model: 'Wave Đỏ', color: '#b5332a', icon: '🏍️' },
       { model: 'Dream Nâu', color: '#6b4228', icon: '🛵' },
@@ -796,7 +885,7 @@
 
     if (jobId === 'scrap') return mountScrapGame(container, finish);
     if (jobId === 'flyer') return mountFlyerGame(container, finish);
-    if (jobId === 'parking') return mountParkingGame(container, finish);
+    if (jobId === 'parking') return mountParkingGame(container, finish, callbacks);
     if (jobId === 'mason') return mountMasonGame(container, finish);
 
     finish(computeJobOutcome(jobId, {}));
