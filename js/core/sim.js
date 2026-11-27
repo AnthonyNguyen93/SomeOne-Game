@@ -13,6 +13,10 @@
     return (amount < 0 ? '-' : '') + formatted + 'đ';
   }
 
+  function pad2(num) {
+    return String(Math.max(0, Math.min(99, Math.floor(num)))).padStart(2, '0');
+  }
+
   class NobodySim {
     constructor(initialState = null) {
       if (initialState) {
@@ -36,6 +40,7 @@
       this.health = 85;
       this.reputation = 10;
       this.lodgingTier = 1;
+      this.vehicle = 'none'; // 'none' | 'rented_bike' | 'owned_bike'
 
       this.skills = {
         physical: 5,
@@ -45,15 +50,27 @@
       };
 
       this.certificates = {
+        barista: false,
         delivery: false,
-        repair: false,
-        business: false
+        repair: false
       };
+
+      this.statuses = {
+        injured: 0,      // days remaining; reduces manual pay by 20%
+        gamblerRush: 0   // 0..3; drains mood at night if didn't gamble today
+      };
+
+      this.pendingLottery = [];
+      this.lotteryDrawnToday = false;
+      this.gambledToday = false;
+      this.gambleStreak = 0;
+      this.lastLotteryResult = null;
 
       this.flags = {
         overdueStrikes: 0,
         faintedCount: 0,
-        ending: null // null | 'DEBT_FREE_SURVIVOR' | 'TURNAROUND_KING' | 'HEALTH_COLLAPSE' | 'MOOD_BURNOUT' | 'DEBT_CRUSHED' | 'TIME_UP_DEBT'
+        nightlifeVisits: 0,
+        ending: null
       };
 
       this.logs = [
@@ -72,6 +89,10 @@
 
     isVictory() {
       return this.flags.ending === 'DEBT_FREE_SURVIVOR' || this.flags.ending === 'TURNAROUND_KING';
+    }
+
+    hasBike() {
+      return this.vehicle === 'rented_bike' || this.vehicle === 'owned_bike';
     }
 
     addLog(text, tone = 'info') {
@@ -139,6 +160,10 @@
         this.mood = clamp(this.mood - Math.ceil(hours * 1.5));
       }
 
+      if (this.hour >= CFG.LOTTERY_CONFIG.DRAW_HOUR && !this.lotteryDrawnToday && this.pendingLottery.length > 0) {
+        this.resolveDailyLottery();
+      }
+
       this._checkVitalCollapse();
       if (this.isGameOver()) return { slept: false };
 
@@ -170,7 +195,6 @@
       }
 
       if (!allowExhaustion && staminaDelta < 0 && this.stamina + staminaDelta < 0) {
-        // Trigger exhaustion collapse if player pushes past 0 stamina during labor
         return this._handleExhaustionFaint();
       }
 
@@ -221,6 +245,354 @@
       return { ok: true, fainted: true };
     }
 
+    // ==================== VEHICLES, CLINIC & CERTIFICATES ====================
+    rentBike() {
+      if (this.vehicle === 'owned_bike') return { ok: false, reason: 'ALREADY_OWNED' };
+      if (this.vehicle === 'rented_bike') return { ok: false, reason: 'ALREADY_RENTED' };
+      this.vehicle = 'rented_bike';
+      this.addLog('Đã thuê xe máy theo ngày (60.000đ/đêm) để chạy Shipper.', 'info');
+      return { ok: true };
+    }
+
+    returnBike() {
+      if (this.vehicle !== 'rented_bike') return { ok: false, reason: 'NOT_RENTED' };
+      this.vehicle = 'none';
+      this.addLog('Đã trả lại xe máy thuê, không còn tốn 60.000đ/đêm.', 'info');
+      return { ok: true };
+    }
+
+    buyBike() {
+      const cost = CFG.VEHICLE_DEFS.owned_bike.buyCost;
+      if (this.vehicle === 'owned_bike') return { ok: false, reason: 'ALREADY_OWNED' };
+      if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
+      this.money -= cost;
+      this.vehicle = 'owned_bike';
+      this.mood = clamp(this.mood + 10);
+      this.addLog(`Mua đứt chiếc Wave cũ (${formatVND(cost)})! Từ nay chạy Shipper không lo tiền thuê ngày.`, 'good');
+      return { ok: true };
+    }
+
+    earnCertificate(certId) {
+      const cert = CFG.CERTIFICATES[certId];
+      if (!cert) return { ok: false, reason: 'INVALID_CERT' };
+      if (this.certificates[certId]) return { ok: false, reason: 'ALREADY_EARNED' };
+      if (this.money < cert.cost) return { ok: false, reason: 'NO_MONEY' };
+      return this.applyAction({
+        hours: cert.hours,
+        moneyDelta: -cert.cost,
+        staminaDelta: -10,
+        skillDelta: cert.skillDelta,
+        logText: `Hoàn thành khóa học và nhận ${cert.name}!`,
+        tone: 'good'
+      }).ok
+        ? (() => { this.certificates[certId] = true; return { ok: true }; })()
+        : { ok: false, reason: 'ACTION_FAILED' };
+    }
+
+    treatInjury() {
+      if (this.money < CFG.CLINIC_HEAL_COST) return { ok: false, reason: 'NO_MONEY' };
+      this.statuses.injured = 0;
+      return this.applyAction({
+        hours: 1,
+        moneyDelta: -CFG.CLINIC_HEAL_COST,
+        healthDelta: 24,
+        moodDelta: 5,
+        logText: 'Khám và băng bó vết thương ở nhà thuốc, người khỏe khoắn lại bình thường.',
+        tone: 'good'
+      });
+    }
+
+    // ==================== M1.5: 8 JOBS ELIGIBILITY & RISK ====================
+    canDoJob(jobId) {
+      const job = CFG.JOB_DEFS[jobId];
+      if (!job) return { ok: false, reasons: ['Công việc không tồn tại.'] };
+      const reasons = [];
+      const r = job.req || {};
+
+      if (r.health && this.health < r.health) {
+        reasons.push(`Cần Sức khỏe >= ${r.health}`);
+      }
+      if (r.bike && !this.hasBike()) {
+        reasons.push('Cần thuê hoặc mua Xe máy');
+      }
+
+      if (job.reqMode === 'any') {
+        const hasSkill = r.craft && this.skills.craft >= r.craft;
+        const hasCert = r.cert && this.certificates[r.cert];
+        if (!hasSkill && !hasCert) {
+          reasons.push(`Cần Kỹ thuật >= ${r.craft} hoặc ${CFG.CERTIFICATES[r.cert]?.name}`);
+        }
+      } else {
+        if (r.physical && this.skills.physical < r.physical) reasons.push(`Cần Thể chất >= ${r.physical}`);
+        if (r.social && this.skills.social < r.social) reasons.push(`Cần Giao tiếp >= ${r.social}`);
+        if (r.craft && this.skills.craft < r.craft) reasons.push(`Cần Kỹ thuật >= ${r.craft}`);
+        if (r.logistics && this.skills.logistics < r.logistics) reasons.push(`Cần Vận hành >= ${r.logistics}`);
+        if (r.cert && !this.certificates[r.cert]) reasons.push(`Cần có ${CFG.CERTIFICATES[r.cert]?.name}`);
+      }
+
+      return { ok: reasons.length === 0, reasons };
+    }
+
+    resolveJobShift(jobId, performanceRatio = 1.0, triggeredRisk = false) {
+      const check = this.canDoJob(jobId);
+      if (!check.ok) return { ok: false, reason: 'REQUIREMENTS_NOT_MET', missing: check.reasons };
+
+      const job = CFG.JOB_DEFS[jobId];
+      const skillVal = this.skills[job.skillKey] || 5;
+      const skillBonus = 1 + Math.min(0.45, skillVal * 0.008);
+      const injuredPenalty = this.statuses.injured > 0 ? 0.8 : 1.0;
+      const gamblerPenalty = this.statuses.gamblerRush > 0 ? 0.92 : 1.0;
+
+      const perf = Math.max(0.3, Math.min(1.3, performanceRatio));
+      let pay = Math.round((job.basePay * perf * skillBonus * injuredPenalty * gamblerPenalty) / 1000) * 1000;
+      let fine = 0;
+      let healthDelta = 0;
+      let moodDelta = -3;
+      let repDelta = 1;
+      let logText = `Hoàn thành ca ${job.name}, nhận ${formatVND(pay)}.`;
+      let tone = 'good';
+
+      if (triggeredRisk && job.risk) {
+        pay = Math.round((pay * (job.risk.payMult ?? 0.65)) / 1000) * 1000;
+        fine = job.risk.fine || 0;
+        healthDelta = job.risk.healthDelta || 0;
+        moodDelta = job.risk.moodDelta || -8;
+        repDelta = job.risk.repDelta || 0;
+        if (job.risk.type === 'injury') {
+          this.statuses.injured = Math.max(this.statuses.injured, 2);
+        }
+        tone = 'danger';
+        logText = `Sự cố khi ${job.name}: ${job.risk.label}! Công còn ${formatVND(pay)}${fine ? `, đền ${formatVND(fine)}` : ''}.`;
+      }
+
+      const netMoney = pay - fine;
+      // Ensure fine never causes NO_MONEY block inside job resolution
+      if (this.money + netMoney < 0) {
+        const deficit = -(this.money + netMoney);
+        this.money = 0;
+        this.debt += deficit;
+        this.addLog(`Không đủ tiền đền sự cố, bị ghi thêm ${formatVND(deficit)} vào sổ nợ!`, 'danger');
+        return this.applyAction({
+          hours: job.hours,
+          moneyDelta: 0,
+          staminaDelta: -job.staminaCost,
+          hungerDelta: -job.hungerCost,
+          healthDelta,
+          moodDelta,
+          reputationDelta: repDelta,
+          skillDelta: { [job.skillKey]: triggeredRisk ? 1 : job.skillGain },
+          logText,
+          tone
+        });
+      }
+
+      const res = this.applyAction({
+        hours: job.hours,
+        moneyDelta: netMoney,
+        staminaDelta: -job.staminaCost,
+        hungerDelta: -job.hungerCost,
+        healthDelta,
+        moodDelta,
+        reputationDelta: repDelta,
+        skillDelta: { [job.skillKey]: triggeredRisk ? 1 : job.skillGain },
+        logText,
+        tone
+      });
+
+      return { ...res, netMoney, triggeredRisk };
+    }
+
+    // ==================== LOTTERY (LÔ ĐỀ) & FOLK GAMES ====================
+    buyLottery(type, number, stakeOrPoints) {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      if (this.hour >= CFG.LOTTERY_CONFIG.CUTOFF_HOUR) {
+        return { ok: false, reason: 'PAST_CUTOFF' };
+      }
+
+      const numStr = pad2(number);
+      if (type === 'lo') {
+        const pts = Math.floor(stakeOrPoints);
+        if (pts < 1 || pts > CFG.LOTTERY_CONFIG.LO_MAX_POINTS) return { ok: false, reason: 'INVALID_POINTS' };
+        const cost = pts * CFG.LOTTERY_CONFIG.LO_PRICE_PER_POINT;
+        if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
+        this.money -= cost;
+        this.gambledToday = true;
+        this.pendingLottery.push({ type: 'lo', number: numStr, points: pts, cost });
+        this.addLog(`Ghi con Lô ${numStr} (${pts} điểm = ${formatVND(cost)}), chờ 19:00 mở thưởng.`, 'info');
+        return { ok: true, cost };
+      }
+
+      if (type === 'de') {
+        const stake = Math.floor(stakeOrPoints);
+        if (stake < CFG.LOTTERY_CONFIG.DE_MIN_STAKE || stake > CFG.LOTTERY_CONFIG.DE_MAX_STAKE) {
+          return { ok: false, reason: 'INVALID_STAKE' };
+        }
+        if (this.money < stake) return { ok: false, reason: 'NO_MONEY' };
+        this.money -= stake;
+        this.gambledToday = true;
+        this.pendingLottery.push({ type: 'de', number: numStr, stake, cost: stake });
+        this.addLog(`Ghi con Đề ${numStr} (${formatVND(stake)}), chờ 19:00 mở thưởng.`, 'info');
+        return { ok: true, cost: stake };
+      }
+
+      return { ok: false, reason: 'INVALID_TYPE' };
+    }
+
+    resolveDailyLottery(rng = Math.random) {
+      this.lotteryDrawnToday = true;
+      if (this.pendingLottery.length === 0) return null;
+
+      const prizes = [];
+      for (let i = 0; i < CFG.LOTTERY_CONFIG.TOTAL_PRIZES; i++) {
+        prizes.push(pad2(Math.floor(rng() * 100)));
+      }
+      const special = prizes[0];
+      let totalWon = 0;
+
+      for (const ticket of this.pendingLottery) {
+        if (ticket.type === 'de' && ticket.number === special) {
+          totalWon += ticket.stake * CFG.LOTTERY_CONFIG.DE_PAYOUT_MULT;
+        } else if (ticket.type === 'lo') {
+          const hits = prizes.filter((p) => p === ticket.number).length;
+          if (hits > 0) {
+            totalWon += hits * ticket.points * CFG.LOTTERY_CONFIG.LO_PAYOUT_PER_HIT;
+          }
+        }
+      }
+
+      if (totalWon > 0) {
+        this.money += totalWon;
+        this.mood = clamp(this.mood + (totalWon >= 500000 ? 22 : 12));
+        this.gambleStreak++;
+        if (totalWon >= 500000 || this.gambleStreak >= 3) {
+          this.statuses.gamblerRush = Math.min(3, this.statuses.gamblerRush + 1);
+        }
+        this.addLog(`KQXS 19h (ĐB: ${special}): TRÚNG LỚN ${formatVND(totalWon)}!`, 'good');
+      } else {
+        this.mood = clamp(this.mood - 6);
+        this.gambleStreak++;
+        if (this.gambleStreak >= 3) {
+          this.statuses.gamblerRush = Math.min(3, this.statuses.gamblerRush + 1);
+        }
+        this.addLog(`KQXS 19h (ĐB: ${special}): Trắng tay, mất sạch tiền ghi lô đề hôm nay.`, 'warn');
+      }
+
+      this.lastLotteryResult = { day: this.day, special, prizes, totalWon };
+      this.pendingLottery = [];
+      return this.lastLotteryResult;
+    }
+
+    playBauCua(bets, rng = Math.random) {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      const totalStake = Object.values(bets || {}).reduce((s, v) => s + Math.max(0, v), 0);
+      if (totalStake <= 0) return { ok: false, reason: 'NO_BET' };
+      if (this.money < totalStake) return { ok: false, reason: 'NO_MONEY' };
+
+      const mascots = CFG.BAU_CUA_MASCOTS;
+      const dice = [
+        mascots[Math.floor(rng() * mascots.length)],
+        mascots[Math.floor(rng() * mascots.length)],
+        mascots[Math.floor(rng() * mascots.length)]
+      ];
+
+      let returned = 0;
+      for (const [m, stake] of Object.entries(bets)) {
+        if (stake <= 0) continue;
+        const matches = dice.filter((d) => d === m).length;
+        if (matches > 0) {
+          returned += stake + stake * matches;
+        }
+      }
+
+      const net = returned - totalStake;
+      this.gambledToday = true;
+      this.gambleStreak++;
+      if (this.gambleStreak >= 3) {
+        this.statuses.gamblerRush = Math.min(3, this.statuses.gamblerRush + 1);
+      }
+
+      this.applyAction({
+        hours: 1,
+        moneyDelta: net,
+        moodDelta: net > 0 ? 8 : -5,
+        logText: net >= 0
+          ? `Sới Bầu Cua (${dice.join(' - ')}): Lãi ${formatVND(net)}!`
+          : `Sới Bầu Cua (${dice.join(' - ')}): Thua ${formatVND(-net)}.`,
+        tone: net >= 0 ? 'good' : 'warn'
+      });
+
+      return { ok: true, dice, totalStake, returned, net };
+    }
+
+    playRingToss(hits = 0) {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      if (this.money < CFG.RING_TOSS_COST) return { ok: false, reason: 'NO_MONEY' };
+
+      const prizeTable = [0, 35000, 85000, 190000];
+      const clampedHits = Math.max(0, Math.min(3, Math.floor(hits)));
+      const prize = prizeTable[clampedHits];
+      const net = prize - CFG.RING_TOSS_COST;
+
+      this.applyAction({
+        hours: 1,
+        moneyDelta: net,
+        moodDelta: clampedHits > 0 ? clampedHits * 4 : -3,
+        logText: clampedHits > 0
+          ? `Ném vòng trúng ${clampedHits}/3 chai, đổi thưởng ${formatVND(prize)} (lãi ${formatVND(net)}).`
+          : 'Ném vòng trượt cả 3 vòng, mất 15.000đ tiền vé.',
+        tone: net > 0 ? 'good' : 'warn'
+      });
+
+      return { ok: true, hits: clampedHits, prize, net };
+    }
+
+    // ==================== NIGHTLIFE (NGÕ ĐÈN MỜ - PG-13 STRESS RELIEF) ====================
+    visitNightlife(serviceId) {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      const svc = CFG.NIGHTLIFE_SERVICES[serviceId];
+      if (!svc) return { ok: false, reason: 'INVALID_SERVICE' };
+      if (this.hour < svc.openHour) return { ok: false, reason: 'CLOSED_DAYTIME' };
+      if (this.money < svc.cost) return { ok: false, reason: 'NO_MONEY' };
+
+      this.flags.nightlifeVisits++;
+      this.statuses.gamblerRush = 0; // Night relaxation also snaps obsession slightly
+
+      return this.applyAction({
+        hours: svc.hours,
+        moneyDelta: -svc.cost,
+        moodDelta: svc.moodDelta,
+        staminaDelta: svc.staminaDelta,
+        hungerDelta: svc.hungerDelta,
+        reputationDelta: svc.repDelta,
+        logText: `Ghé Ngõ Đèn Mờ (${svc.name}, tốn ${formatVND(svc.cost)}): Tinh thần nhẹ nhõm hẳn (+${svc.moodDelta}).`,
+        tone: 'info'
+      });
+    }
+
+    relaxAtPark(kind = 'bench') {
+      if (kind === 'workout') {
+        return this.applyAction({
+          hours: 1,
+          staminaDelta: -10,
+          hungerDelta: -6,
+          healthDelta: 3,
+          moodDelta: 4,
+          skillDelta: { physical: 2 },
+          logText: 'Tập xà đơn ở vườn hoa Bờ Hồ, gân cốt dẻo dai hơn (+2 Thể chất).',
+          tone: 'good'
+        });
+      }
+      // Sitting on park bench clears gamblerRush
+      this.statuses.gamblerRush = Math.max(0, this.statuses.gamblerRush - 1);
+      return this.applyAction({
+        hours: 1,
+        staminaDelta: 4,
+        moodDelta: 7,
+        logText: 'Ngồi ghế đá công viên hóng gió mát, đầu óc thanh thản bớt nghĩ quẩn.',
+        tone: 'good'
+      });
+    }
+
     payDebt(amount) {
       if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
       const pay = Math.min(Math.floor(amount), this.money, this.debt);
@@ -254,6 +626,21 @@
     sleep(forcedExhausted = false) {
       if (this.isGameOver()) return { ok: false };
 
+      if (!this.lotteryDrawnToday && this.pendingLottery.length > 0) {
+        this.resolveDailyLottery();
+      }
+
+      // Charge nightly bike rental if active
+      if (this.vehicle === 'rented_bike') {
+        const bikeRent = CFG.VEHICLE_DEFS.rented_bike.rentPerNight;
+        if (this.money >= bikeRent) {
+          this.money -= bikeRent;
+        } else {
+          this.vehicle = 'none';
+          this.addLog('Không đủ 60.000đ tiền thuê xe qua đêm, chủ xe lấy lại xe.', 'warn');
+        }
+      }
+
       let tier = CFG.LODGING_TIERS[this.lodgingTier] || CFG.LODGING_TIERS[0];
       if (this.money < tier.rentPerNight) {
         tier = CFG.LODGING_TIERS[0];
@@ -267,6 +654,19 @@
       this.health = clamp(this.health + tier.healthDelta);
       this.mood = clamp(this.mood + tier.moodDelta - (forcedExhausted ? 5 : 0));
       this.hunger = clamp(this.hunger - 12);
+
+      // Tick status effects overnight
+      if (this.statuses.injured > 0) {
+        this.health = clamp(this.health - 4);
+        this.statuses.injured--;
+        if (this.statuses.injured === 0) {
+          this.addLog('Vết thương đã tự lành hẳn.', 'good');
+        }
+      }
+      if (this.statuses.gamblerRush > 0 && !this.gambledToday) {
+        this.mood = clamp(this.mood - 6);
+        this.addLog('Cơn "say máu đỏ đen" làm tâm trí bứt rứt (-6 Tinh thần).', 'warn');
+      }
 
       this._checkVitalCollapse();
       if (this.isGameOver()) return { ok: true, ended: true };
@@ -294,7 +694,6 @@
         this.weeklyPaid = 0;
       }
 
-      // Day 30 final check
       if (this.day >= CFG.MAX_DAYS) {
         if (this.debt <= 0) {
           if (this.money >= 5000000 && this.lodgingTier >= 2) {
@@ -313,13 +712,15 @@
 
       this.day += 1;
       this.hour = CFG.START_HOUR;
+      this.lotteryDrawnToday = false;
+      this.gambledToday = false;
       this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội.`, 'info');
       return { ok: true, ended: false };
     }
 
     serialize() {
       return JSON.stringify({
-        version: 1,
+        version: 2,
         day: this.day,
         hour: this.hour,
         money: this.money,
@@ -332,8 +733,15 @@
         health: this.health,
         reputation: this.reputation,
         lodgingTier: this.lodgingTier,
+        vehicle: this.vehicle,
         skills: { ...this.skills },
         certificates: { ...this.certificates },
+        statuses: { ...this.statuses },
+        pendingLottery: this.pendingLottery,
+        lotteryDrawnToday: this.lotteryDrawnToday,
+        gambledToday: this.gambledToday,
+        gambleStreak: this.gambleStreak,
+        lastLotteryResult: this.lastLotteryResult,
         flags: { ...this.flags },
         logs: this.logs.slice(0, 40)
       });
@@ -345,15 +753,22 @@
       if (!data || typeof data !== 'object') return;
       const scalarKeys = [
         'day', 'hour', 'money', 'debt', 'weeklyPaid', 'totalDebtPaid',
-        'stamina', 'mood', 'hunger', 'health', 'reputation', 'lodgingTier'
+        'stamina', 'mood', 'hunger', 'health', 'reputation', 'lodgingTier',
+        'gambleStreak'
       ];
       for (const k of scalarKeys) {
         if (typeof data[k] === 'number' && Number.isFinite(data[k])) {
           this[k] = data[k];
         }
       }
+      if (typeof data.vehicle === 'string') this.vehicle = data.vehicle;
+      if (typeof data.lotteryDrawnToday === 'boolean') this.lotteryDrawnToday = data.lotteryDrawnToday;
+      if (typeof data.gambledToday === 'boolean') this.gambledToday = data.gambledToday;
+      if (Array.isArray(data.pendingLottery)) this.pendingLottery = data.pendingLottery;
+      if (data.lastLotteryResult) this.lastLotteryResult = data.lastLotteryResult;
       if (data.skills) Object.assign(this.skills, data.skills);
       if (data.certificates) Object.assign(this.certificates, data.certificates);
+      if (data.statuses) Object.assign(this.statuses, data.statuses);
       if (data.flags) Object.assign(this.flags, data.flags);
       if (Array.isArray(data.logs)) this.logs = data.logs;
     }

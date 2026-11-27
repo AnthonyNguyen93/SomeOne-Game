@@ -28,6 +28,7 @@ The player plays as **Nguyễn Văn Minh** (22 years old), a young man from the 
 | `construction` | **Công Trường & Phế Liệu** | `2560px` | Công trường **Phụ hồ**, Bãi **Thu mua ve chai**, Điểm nghỉ công nhân |
 | `market` | **Chợ, Tiệm Sửa Xe & Bến Xe** | `2880px` | Tiệm **Sửa xe & Học nghề**, Trạm **Shipper Phố Cổ**, Nhà thuốc (chữa chấn thương), Sạp đồ dùng |
 | `park` | **Công Viên & Bờ Hồ** | `2560px` | Ghế đá hóng gió, Xà đơn tập thể lực, Sạp **Ném vòng**, Sới **Bầu Cua Tôm Cá** |
+| `night_alley` | **Ngõ Đèn Mờ (Mở `18:00–24:00`)** | `1920px` | Phố đèn lồng/neon hồng đêm: Quán **Tẩm quất thư giãn** & **Karaoke / Quán rượu đêm** (phong cách gợi cảm nhẹ PG-13, không 18+) để xả stress cực nhanh |
 
 ---
 
@@ -61,6 +62,10 @@ The player plays as **Nguyễn Văn Minh** (22 years old), a young man from the 
    - **Đánh Đề (2 số cuối Giải ĐB):** Chọn 1 số `00–99`, cược `10k–200k`. Trúng (`1/100`) ăn **70x** (`+25 Mood`, hiệu ứng *Hưng phấn* hoặc *Say máu đỏ đen* nếu chơi liên tiếp). Trượt mất cược (`-6 Mood`).
    - **Đánh Lô (Chuẩn miền Bắc):** `1 điểm = 23.000đ` (tối đa `10 điểm/ngày` trong Chương 1). Quay 27 giải (`00–99`); mỗi nháy trùng 2 số cuối ăn **80.000đ/điểm** (`+10 Mood`). Trượt mất tiền (`-6 Mood`).
    - **Rủi ro nghiện cờ bạc (Consequence):** Đánh bạc/lô đề thắng lớn hoặc thua quá `3` lần liên tiếp gắn trạng thái **Say máu đỏ đen** (`-8 Mood` mỗi ngày không đánh, giảm nhẹ hiệu suất tập trung khi học/làm cho đến khi nghỉ ngơi giải tỏa ở công viên).
+5. **Ngõ Đèn Mờ — Tẩm Quất & Karaoke Đêm (Mở cửa `18:00–24:00`, PG-13):**
+   - **Tẩm quất thư giãn (`180.000đ`, `2h`):** Hồi `+32 Mood`, `+10 Stamina`, `-8 Hunger`.
+   - **Karaoke / Quán rượu đêm (`350.000đ`, `3h`):** Giải stress mạnh `+55 Mood`, nhưng `-15 Stamina`, `-3 Reputation` (dễ bị đồn thổi nếu đi thường xuyên).
+   - *Ràng buộc hình ảnh:* Không 18+, chỉ vẽ không khí ánh đèn hồng/tím phố đêm và các cô gái tiếp viên mặc váy ngắn/áo hai dây thời trang đêm mang tính gợi cảm nhẹ kiểu *Nobody*.
 
 ---
 
