@@ -19,7 +19,7 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const reqPath = (req.url || '/').split('?')[0];
-  const rel = reqPath === '/' ? 'benchmark.html' : reqPath.replace(/^\/+/, '');
+  const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
   const fullPath = path.resolve(ROOT, rel);
 
   if (fullPath !== ROOT && !fullPath.startsWith(ROOT + path.sep)) {

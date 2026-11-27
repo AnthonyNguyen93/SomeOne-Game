@@ -10,7 +10,7 @@ Bạn vào vai **Minh** (22 tuổi), thanh niên từ quê lên Hà Nội mang t
 |---|---|---|
 | **M0 — Spec & Art Benchmark** | ✅ Hoàn thành | [SPEC.md](SPEC.md), tranh mẫu Phố cổ Hà Nội & thiết kế nhân vật Minh |
 | **M1 — `core-sim`** | ✅ Hoàn thành | Đồng hồ Ngày/Giờ, chỉ số sinh tồn, cơ chế nợ 30 ngày, Save/Load, test cân bằng |
-| **M2 — `hanoi-world`** | ⏳ Tiếp theo | Bản đồ 4 khu Phố cổ Hà Nội, di chuyển 2D 60 FPS & chuyển cảnh |
+| **M2 — `hanoi-world`** | ✅ Hoàn thành | Bản đồ 4 khu Phố cổ Hà Nội, tách nền sprite, di chuyển 2D 60 FPS & HUD sống |
 | **M3 — `jobs-minigames`** | ⏳ Chờ | 5 nghề từ phụ hồ, ve chai, phát tờ rơi tới Shipper, thợ sửa xe |
 | **M4 — `life-economy`** | ⏳ Chờ | Cơm bình dân, trà đá vỉa hè, nâng cấp phòng trọ, học nghề |
 | **M5 — `story-npcs`** | ⏳ Chờ | NPC Phố cổ, sự kiện ngẫu nhiên hàng ngày & 4 cái kết |
