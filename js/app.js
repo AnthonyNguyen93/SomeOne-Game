@@ -6,6 +6,7 @@
   const CFG = global.NobodyConfig;
   const Zones = global.HanoiZones;
   const World = global.HanoiWorld;
+  const Tier1Minigames = global.NobodyTier1Minigames;
 
   class NobodyApp {
     constructor() {
@@ -13,6 +14,7 @@
       this.world = null;
       this.portraits = [];
       this.travelMode = 'walk';
+      this._modalCleanup = null;
     }
 
     init() {
@@ -106,7 +108,7 @@
 
       document.getElementById('modal-close')?.addEventListener('click', () => this.closeModal());
       this.elModal?.addEventListener('click', (e) => {
-        if (e.target === this.elModal) this.closeModal();
+        if (e.target === this.elModal && !this._modalCleanup) this.closeModal();
       });
 
       this.refreshAll();
@@ -308,6 +310,11 @@
 
     openModal(title, builder) {
       if (!this.elModal || !this.elModalBody) return;
+      if (this._modalCleanup) {
+        this._modalCleanup();
+        this._modalCleanup = null;
+      }
+      this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card');
       this.world.paused = true;
       this.elModalTitle.textContent = title;
       this.elModalBody.innerHTML = '';
@@ -316,7 +323,14 @@
     }
 
     closeModal() {
-      if (this.elModal) this.elModal.classList.add('hidden');
+      if (this._modalCleanup) {
+        this._modalCleanup();
+        this._modalCleanup = null;
+      }
+      if (this.elModal) {
+        this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card');
+        this.elModal.classList.add('hidden');
+      }
       if (this.world) this.world.paused = false;
     }
 
@@ -476,10 +490,26 @@
             warn.className = 'modal-note warn';
             warn.textContent = `Chưa đủ điều kiện: ${check.reasons.join(' • ')}`;
             body.appendChild(warn);
+          } else if (Tier1Minigames && Tier1Minigames.isTier1Job(spot.jobId)) {
+            const note = document.createElement('p');
+            note.className = 'modal-note';
+            note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Tiêu hao ${job.staminaCost} Thể lực, ${job.hungerCost} Độ no • Rủi ro: ${job.risk.label}.`;
+            body.appendChild(note);
+
+            if (this.sim.stamina < job.staminaCost) {
+              const lowStam = document.createElement('p');
+              lowStam.className = 'modal-note warn';
+              lowStam.textContent = `⚠️ Thể lực hiện tại (${this.sim.stamina}/100) thấp hơn mức cần (${job.staminaCost}) — làm cố sẽ ngất xỉu tốn 180.000đ trạm xá!`;
+              body.appendChild(lowStam);
+            }
+
+            actions.appendChild(this._makeBtn(`🎮 Bắt đầu ca ${job.name} (4h)`, 'primary', () => {
+              this._launchTier1JobMinigame(spot.jobId, job);
+            }));
           } else {
             const note = document.createElement('p');
             note.className = 'modal-note';
-            note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Rủi ro: ${job.risk.label}. (Minigame chi tiết ở Module M3)`;
+            note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Rủi ro: ${job.risk.label}. (Minigame Bậc 2–3 ở Module M3-B)`;
             body.appendChild(note);
             actions.appendChild(this._makeBtn(`💼 Nhận ca ${job.name} (4h)`, 'primary', () => {
               const riskHit = Math.random() < 0.14;
@@ -529,6 +559,66 @@
 
         body.appendChild(actions);
       });
+    }
+
+    _launchTier1JobMinigame(jobId, job) {
+      if (!this.elModal || !this.elModalBody || !Tier1Minigames) return;
+      if (this._modalCleanup) {
+        this._modalCleanup();
+        this._modalCleanup = null;
+      }
+      this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
+      this.elModalTitle.textContent = `Ca làm: ${job.name}`;
+      this.elModalBody.innerHTML = '';
+
+      this._modalCleanup = Tier1Minigames.start(jobId, this.elModalBody, {
+        sim: this.sim,
+        onComplete: (outcome) => {
+          this._modalCleanup = null;
+          const res = this.sim.resolveJobShift(jobId, outcome.performanceRatio, outcome.triggeredRisk);
+          this._renderMinigameResult(job, outcome, res);
+          this.refreshAll();
+        }
+      });
+    }
+
+    _renderMinigameResult(job, outcome, res) {
+      if (!this.elModalBody) return;
+      this.elModalBody.innerHTML = '';
+
+      const box = document.createElement('div');
+      box.className = `mg-summary-box ${outcome.triggeredRisk || res.fainted ? 'danger' : 'good'}`;
+
+      const title = document.createElement('strong');
+      title.textContent = res.fainted
+        ? '😵 Kiệt sức ngất xỉu giữa ca!'
+        : (outcome.triggeredRisk ? `⚠️ ${outcome.gradeLabel}` : `✅ ${outcome.gradeLabel}`);
+      box.appendChild(title);
+
+      const desc = document.createElement('p');
+      desc.textContent = outcome.detail;
+      box.appendChild(desc);
+
+      const stats = document.createElement('p');
+      if (res.fainted) {
+        stats.textContent = `Làm quá sức nên ngất xỉu, tốn ${fmt(CFG.FAINT_HOSPITAL_FEE)} tiền trạm xá và phải nghỉ qua ngày mới.`;
+      } else {
+        const net = res.netMoney ?? 0;
+        const payLine = net >= 0 ? `Thu nhập ròng: +${fmt(net)}` : `Thiệt hại ròng: ${fmt(net)}`;
+        const statusNote = outcome.triggeredRisk && job.risk.type === 'injury'
+          ? ' • Bị chấn thương (giảm 20% công 2 ngày)'
+          : '';
+        stats.textContent = `${payLine} • Hiệu suất ${Math.round(outcome.performanceRatio * 100)}%${statusNote}`;
+      }
+      box.appendChild(stats);
+
+      this.elModalBody.appendChild(box);
+      const actions = document.createElement('div');
+      actions.className = 'modal-actions';
+      actions.appendChild(this._makeBtn('✓ Xác nhận & Về phố', 'primary', () => {
+        this.closeModal();
+      }));
+      this.elModalBody.appendChild(actions);
     }
 
     openEndingModal() {

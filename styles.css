@@ -331,6 +331,7 @@ kbd {
 }
 
 .modal-card.map-card { max-width: 820px; }
+.modal-card.minigame-card { max-width: 640px; }
 
 .modal-head {
   display: flex;
@@ -401,3 +402,174 @@ kbd {
   border-radius: 4px;
 }
 .map-tag.locked { color: #ff9c9c; background: rgba(217, 76, 76, 0.14); }
+
+/* M3-A Tier-1 Job Minigames */
+.mg-wrap { display: flex; flex-direction: column; gap: 10px; }
+.mg-header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mg-pill {
+  background: #141822;
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.mg-pill.gold { border-color: var(--gold); color: #ffe5a8; }
+.mg-pill.warn { border-color: #e6a844; background: rgba(230, 168, 68, 0.16); color: #ffd485; }
+.mg-pill.danger { border-color: var(--red); background: rgba(217, 76, 76, 0.22); color: #ffb4b4; }
+.mg-pill.hidden { display: none; }
+.mg-tip { font-size: 12.5px; color: #c7cedc; line-height: 1.4; }
+.mg-feedback {
+  font-size: 12.5px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #13161e;
+  border-left: 3px solid var(--border);
+  color: #dce2ee;
+}
+.mg-feedback.good { border-left-color: var(--green); color: #b9f5cf; }
+.mg-feedback.warn { border-left-color: var(--gold); color: #ffe4a6; }
+.mg-feedback.danger { border-left-color: var(--red); color: #ffb4b4; background: rgba(217, 76, 76, 0.12); }
+
+.mg-scrap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mg-scrap-slot {
+  height: 76px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #141720;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.12s ease;
+}
+.mg-scrap-slot.empty { opacity: 0.35; cursor: default; }
+.mg-scrap-slot.good:hover { border-color: var(--green); transform: translateY(-1px); background: #1a2420; }
+.mg-scrap-slot.hazard { border-color: rgba(217, 76, 76, 0.55); background: #22161b; }
+.mg-scrap-slot.hazard:hover { border-color: var(--red); }
+.mg-scrap-slot.flash-danger { background: rgba(217, 76, 76, 0.45); }
+.mg-ico { font-size: 24px; line-height: 1; }
+.mg-lbl { font-size: 11.5px; color: #d6dce8; }
+
+.mg-flyer-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mg-ped-card {
+  height: 86px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #141720;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+}
+.mg-ped-card.empty { opacity: 0.3; cursor: default; }
+.mg-ped-card.receptive { border-color: rgba(69, 184, 116, 0.55); background: #16221c; }
+.mg-ped-card.receptive:hover { border-color: var(--green); }
+.mg-ped-card.busy { border-color: rgba(230, 168, 68, 0.45); background: #231e16; }
+.mg-ped-card.guard { border-color: rgba(217, 76, 76, 0.75); background: #291419; }
+.mg-ped-card strong { font-size: 12px; }
+.mg-ped-card small { font-size: 10.5px; color: var(--muted); }
+
+.mg-parking-prompt {
+  font-size: 13.5px;
+  padding: 10px 12px;
+  background: #1a202c;
+  border: 1px solid rgba(229, 184, 105, 0.45);
+  border-radius: 8px;
+  color: #f4ebd9;
+}
+.mg-parking-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.mg-bike-card {
+  background: #141822;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  cursor: pointer;
+}
+.mg-bike-card:hover:not(:disabled) { border-color: var(--gold); background: #1c2230; }
+.mg-bike-card:disabled { cursor: default; opacity: 0.92; }
+.mg-bike-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.mg-bike-plate { font-family: monospace; font-size: 14px; font-weight: 700; color: #eef2fa; }
+.mg-bike-ticket { font-size: 12.5px; color: var(--gold); font-weight: 600; }
+
+.mg-mason-stage {
+  background: #13161f;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mg-meter-track {
+  position: relative;
+  height: 28px;
+  background: linear-gradient(90deg, #5e1f22 0%, #382820 18%, #1d222e 22%, #1d222e 78%, #382820 82%, #5e1f22 100%);
+  border: 1px solid #444b5e;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.mg-meter-safe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(69, 184, 116, 0.34);
+  border-left: 2px solid var(--green);
+  border-right: 2px solid var(--green);
+}
+.mg-meter-cursor {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 8px;
+  margin-left: -4px;
+  border-radius: 3px;
+  background: #ffdf8c;
+  box-shadow: 0 0 8px rgba(255, 223, 140, 0.75);
+}
+.mg-mason-status { font-size: 12.5px; color: #dbe2f0; text-align: center; }
+.mg-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.mg-actions .hidden { display: none; }
+.mg-summary-box {
+  background: #141822;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.mg-summary-box.good { border-color: rgba(69, 184, 116, 0.6); }
+.mg-summary-box.danger { border-color: rgba(217, 76, 76, 0.65); }
