@@ -74,6 +74,13 @@
       this.dailyEvent = null;
       this.talkedNpcsToday = [];
 
+      this.stats = {
+        shiftsCompleted: 0,
+        jobCounts: {},
+        totalEarned: 0
+      };
+      this.quests = {}; // questId -> 'active' | 'claimed'
+
       this.flags = {
         overdueStrikes: 0,
         faintedCount: 0,
@@ -98,7 +105,11 @@
     }
 
     isVictory() {
-      return this.flags.ending === 'DEBT_FREE_SURVIVOR' || this.flags.ending === 'TURNAROUND_KING';
+      return (
+        this.flags.ending === 'DEBT_FREE_SURVIVOR' ||
+        this.flags.ending === 'PROUD_CRAFTSMAN' ||
+        this.flags.ending === 'TURNAROUND_KING'
+      );
     }
 
     hasBike() {
@@ -409,13 +420,66 @@
       return { ok: true, firstToday };
     }
 
-    rollDailyWeatherAndEvent(rng = Math.random) {
+    acceptQuest(questId) {
+      if (!CFG.QUEST_DEFS?.[questId]) return { ok: false, reason: 'INVALID_QUEST' };
+      if (this.quests[questId]) return { ok: false, reason: 'ALREADY_STARTED' };
+      this.quests[questId] = 'active';
+      this.addLog(`Nhận nhiệm vụ mới: "${CFG.QUEST_DEFS[questId].title}".`, 'info');
+      return { ok: true };
+    }
+
+    canClaimQuest(questId) {
+      if (this.quests[questId] === 'claimed') return false;
+      if (questId === 'chu_hung_trust') {
+        return this.totalDebtPaid >= 1000000 && this.reputation >= 14;
+      }
+      if (questId === 'chi_hoa_kitchen') {
+        const w = this.stats?.jobCounts?.waiter || 0;
+        const b = this.stats?.jobCounts?.barista || 0;
+        return (w + b) >= 1;
+      }
+      if (questId === 'anh_tuan_wheel') {
+        return (this.stats?.jobCounts?.shipper || 0) >= 1;
+      }
+      return false;
+    }
+
+    claimQuest(questId) {
+      const def = CFG.QUEST_DEFS?.[questId];
+      if (!def) return { ok: false, reason: 'INVALID_QUEST' };
+      if (this.quests[questId] === 'claimed') return { ok: false, reason: 'ALREADY_CLAIMED' };
+      if (!this.canClaimQuest(questId)) return { ok: false, reason: 'NOT_COMPLETED' };
+
+      this.quests[questId] = 'claimed';
+      this.applyAction({
+        ...def.reward,
+        hours: 0,
+        logText: `Hoàn thành nhiệm vụ "${def.title}": ${def.rewardText}!`,
+        tone: 'good'
+      });
+      return { ok: true, def };
+    }
+
+    rollDailyWeatherAndEvent(rng = Math.random, allowWindfall = true) {
       const wr = rng();
       this.weather = wr < 0.28 ? 'rain' : (wr < 0.65 ? 'breeze' : 'clear');
       this.dailyEvent = null;
 
+      if (this.day === 15) {
+        this.mood = clamp(this.mood + 8);
+        this.skills.social = clamp(this.skills.social + 2);
+        this.dailyEvent = 'Nửa chặng đường 15 ngày: Anh em cùng xóm trọ góp nồi lẩu nhỏ động viên nhau (+8 Tinh thần, +2 Giao tiếp).';
+        this.addLog(this.dailyEvent, 'good');
+        return { weather: this.weather, event: this.dailyEvent };
+      }
+      if (this.day === 25) {
+        this.dailyEvent = 'Chỉ còn 5 ngày cuối cùng tới hạn tổng kết nợ! Cố gắng tăng tốc chặng nước rút.';
+        this.addLog(this.dailyEvent, 'warn');
+        return { weather: this.weather, event: this.dailyEvent };
+      }
+
       const er = rng();
-      if (er < 0.12) {
+      if (allowWindfall && er < 0.12) {
         this.money += 50000;
         this.mood = clamp(this.mood + 4);
         this.dailyEvent = 'Nhặt được 50.000đ ai đánh rơi đầu ngõ (+4 Tinh thần).';
@@ -572,6 +636,13 @@
           logText,
           tone
         });
+      }
+
+      if (!triggeredRisk) {
+        this.stats.shiftsCompleted = (this.stats.shiftsCompleted || 0) + 1;
+        this.stats.jobCounts = this.stats.jobCounts || {};
+        this.stats.jobCounts[jobId] = (this.stats.jobCounts[jobId] || 0) + 1;
+        this.stats.totalEarned = (this.stats.totalEarned || 0) + Math.max(0, netMoney);
       }
 
       const res = this.applyAction({
@@ -992,6 +1063,12 @@
           if (this.money >= 5000000 && this.lodgingTier >= 2) {
             this.flags.ending = 'TURNAROUND_KING';
             this.addLog('Hết 30 ngày: Sạch nợ, dư giả vốn liếng và có chỗ đứng tại Phố cổ Hà Nội!', 'good');
+          } else if (
+            (this.vehicle === 'owned_bike' || this.outfit === 'vest_turnaround') &&
+            (this.skills.craft >= 18 || this.skills.logistics >= 18)
+          ) {
+            this.flags.ending = 'PROUD_CRAFTSMAN';
+            this.addLog('Hết 30 ngày: Sạch nợ cùng tay nghề vững vàng và tài sản tự tay gây dựng!', 'good');
           } else {
             this.flags.ending = 'DEBT_FREE_SURVIVOR';
             this.addLog('Hết 30 ngày: Trả sạch nợ nần cho gia đình, chính thức trụ lại được Hà Nội!', 'good');
@@ -1008,7 +1085,7 @@
       this.lotteryDrawnToday = false;
       this.gambledToday = false;
       this.talkedNpcsToday = [];
-      this.rollDailyWeatherAndEvent();
+      this.rollDailyWeatherAndEvent(Math.random, this.day >= 3);
       this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội (${this.getWeatherLabel()}).`, 'info');
       return { ok: true, ended: false };
     }
@@ -1043,6 +1120,11 @@
         weather: this.weather,
         dailyEvent: this.dailyEvent,
         talkedNpcsToday: [...(this.talkedNpcsToday || [])],
+        stats: {
+          ...this.stats,
+          jobCounts: { ...(this.stats?.jobCounts || {}) }
+        },
+        quests: { ...(this.quests || {}) },
         flags: {
           ...this.flags,
           completedSideStories: [...(this.flags.completedSideStories || [])]
@@ -1069,6 +1151,16 @@
       if (typeof data.weather === 'string') this.weather = data.weather;
       if (typeof data.dailyEvent === 'string' || data.dailyEvent === null) this.dailyEvent = data.dailyEvent;
       if (Array.isArray(data.talkedNpcsToday)) this.talkedNpcsToday = data.talkedNpcsToday;
+      if (data.stats && typeof data.stats === 'object') {
+        this.stats = {
+          shiftsCompleted: data.stats.shiftsCompleted || 0,
+          jobCounts: { ...(data.stats.jobCounts || {}) },
+          totalEarned: data.stats.totalEarned || 0
+        };
+      }
+      if (data.quests && typeof data.quests === 'object') {
+        this.quests = { ...data.quests };
+      }
       if (typeof data.outfit === 'string' && CFG.OUTFIT_DEFS?.[data.outfit]) this.outfit = data.outfit;
       if (Array.isArray(data.ownedOutfits)) {
         const valid = data.ownedOutfits.filter((id) => Boolean(CFG.OUTFIT_DEFS?.[id]));

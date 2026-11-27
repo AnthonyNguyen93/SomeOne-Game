@@ -118,6 +118,11 @@
         }
       });
 
+      document.getElementById('btn-quests')?.addEventListener('click', () => {
+        this.sound?.playSfx('click');
+        this.openQuestsModal();
+      });
+
       document.querySelectorAll('[data-zone-jump]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const zid = btn.getAttribute('data-zone-jump');
@@ -1003,12 +1008,99 @@
           this.openMapModal();
         }));
         body.appendChild(topics);
+
+        // NPC Side Quest hook if applicable
+        const npcQuest = Object.values(CFG.QUEST_DEFS || {}).find((q) => q.npcId === npc.id);
+        if (npcQuest) {
+          const qStatus = this.sim.quests?.[npcQuest.id] || 'available';
+          const qCard = document.createElement('div');
+          qCard.className = `mg-outfit-card${qStatus === 'claimed' ? ' equipped' : ' wishlist'}`;
+          qCard.innerHTML = `
+            <div class="mg-outfit-head">
+              <strong>📜 Nhiệm vụ: ${npcQuest.title}</strong>
+              <span>${qStatus === 'claimed' ? 'Đã hoàn thành ✅' : (qStatus === 'active' ? 'Đang làm' : 'Chưa nhận')}</span>
+            </div>
+            <p class="mg-outfit-desc">${npcQuest.desc}<br>🎁 Thưởng: ${npcQuest.rewardText}</p>
+          `;
+          if (qStatus !== 'claimed') {
+            if (this.sim.canClaimQuest(npcQuest.id)) {
+              qCard.appendChild(this._makeBtn('🎁 Hoàn thành & Nhận thưởng ngay!', 'primary', () => {
+                this.sim.claimQuest(npcQuest.id);
+                this.sound?.playSfx('coin');
+                this.closeModal();
+                this.refreshAll();
+              }));
+            } else if (qStatus === 'available') {
+              qCard.appendChild(this._makeBtn('📌 Nhận nhiệm vụ này', 'primary', () => {
+                this.sim.acceptQuest(npcQuest.id);
+                this.sound?.playSfx('click');
+                this.closeModal();
+                this.refreshAll();
+              }));
+            }
+          }
+          body.appendChild(qCard);
+        }
+      });
+    }
+
+    openQuestsModal() {
+      this.openModal('📜 Nhiệm Vụ & Mục Tiêu Phố Cổ', (body) => {
+        const dl = this.sim.getNextDebtDeadline();
+        const mainGoal = document.createElement('div');
+        mainGoal.className = 'mg-summary-box good';
+        mainGoal.innerHTML = `
+          <strong>🎯 Mục tiêu chính (30 ngày): Trả hết 15.000.000đ nợ</strong>
+          <p>Đã trả: ${fmt(this.sim.totalDebtPaid)} • Còn nợ: ${fmt(this.sim.debt)} • Mốc tiếp theo: Ngày ${dl.dueDay} (cần thêm ${fmt(dl.remainingMin)})</p>
+        `;
+        body.appendChild(mainGoal);
+
+        const list = document.createElement('div');
+        list.className = 'mg-outfit-list';
+        for (const q of Object.values(CFG.QUEST_DEFS || {})) {
+          const st = this.sim.quests?.[q.id] || 'available';
+          const ready = st !== 'claimed' && this.sim.canClaimQuest(q.id);
+          const npcName = Npcs?.NAMED_NPCS?.[q.npcId]?.name || q.npcId;
+          const card = document.createElement('div');
+          card.className = `mg-outfit-card${st === 'claimed' ? ' equipped' : (ready ? ' wishlist' : '')}`;
+          card.innerHTML = `
+            <div class="mg-outfit-head">
+              <strong>${st === 'claimed' ? '✅' : (ready ? '🎁' : '📜')} ${q.title} (${npcName})</strong>
+              <span>${st === 'claimed' ? 'Đã nhận thưởng' : (ready ? 'Đủ điều kiện!' : (st === 'active' ? 'Đang làm' : 'Có thể nhận'))}</span>
+            </div>
+            <p class="mg-outfit-desc">${q.desc}<br>Phần thưởng: ${q.rewardText}</p>
+          `;
+          if (ready) {
+            card.appendChild(this._makeBtn('🎁 Nhận thưởng ngay', 'primary', () => {
+              this.sim.claimQuest(q.id);
+              this.sound?.playSfx('coin');
+              this.closeModal();
+              this.refreshAll();
+            }));
+          }
+          list.appendChild(card);
+        }
+
+        if (this.sim.flags.outfitWishlist) {
+          const wDef = CFG.OUTFIT_DEFS?.[this.sim.flags.outfitWishlist];
+          if (wDef) {
+            const wCard = document.createElement('div');
+            wCard.className = 'mg-outfit-card wishlist';
+            wCard.innerHTML = `
+              <div class="mg-outfit-head"><strong>⭐ Tâm nguyện: ${wDef.name}</strong><span>${fmt(wDef.cost)}</span></div>
+              <p class="mg-outfit-desc">Ghé Sạp Cô Lan (Khu 6 Chợ) mua bộ đồ đã ngắm để nhận thưởng Tinh thần & Uy tín.</p>
+            `;
+            list.appendChild(wCard);
+          }
+        }
+        body.appendChild(list);
       });
     }
 
     openEndingModal() {
       const titles = {
         TURNAROUND_KING: 'ĐỔI ĐỜI GIỮA LÒNG HÀ NỘI!',
+        PROUD_CRAFTSMAN: 'THỢ CỨNG TRỤ CỘT PHỐ CỔ!',
         DEBT_FREE_SURVIVOR: 'TRẢ SẠCH NỢ — TRỤ LẠI THÀNH CÔNG',
         DEBT_CRUSHED: 'VỠ NỢ — BỊ CHỦ NỢ SIẾT',
         HEALTH_COLLAPSE: 'KIỆT SỨC NHẬP VIỆN',

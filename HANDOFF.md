@@ -34,12 +34,13 @@ node server.js
   - Đủ 8 nghề Bậc 1–3 với thử thách & rủi ro thật.
 - **M4 — Công Viên, Trò Chơi Dân Gian, Lô Đề & Shop Quần Áo (`js/minigames/park-gambling.js`):**
   - **Ném vòng**, **Bầu Cua & Tài Xỉu**, **Lô Đề 19h (có Soi Cầu)**, **Sạp Quần Áo Cô Lan**, **Tắm rửa/Giặt đồ**, **Đánh cờ tướng**, nâng cấp trọ, mua xe Wave, trả nợ tùy chọn.
-- **M5 — Phố Sống Động, NPC & Biến Cố (`js/world/npcs.js`, `assets/hanoi_npcs.jpg`):**
-  - **8 NPC định danh vẽ tay đồng bộ style (`assets/hanoi_npcs.jpg`)** đứng tự nhiên tại 8 khu (*Bà Tâm*, *Chú Hùng*, *Chị Hoa*, *Anh Tuấn*, *Bác Ba*, *Cô Lan*, *Cụ Kính*, *Bé Linh*): Click trực tiếp vào NPC trên phố để nói chuyện (`+2 Tinh thần`/ngày), xem **Chỉ dẫn thông minh theo trạng thái hiện tại của Minh** & hỏi 3 chủ đề (*Việc làm*, *Ăn ở*, *Chuyện phố cổ*).
-  - **Thời tiết 3 trạng thái** (Nắng nhẹ, Gió mát, Mưa phùn Hà Nội) & **biến cố ngẫu nhiên đầu ngày**.
+- **M5 — Phố Sống Động, NPC, Nhiệm vụ & Biến Cố (`js/world/npcs.js`, `assets/hanoi_npcs.jpg`):**
+  - **8 NPC định danh vẽ tay đồng bộ style (`assets/hanoi_npcs.jpg`)** đứng đúng vị trí tại 8 khu (*Bà Tâm*, *Chú Hùng*, *Chị Hoa*, *Anh Tuấn*, *Bác Ba*, *Cô Lan*, *Cụ Kính*, *Bé Linh*): Click trực tiếp vào NPC trên phố để nói chuyện (`+2 Tinh thần`/ngày), xem **Chỉ dẫn thông minh theo trạng thái hiện tại của Minh** & hỏi 3 chủ đề (*Việc làm*, *Ăn ở*, *Chuyện phố cổ*).
+  - **3 Nhiệm vụ NPC (`QUEST_DEFS`) & Bảng `📜 Nhiệm Vụ`:** *Chữ Tín Đầu Phố* (Chú Hùng), *Phụ Quán Giờ Cao Điểm* (Chị Hoa), *Tay Lái 36 Phố Phường* (Anh Tuấn) với phần thưởng tiền mặt, độ no, kỹ năng & uy tín.
+  - **Thời tiết 3 trạng thái** (Nắng nhẹ, Gió mát, Mưa phùn Hà Nội), **biến cố ngẫu nhiên + cột mốc Ngày 15/25**, và đa kết cục (`TURNAROUND_KING`, `PROUD_CRAFTSMAN`, `DEBT_FREE_SURVIVOR`, `DEBT_CRUSHED`, `HEALTH_COLLAPSE`, `MOOD_BURNOUT`, `TIME_UP_DEBT`).
 - **M6 (Audio) — `js/audio/soundscape.js`:**
   - Nhạc nền ngũ cung Hà Nội theo khu vực/tâm trạng, âm thanh môi trường & đầy đủ SFX + nút `🔊 Âm thanh`.
-- **Kiểm thử hiện có:** `node --test tests/*.test.js` -> **31/31** pass.
+- **Kiểm thử hiện có:** `node --test tests/*.test.js` -> **34/34** pass (bao gồm giả lập cân bằng kinh tế 30 ngày với toàn bộ nghề & nhiệm vụ thực tế).
 
 ---
 

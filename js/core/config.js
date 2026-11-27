@@ -264,6 +264,33 @@
 
   const BAU_CUA_MASCOTS = ['Bầu', 'Cua', 'Tôm', 'Cá', 'Gà', 'Nai'];
 
+  const QUEST_DEFS = {
+    chu_hung_trust: {
+      id: 'chu_hung_trust',
+      npcId: 'chu_hung',
+      title: 'Chữ Tín Đầu Phố',
+      desc: 'Trả được ít nhất 1.000.000đ tiền nợ và đạt Uy tín >= 14 để chứng minh chí làm ăn.',
+      rewardText: '+150.000đ lì xì mở hàng • +12 Tinh thần • +3 Uy tín',
+      reward: { moneyDelta: 150000, moodDelta: 12, reputationDelta: 3 }
+    },
+    chi_hoa_kitchen: {
+      id: 'chi_hoa_kitchen',
+      npcId: 'chi_hoa',
+      title: 'Phụ Quán Giờ Cao Điểm',
+      desc: 'Ăn mặc chỉnh tề, tắm giặt sạch sẽ và hoàn thành 1 ca Bưng bê hoặc Pha chế không sự cố.',
+      rewardText: '+200.000đ thưởng • +35 Độ no • +10 Tinh thần • +3 Giao tiếp',
+      reward: { moneyDelta: 200000, hungerDelta: 35, moodDelta: 10, skillDelta: { social: 3 } }
+    },
+    anh_tuan_wheel: {
+      id: 'anh_tuan_wheel',
+      npcId: 'anh_tuan',
+      title: 'Tay Lái 36 Phố Phường',
+      desc: 'Mở khóa nghề Shipper và hoàn thành 1 chuyến Chạy Shipper Phố Cổ đúng hẹn.',
+      rewardText: '+300.000đ thưởng • +5 Uy tín • +3 Khéo léo',
+      reward: { moneyDelta: 300000, reputationDelta: 5, skillDelta: { dexterity: 3 } }
+    }
+  };
+
   const CORE_CONFIG = {
     MAX_DAYS: 30,
     START_HOUR: 6,
@@ -286,7 +313,8 @@
     VEHICLE_DEFS,
     LOTTERY_CONFIG,
     NIGHTLIFE_SERVICES,
-    BAU_CUA_MASCOTS
+    BAU_CUA_MASCOTS,
+    QUEST_DEFS
   };
 
   global.NobodyConfig = CORE_CONFIG;
