@@ -38,15 +38,20 @@
       this.mood = 65;
       this.hunger = 80;
       this.health = 85;
+      this.hygiene = 85;
       this.reputation = 10;
       this.lodgingTier = 1;
       this.vehicle = 'none'; // 'none' | 'rented_bike' | 'owned_bike'
+      this.outfit = 'workwear';
+      this.ownedOutfits = ['workwear'];
 
       this.skills = {
         physical: 5,
         social: 5,
         craft: 5,
-        logistics: 5
+        logistics: 5,
+        dexterity: 5,
+        intelligence: 5
       };
 
       this.certificates = {
@@ -70,6 +75,8 @@
         overdueStrikes: 0,
         faintedCount: 0,
         nightlifeVisits: 0,
+        outfitWishlist: null,
+        completedSideStories: [],
         ending: null
       };
 
@@ -183,6 +190,7 @@
         moodDelta = 0,
         hungerDelta = 0,
         healthDelta = 0,
+        hygieneDelta = 0,
         reputationDelta = 0,
         skillDelta = null,
         logText = null,
@@ -203,6 +211,7 @@
       this.mood = clamp(this.mood + moodDelta);
       this.hunger = clamp(this.hunger + hungerDelta);
       this.health = clamp(this.health + healthDelta);
+      this.hygiene = clamp(this.hygiene + hygieneDelta);
       this.reputation = clamp(this.reputation + reputationDelta);
 
       if (skillDelta) {
@@ -302,6 +311,115 @@
       });
     }
 
+    // ==================== HYGIENE, OUTFITS & SIDE STORIES ====================
+    washAndClean(mode = 'bath') {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      if (mode === 'laundry') {
+        const cost = 15000;
+        if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
+        return this.applyAction({
+          hours: 1,
+          moneyDelta: -cost,
+          hygieneDelta: 100,
+          moodDelta: 10,
+          reputationDelta: 1,
+          logText: 'Giặt ủi quần áo thơm tho sạch sẽ ngoài tiệm (15.000đ), tự tin hẳn lên.',
+          tone: 'good'
+        });
+      }
+      return this.applyAction({
+        hours: 1,
+        hygieneDelta: 100,
+        moodDelta: 6,
+        staminaDelta: 2,
+        logText: 'Tắm rửa, vò sạch bộ quần áo ở bể nước, người nhẹ nhõm mát mẻ.',
+        tone: 'good'
+      });
+    }
+
+    hasOutfit(outfitId) {
+      return Array.isArray(this.ownedOutfits) && this.ownedOutfits.includes(outfitId);
+    }
+
+    inspectOutfit(outfitId) {
+      const def = CFG.OUTFIT_DEFS?.[outfitId];
+      if (!def) return { ok: false, reason: 'INVALID_OUTFIT' };
+      if (this.hasOutfit(outfitId)) return { ok: true, owned: true };
+      if (this.money < def.cost) {
+        this.flags.outfitWishlist = outfitId;
+        this.addLog(`Ngắm "${def.name}" (${formatVND(def.cost)}) ở sạp Cô Lan nhưng chưa đủ tiền. Minh tự nhủ sẽ cày để mua bằng được!`, 'info');
+        return { ok: true, owned: false, wishlisted: true };
+      }
+      return { ok: true, owned: false, affordable: true };
+    }
+
+    buyOutfit(outfitId) {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      const def = CFG.OUTFIT_DEFS?.[outfitId];
+      if (!def) return { ok: false, reason: 'INVALID_OUTFIT' };
+      if (this.hasOutfit(outfitId)) {
+        this.outfit = outfitId;
+        return { ok: true, alreadyOwned: true };
+      }
+      if (this.money < def.cost) return { ok: false, reason: 'NO_MONEY' };
+
+      this.money -= def.cost;
+      this.ownedOutfits.push(outfitId);
+      this.outfit = outfitId;
+      this.mood = clamp(this.mood + (def.moodOnBuy || 0));
+      this.reputation = clamp(this.reputation + (def.repOnBuy || 0));
+
+      let fulfilledWishlist = false;
+      if (this.flags.outfitWishlist === outfitId) {
+        fulfilledWishlist = true;
+        this.flags.outfitWishlist = null;
+        if (!Array.isArray(this.flags.completedSideStories)) this.flags.completedSideStories = [];
+        const storyId = `wishlist_${outfitId}`;
+        if (!this.flags.completedSideStories.includes(storyId)) {
+          this.flags.completedSideStories.push(storyId);
+          this.mood = clamp(this.mood + 12);
+          this.reputation = clamp(this.reputation + 4);
+        }
+        this.addLog(`Hoàn thành tâm nguyện: Tự tay kiếm tiền quay lại rước "${def.name}" (${formatVND(def.cost)})! Cô Lan và hàng phố đều trầm trồ (+12 Tinh thần, +4 Uy tín).`, 'good');
+      } else {
+        this.addLog(`Mua và mặc ngay "${def.name}" (${formatVND(def.cost)})! Diện mạo bảnh bao hơn hẳn.`, 'good');
+      }
+      this._checkVitalCollapse();
+      return { ok: true, fulfilledWishlist };
+    }
+
+    equipOutfit(outfitId) {
+      if (!this.hasOutfit(outfitId)) return { ok: false, reason: 'NOT_OWNED' };
+      const def = CFG.OUTFIT_DEFS?.[outfitId];
+      this.outfit = outfitId;
+      this.addLog(`Đã thay sang: ${def?.name || outfitId}.`, 'info');
+      return { ok: true };
+    }
+
+    getGamblingIntelligenceEdge() {
+      const intel = this.skills?.intelligence || 5;
+      return Math.max(0, Math.min(1, (intel - 5) / 35));
+    }
+
+    getLuckyNumbersPreview() {
+      const intel = this.skills?.intelligence || 5;
+      if (intel < 10) return [];
+      const seedBase = this.day * 7919 + intel * 31;
+      const picks = new Set();
+      let step = 1;
+      while (picks.size < 3) {
+        const val = Math.abs((seedBase * step * 17 + step * 53) % 100);
+        picks.add(pad2(val));
+        step++;
+      }
+      return [...picks];
+    }
+
+    getRingTossDexterityBonus() {
+      const dex = this.skills?.dexterity || 5;
+      return Math.max(0, Math.min(0.45, (dex - 5) * 0.025));
+    }
+
     // ==================== M1.5: 8 JOBS ELIGIBILITY & RISK ====================
     canDoJob(jobId) {
       const job = CFG.JOB_DEFS[jobId];
@@ -311,6 +429,9 @@
 
       if (r.health && this.health < r.health) {
         reasons.push(`Cần Sức khỏe >= ${r.health}`);
+      }
+      if (r.hygiene && this.hygiene < r.hygiene) {
+        reasons.push(`Người đang bẩn, cần tắm giặt (Sạch sẽ >= ${r.hygiene})`);
       }
       if (r.bike && !this.hasBike()) {
         reasons.push('Cần thuê hoặc mua Xe máy');
@@ -340,11 +461,22 @@
       const job = CFG.JOB_DEFS[jobId];
       const skillVal = this.skills[job.skillKey] || 5;
       const skillBonus = 1 + Math.min(0.45, skillVal * 0.008);
+
+      // Dexterity boosts hands-on jobs; Intelligence boosts analytical jobs; Outfit boosts service jobs
+      const dexJobs = ['scrap', 'barista', 'mechanic', 'mason'];
+      const intJobs = ['parking', 'shipper', 'mechanic', 'waiter'];
+      const serviceJobs = ['waiter', 'barista', 'flyer', 'parking'];
+
+      const dexBonus = dexJobs.includes(jobId) ? Math.min(0.25, Math.max(0, (this.skills.dexterity || 5) - 5) * 0.01) : 0;
+      const intBonus = intJobs.includes(jobId) ? Math.min(0.2, Math.max(0, (this.skills.intelligence || 5) - 5) * 0.01) : 0;
+      const outfitDef = CFG.OUTFIT_DEFS?.[this.outfit] || CFG.OUTFIT_DEFS?.workwear;
+      const outfitBonus = (serviceJobs.includes(jobId) && outfitDef) ? (outfitDef.payBonusMult || 0) : 0;
+
       const injuredPenalty = this.statuses.injured > 0 ? 0.8 : 1.0;
       const gamblerPenalty = this.statuses.gamblerRush > 0 ? 0.92 : 1.0;
 
       const perf = Math.max(0.3, Math.min(1.3, performanceRatio));
-      let pay = Math.round((job.basePay * perf * skillBonus * injuredPenalty * gamblerPenalty) / 1000) * 1000;
+      let pay = Math.round((job.basePay * perf * (skillBonus + dexBonus + intBonus + outfitBonus) * injuredPenalty * gamblerPenalty) / 1000) * 1000;
       let fine = 0;
       let healthDelta = 0;
       let moodDelta = -3;
@@ -366,9 +498,15 @@
       }
 
       const netMoney = pay - fine;
+      const hygieneDelta = -Math.round((job.hygieneCost || 8) * (outfitDef?.hygieneDrainMult ?? 1));
       const skillDelta = { [job.skillKey]: triggeredRisk ? 1 : job.skillGain };
       if (job.secondarySkillKey && job.secondarySkillGain) {
         skillDelta[job.secondarySkillKey] = triggeredRisk ? 1 : job.secondarySkillGain;
+      }
+      if (!triggeredRisk && job.extraSkillDelta) {
+        for (const [ek, ev] of Object.entries(job.extraSkillDelta)) {
+          skillDelta[ek] = (skillDelta[ek] || 0) + ev;
+        }
       }
 
       // Ensure fine never causes NO_MONEY block inside job resolution
@@ -382,6 +520,7 @@
           moneyDelta: 0,
           staminaDelta: -job.staminaCost,
           hungerDelta: -job.hungerCost,
+          hygieneDelta,
           healthDelta,
           moodDelta,
           reputationDelta: repDelta,
@@ -396,6 +535,7 @@
         moneyDelta: netMoney,
         staminaDelta: -job.staminaCost,
         hungerDelta: -job.hungerCost,
+        hygieneDelta,
         healthDelta,
         moodDelta,
         reputationDelta: repDelta,
@@ -451,6 +591,20 @@
       for (let i = 0; i < CFG.LOTTERY_CONFIG.TOTAL_PRIZES; i++) {
         prizes.push(pad2(Math.floor(rng() * 100)));
       }
+
+      // Intelligence edge: "Soi cầu" gently improves odds on missed tickets when intelligence >= 8
+      const edge = this.getGamblingIntelligenceEdge();
+      if (edge > 0) {
+        for (const ticket of this.pendingLottery) {
+          if (ticket.type === 'lo' && !prizes.includes(ticket.number) && rng() < edge * 0.14) {
+            const slot = 1 + Math.floor(rng() * (prizes.length - 1));
+            prizes[slot] = ticket.number;
+          } else if (ticket.type === 'de' && prizes[0] !== ticket.number && rng() < edge * 0.03) {
+            prizes[0] = ticket.number;
+          }
+        }
+      }
+
       const special = prizes[0];
       let totalWon = 0;
 
@@ -500,6 +654,16 @@
         mascots[Math.floor(rng() * mascots.length)]
       ];
 
+      // Intelligence edge: reading bowl shake can catch 1 die when losing
+      const edge = this.getGamblingIntelligenceEdge();
+      const betMascots = Object.entries(bets).filter(([, s]) => s > 0).map(([m]) => m);
+      const anyHit = dice.some((d) => betMascots.includes(d));
+      let readTell = false;
+      if (!anyHit && edge > 0 && betMascots.length > 0 && rng() < edge * 0.18) {
+        dice[2] = betMascots[0];
+        readTell = true;
+      }
+
       let returned = 0;
       for (const [m, stake] of Object.entries(bets)) {
         if (stake <= 0) continue;
@@ -512,7 +676,7 @@
       const net = returned - totalStake;
       this.gambledToday = true;
       this.gambleStreak++;
-      if (this.gambleStreak >= 3) {
+      if (this.gambleStreak >= 3 && rng() >= edge * 0.4) {
         this.statuses.gamblerRush = Math.min(3, this.statuses.gamblerRush + 1);
       }
 
@@ -521,12 +685,65 @@
         moneyDelta: net,
         moodDelta: net > 0 ? 8 : -5,
         logText: net >= 0
-          ? `Sới Bầu Cua (${dice.join(' - ')}): Lãi ${formatVND(net)}!`
+          ? `Sới Bầu Cua (${dice.join(' - ')})${readTell ? ' [Đọc vị]' : ''}: Lãi ${formatVND(net)}!`
           : `Sới Bầu Cua (${dice.join(' - ')}): Thua ${formatVND(-net)}.`,
         tone: net >= 0 ? 'good' : 'warn'
       });
 
-      return { ok: true, dice, totalStake, returned, net };
+      return { ok: true, dice, totalStake, returned, net, readTell };
+    }
+
+    playTaiXiu(side, stake, rng = Math.random) {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      if (side !== 'tai' && side !== 'xiu') return { ok: false, reason: 'INVALID_SIDE' };
+      const bet = Math.floor(stake);
+      if (bet < 10000 || bet > 200000) return { ok: false, reason: 'INVALID_STAKE' };
+      if (this.money < bet) return { ok: false, reason: 'NO_MONEY' };
+
+      const rollDie = () => 1 + Math.floor(rng() * 6);
+      const dice = [rollDie(), rollDie(), rollDie()];
+      let sum = dice[0] + dice[1] + dice[2];
+      let isTriple = dice[0] === dice[1] && dice[1] === dice[2];
+
+      const isWin = (d) => {
+        const s = d[0] + d[1] + d[2];
+        const triple = d[0] === d[1] && d[1] === d[2];
+        if (triple) return false;
+        return side === 'tai' ? (s >= 11 && s <= 17) : (s >= 4 && s <= 10);
+      };
+
+      const edge = this.getGamblingIntelligenceEdge();
+      let readTell = false;
+      if (!isWin(dice) && edge > 0 && rng() < edge * 0.16) {
+        dice[2] = side === 'tai' ? 6 : 1;
+        if (dice[0] === dice[1] && dice[1] === dice[2]) {
+          dice[2] = side === 'tai' ? 5 : 2;
+        }
+        sum = dice[0] + dice[1] + dice[2];
+        isTriple = dice[0] === dice[1] && dice[1] === dice[2];
+        readTell = true;
+      }
+
+      const won = isWin(dice);
+      const net = won ? bet : -bet;
+      this.gambledToday = true;
+      this.gambleStreak++;
+      if (this.gambleStreak >= 3 && rng() >= edge * 0.4) {
+        this.statuses.gamblerRush = Math.min(3, this.statuses.gamblerRush + 1);
+      }
+
+      const labelSide = side === 'tai' ? 'Tài' : 'Xỉu';
+      this.applyAction({
+        hours: 1,
+        moneyDelta: net,
+        moodDelta: won ? 8 : -5,
+        logText: won
+          ? `Tài Xỉu [${labelSide}] (${dice.join('+')} = ${sum})${readTell ? ' [Bắt bài]' : ''}: Thắng ${formatVND(bet)}!`
+          : `Tài Xỉu [${labelSide}] (${dice.join('+')} = ${sum}${isTriple ? ' BÃO' : ''}): Thua ${formatVND(bet)}.`,
+        tone: won ? 'good' : 'warn'
+      });
+
+      return { ok: true, side, dice, sum, isTriple, won, net, readTell };
     }
 
     playRingToss(hits = 0) {
@@ -542,6 +759,7 @@
         hours: 1,
         moneyDelta: net,
         moodDelta: clampedHits > 0 ? clampedHits * 4 : -3,
+        skillDelta: clampedHits > 0 ? { dexterity: 1 } : null,
         logText: clampedHits > 0
           ? `Ném vòng trúng ${clampedHits}/3 chai, đổi thưởng ${formatVND(prize)} (lãi ${formatVND(net)}).`
           : 'Ném vòng trượt cả 3 vòng, mất 15.000đ tiền vé.',
@@ -580,10 +798,20 @@
           hours: 1,
           staminaDelta: -10,
           hungerDelta: -6,
+          hygieneDelta: -8,
           healthDelta: 3,
           moodDelta: 4,
           skillDelta: { physical: 2 },
           logText: 'Tập xà đơn ở vườn hoa Bờ Hồ, gân cốt dẻo dai hơn (+2 Thể chất).',
+          tone: 'good'
+        });
+      }
+      if (kind === 'chess') {
+        return this.applyAction({
+          hours: 1,
+          moodDelta: 5,
+          skillDelta: { intelligence: 2 },
+          logText: 'Ngồi xem các cụ đánh cờ tướng Bờ Hồ, học được nhiều nước tính sâu (+2 Thông minh).',
           tone: 'good'
         });
       }
@@ -659,6 +887,7 @@
       this.health = clamp(this.health + tier.healthDelta);
       this.mood = clamp(this.mood + tier.moodDelta - (forcedExhausted ? 5 : 0));
       this.hunger = clamp(this.hunger - 12);
+      this.hygiene = clamp(this.hygiene - (tier.id === 0 ? 14 : 6));
 
       // Tick status effects overnight
       if (this.statuses.injured > 0) {
@@ -725,7 +954,7 @@
 
     serialize() {
       return JSON.stringify({
-        version: 2,
+        version: 3,
         day: this.day,
         hour: this.hour,
         money: this.money,
@@ -736,9 +965,12 @@
         mood: this.mood,
         hunger: this.hunger,
         health: this.health,
+        hygiene: this.hygiene,
         reputation: this.reputation,
         lodgingTier: this.lodgingTier,
         vehicle: this.vehicle,
+        outfit: this.outfit,
+        ownedOutfits: [...this.ownedOutfits],
         skills: { ...this.skills },
         certificates: { ...this.certificates },
         statuses: { ...this.statuses },
@@ -747,7 +979,10 @@
         gambledToday: this.gambledToday,
         gambleStreak: this.gambleStreak,
         lastLotteryResult: this.lastLotteryResult,
-        flags: { ...this.flags },
+        flags: {
+          ...this.flags,
+          completedSideStories: [...(this.flags.completedSideStories || [])]
+        },
         logs: this.logs.slice(0, 40)
       });
     }
@@ -758,7 +993,7 @@
       if (!data || typeof data !== 'object') return;
       const scalarKeys = [
         'day', 'hour', 'money', 'debt', 'weeklyPaid', 'totalDebtPaid',
-        'stamina', 'mood', 'hunger', 'health', 'reputation', 'lodgingTier',
+        'stamina', 'mood', 'hunger', 'health', 'hygiene', 'reputation', 'lodgingTier',
         'gambleStreak'
       ];
       for (const k of scalarKeys) {
@@ -767,6 +1002,11 @@
         }
       }
       if (typeof data.vehicle === 'string') this.vehicle = data.vehicle;
+      if (typeof data.outfit === 'string' && CFG.OUTFIT_DEFS?.[data.outfit]) this.outfit = data.outfit;
+      if (Array.isArray(data.ownedOutfits)) {
+        const valid = data.ownedOutfits.filter((id) => Boolean(CFG.OUTFIT_DEFS?.[id]));
+        this.ownedOutfits = valid.length ? [...new Set(['workwear', ...valid])] : ['workwear'];
+      }
       if (typeof data.lotteryDrawnToday === 'boolean') this.lotteryDrawnToday = data.lotteryDrawnToday;
       if (typeof data.gambledToday === 'boolean') this.gambledToday = data.gambledToday;
       if (Array.isArray(data.pendingLottery)) this.pendingLottery = data.pendingLottery;
@@ -775,6 +1015,7 @@
       if (data.certificates) Object.assign(this.certificates, data.certificates);
       if (data.statuses) Object.assign(this.statuses, data.statuses);
       if (data.flags) Object.assign(this.flags, data.flags);
+      if (!Array.isArray(this.flags.completedSideStories)) this.flags.completedSideStories = [];
       if (Array.isArray(data.logs)) this.logs = data.logs;
     }
 

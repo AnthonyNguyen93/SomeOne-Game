@@ -6,14 +6,19 @@
   const CFG = global.NobodyConfig;
   const Zones = global.HanoiZones;
   const World = global.HanoiWorld;
+  const Loader = global.HanoiSpriteLoader;
+  const Soundscape = global.HanoiSoundscape;
   const Tier1Minigames = global.NobodyTier1Minigames;
   const Tier23Minigames = global.NobodyTier23Minigames;
+  const ParkGambling = global.NobodyParkGambling;
 
   class NobodyApp {
     constructor() {
       this.sim = Sim.loadFromStorage() || new Sim();
       this.world = null;
+      this.sound = Soundscape ? new Soundscape() : null;
       this.portraits = [];
+      this._outfitPortraitCache = {};
       this.travelMode = 'walk';
       this._modalCleanup = null;
     }
@@ -26,6 +31,8 @@
       this.elDebt = document.getElementById('hud-debt');
       this.elDeadline = document.getElementById('hud-deadline');
       this.elVehicle = document.getElementById('hud-vehicle');
+      this.elOutfit = document.getElementById('hud-outfit');
+      this.elMoodFace = document.getElementById('hud-mood-face');
       this.elStatuses = document.getElementById('status-badges');
       this.elPortrait = document.getElementById('portrait-canvas');
       this.elLogs = document.getElementById('log-list');
@@ -39,12 +46,50 @@
       this.world = new World({
         canvas,
         getHour: () => this.sim.hour,
+        getAppearance: () => {
+          const def = CFG.OUTFIT_DEFS?.[this.sim.outfit];
+          return {
+            mood: this.sim.mood,
+            hygiene: this.sim.hygiene,
+            injured: this.sim.statuses.injured,
+            gamblerRush: this.sim.statuses.gamblerRush,
+            outfit: this.sim.outfit,
+            tint: def ? def.tint : null
+          };
+        },
+        onStepAudio: () => this.sound?.playSfx('step'),
         onZoneChange: (z) => {
+          this.sound?.setContext({ zoneId: z.id, hour: this.sim.hour, mood: this.sim.mood });
+          this.sound?.playSfx('transition');
           this.renderHUD();
           this.sim.addLog(`Đi tới khu vực: ${z.name}.`, 'info');
           this.renderLogs();
         },
-        onInteractSpot: (spot) => this.openSpotInteraction(spot)
+        onInteractSpot: (spot) => {
+          this.sound?.playSfx('click');
+          this.openSpotInteraction(spot);
+        }
+      });
+
+      if (this.sound) {
+        const unlockOnce = () => {
+          this.sound.unlock();
+          this.sound.setContext({ zoneId: this.world?.zoneId, hour: this.sim.hour, mood: this.sim.mood });
+        };
+        window.addEventListener('pointerdown', unlockOnce, { once: true });
+        window.addEventListener('keydown', unlockOnce, { once: true });
+      }
+
+      const audioBtn = document.getElementById('btn-audio');
+      const syncAudioBtn = () => {
+        if (!audioBtn || !this.sound) return;
+        audioBtn.textContent = this.sound.muted ? '🔇 Đang tắt' : '🔊 Âm thanh';
+      };
+      syncAudioBtn();
+      audioBtn?.addEventListener('click', () => {
+        if (!this.sound) return;
+        this.sound.toggleMute();
+        syncAudioBtn();
       });
 
       this.world.loadAssets((portraits) => {
@@ -259,14 +304,39 @@
         const vDef = CFG.VEHICLE_DEFS[this.sim.vehicle] || CFG.VEHICLE_DEFS.none;
         this.elVehicle.textContent = `Phương tiện: ${vDef.name}`;
       }
+      if (this.elOutfit) {
+        const oDef = CFG.OUTFIT_DEFS?.[this.sim.outfit] || CFG.OUTFIT_DEFS?.workwear;
+        this.elOutfit.textContent = `Đồ: ${oDef?.name || 'Mặc định'}`;
+      }
+      if (this.elMoodFace) {
+        this.elMoodFace.className = 'profile-mood-tag';
+        if (this.sim.mood >= 75) {
+          this.elMoodFace.classList.add('high');
+          this.elMoodFace.textContent = '✨ Vẻ mặt rạng rỡ, phấn chấn';
+        } else if (this.sim.mood < 40) {
+          this.elMoodFace.classList.add('low');
+          this.elMoodFace.textContent = '😞 Vẻ mặt ủ rũ, căng thẳng';
+        } else {
+          this.elMoodFace.textContent = '😐 Tâm trạng bình ổn';
+        }
+      }
 
       if (this.elStatuses) {
         this.elStatuses.innerHTML = '';
         if (this.sim.statuses.injured > 0) {
           this.elStatuses.innerHTML += `<span class="status-tag">🤕 Chấn thương (${this.sim.statuses.injured} ngày)</span>`;
         }
+        if (this.sim.hygiene < 55) {
+          this.elStatuses.innerHTML += '<span class="status-tag">🧼 Cần tắm giặt (&lt;55)</span>';
+        }
         if (this.sim.statuses.gamblerRush > 0) {
           this.elStatuses.innerHTML += '<span class="status-tag">🎲 Say máu đỏ đen</span>';
+        }
+        if (this.sim.flags.outfitWishlist) {
+          const wDef = CFG.OUTFIT_DEFS?.[this.sim.flags.outfitWishlist];
+          if (wDef) {
+            this.elStatuses.innerHTML += `<span class="status-tag" style="background:rgba(82,152,230,0.18);border-color:#5298e6;color:#bfe0ff">⭐ Mơ: ${wDef.name}</span>`;
+          }
         }
         if (this.sim.pendingLottery.length > 0) {
           this.elStatuses.innerHTML += `<span class="status-tag" style="background:rgba(229,184,105,0.2);border-color:#e5b869;color:#ffe5a8">🎫 ${this.sim.pendingLottery.length} vé lô đề chờ 19h</span>`;
@@ -277,12 +347,17 @@
       this._setBar('mood', this.sim.mood);
       this._setBar('hunger', this.sim.hunger);
       this._setBar('health', this.sim.health);
+      this._setBar('hygiene', this.sim.hygiene);
 
       const sk = this.sim.skills;
       this._setText('skill-physical', sk.physical);
       this._setText('skill-social', sk.social);
       this._setText('skill-craft', sk.craft);
       this._setText('skill-logistics', sk.logistics);
+      this._setText('skill-dexterity', sk.dexterity ?? 5);
+      this._setText('skill-intelligence', sk.intelligence ?? 5);
+
+      this.sound?.setContext({ zoneId: z.id, hour: this.sim.hour, mood: this.sim.mood });
 
       document.querySelectorAll('[data-zone-jump]').forEach((btn) => {
         btn.classList.toggle('active', btn.getAttribute('data-zone-jump') === z.id);
@@ -310,8 +385,42 @@
       } else if (this.sim.mood >= 72 || this.sim.debt === 0) {
         idx = 2;
       }
-      ctx.clearRect(0, 0, this.elPortrait.width, this.elPortrait.height);
-      ctx.drawImage(this.portraits[idx], 0, 0, this.elPortrait.width, this.elPortrait.height);
+
+      const outfitId = this.sim.outfit || 'workwear';
+      const def = CFG.OUTFIT_DEFS?.[outfitId];
+      let portraitSrc = this.portraits[idx];
+      if (def && def.tint && Loader && Loader.tintOutfitCanvas) {
+        const cacheKey = `${outfitId}_${idx}`;
+        if (!this._outfitPortraitCache[cacheKey]) {
+          this._outfitPortraitCache[cacheKey] = Loader.tintOutfitCanvas(portraitSrc, def.tint, { yMin: 0.45, yMax: 1.0 });
+        }
+        portraitSrc = this._outfitPortraitCache[cacheKey];
+      }
+
+      this.elPortrait.classList.remove('mood-high', 'mood-low', 'dirty');
+      if (this.sim.mood >= 75) this.elPortrait.classList.add('mood-high');
+      else if (this.sim.mood < 40) this.elPortrait.classList.add('mood-low');
+      if (this.sim.hygiene < 45) this.elPortrait.classList.add('dirty');
+
+      const pw = this.elPortrait.width;
+      const ph = this.elPortrait.height;
+      ctx.clearRect(0, 0, pw, ph);
+      ctx.drawImage(portraitSrc, 0, 0, pw, ph);
+
+      // Subtle atmospheric mood aura overlay on portrait canvas
+      if (this.sim.mood >= 75) {
+        const g = ctx.createRadialGradient(pw * 0.5, ph * 0.35, 8, pw * 0.5, ph * 0.5, pw * 0.65);
+        g.addColorStop(0, 'rgba(255, 224, 130, 0.16)');
+        g.addColorStop(1, 'rgba(255, 200, 90, 0.04)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, pw, ph);
+      } else if (this.sim.mood < 40) {
+        const g = ctx.createRadialGradient(pw * 0.5, ph * 0.45, 16, pw * 0.5, ph * 0.5, pw * 0.7);
+        g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        g.addColorStop(1, 'rgba(28, 48, 86, 0.46)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, pw, ph);
+      }
     }
 
     renderLogs() {
@@ -370,16 +479,42 @@
           const tier = CFG.LODGING_TIERS[this.sim.lodgingTier];
           const info = document.createElement('p');
           info.className = 'modal-note';
-          info.textContent = `Chỗ ở hiện tại: ${tier.name} (${fmt(tier.rentPerNight)}/đêm).`;
+          info.textContent = `Chỗ ở hiện tại: ${tier.name} (${fmt(tier.rentPerNight)}/đêm) • Sạch sẽ: ${this.sim.hygiene}/100.`;
           body.appendChild(info);
           actions.appendChild(this._makeBtn('🛏️ Ngủ qua đêm (Sang ngày mới)', 'primary', () => {
             this.sim.sleep(false);
+            this.sound?.playSfx('transition');
             this.closeModal();
             this.refreshAll();
           }));
+          actions.appendChild(this._makeBtn('🚿 Tắm rửa & Giặt đồ (0đ • Sạch 100% • +6 Tinh thần • 1h)', '', () => {
+            this.sim.washAndClean('bath');
+            this.sound?.playSfx('wash');
+            this.closeModal();
+            this.refreshAll();
+          }));
+          actions.appendChild(this._makeBtn('👕 Tủ quần áo (Đổi trang phục đã có)', '', () => {
+            this._openWardrobeModal(body);
+          }));
+          CFG.LODGING_TIERS.slice(1).forEach((t) => {
+            if (t.id === this.sim.lodgingTier) return;
+            actions.appendChild(this._makeBtn(`🏠 Đổi sang: ${t.name} (${fmt(t.rentPerNight)}/đêm)`, '', () => {
+              this.sim.setLodgingTier(t.id);
+              this.sound?.playSfx('click');
+              this.closeModal();
+              this.refreshAll();
+            }));
+          });
         } else if (spot.id === 'water_tap') {
           actions.appendChild(this._makeBtn('💧 Rửa mặt lấy tinh thần (+4 Tinh thần, 1h)', '', () => {
-            this.sim.applyAction({ hours: 1, moodDelta: 4, logText: 'Tạt gáo nước lạnh rửa mặt ở bể chung, đầu óc tỉnh táo hơn.' });
+            this.sim.applyAction({ hours: 1, moodDelta: 4, hygieneDelta: 15, logText: 'Tạt gáo nước lạnh rửa mặt ở bể chung, đầu óc tỉnh táo hơn.' });
+            this.sound?.playSfx('wash');
+            this.closeModal();
+            this.refreshAll();
+          }));
+          actions.appendChild(this._makeBtn('🚿 Tắm rửa & Giặt sạch quần áo (0đ • Sạch sẽ 100% • +6 Tinh thần • 1h)', 'primary', () => {
+            this.sim.washAndClean('bath');
+            this.sound?.playSfx('wash');
             this.closeModal();
             this.refreshAll();
           }));
@@ -389,30 +524,59 @@
           info.className = 'modal-note';
           info.textContent = `Nợ còn lại: ${fmt(this.sim.debt)}. Mốc ngày ${dl.dueDay} cần nộp thêm tối thiểu ${fmt(dl.remainingMin)}.`;
           body.appendChild(info);
+
+          const customRow = document.createElement('div');
+          customRow.className = 'mg-actions';
+          const debtInput = document.createElement('input');
+          debtInput.type = 'number';
+          debtInput.id = 'debt-custom-input';
+          debtInput.className = 'mg-input';
+          debtInput.min = '10000';
+          debtInput.step = '50000';
+          debtInput.value = String(Math.min(this.sim.money, Math.max(100000, dl.remainingMin || 500000)));
+          const payCustomBtn = this._makeBtn('💸 Trả số tiền này', 'primary', () => {
+            const amt = parseInt(debtInput.value, 10) || 0;
+            const res = this.sim.payDebt(amt);
+            if (!res.ok) {
+              this.sound?.playSfx('error');
+              this.sim.addLog('Số tiền trả nợ không hợp lệ hoặc vượt quá tiền mặt!', 'warn');
+            } else {
+              this.sound?.playSfx('coin');
+            }
+            this.closeModal();
+            this.refreshAll();
+          });
+          customRow.append(debtInput, payCustomBtn);
+          actions.appendChild(customRow);
+
           [200000, 500000, 1000000].forEach((amt) => {
-            actions.appendChild(this._makeBtn(`💸 Trả nợ ${fmt(amt)}`, amt === 500000 ? 'primary' : '', () => {
+            actions.appendChild(this._makeBtn(`💸 Trả nhanh ${fmt(amt)}`, '', () => {
               const res = this.sim.payDebt(amt);
-              if (!res.ok) this.sim.addLog('Không đủ tiền mặt để trả mức này!', 'warn');
+              if (!res.ok) {
+                this.sound?.playSfx('error');
+                this.sim.addLog('Không đủ tiền mặt để trả mức này!', 'warn');
+              } else {
+                this.sound?.playSfx('coin');
+              }
               this.closeModal();
               this.refreshAll();
             }));
           });
         } else if (spot.id === 'tea_stall') {
-          actions.appendChild(this._makeBtn('🍵 Làm cốc trà đá (5.000đ • +12 Tinh thần • 1h)', 'primary', () => {
-            const res = this.sim.applyAction({
-              hours: 1, moneyDelta: -5000, moodDelta: 12,
-              logText: 'Ngồi ghế nhựa làm cốc trà đá vỉa hè nghe chuyện phố cổ, đỡ căng thẳng hẳn.', tone: 'good'
+          if (ParkGambling) {
+            this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
+            this._modalCleanup = ParkGambling.mountLotteryStall(body, {
+              sim: this.sim,
+              sound: this.sound,
+              onAfterAction: (shouldClose) => {
+                if (shouldClose) this.closeModal();
+                this.refreshAll();
+              }
             });
-            if (!res.ok) this.sim.addLog('Không đủ 5.000đ uống trà đá...', 'warn');
-            this.closeModal();
-            this.refreshAll();
-          }));
-          actions.appendChild(this._makeBtn('🎫 Ghi nhanh con Lô 68 (1 điểm = 23.000đ • Quay 19h)', '', () => {
-            const res = this.sim.buyLottery('lo', 68, 1);
-            if (!res.ok) this.sim.addLog(res.reason === 'PAST_CUTOFF' ? 'Đã quá 18h, bảng lô đề đã đóng sổ!' : 'Không đủ 23.000đ ghi lô.', 'warn');
-            this.closeModal();
-            this.refreshAll();
-          }));
+          }
+        } else if (spot.id === 'clothing_shop') {
+          this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
+          this._renderClothingShop(body);
         } else if (spot.id === 'rice_shop') {
           actions.appendChild(this._makeBtn('🍚 Ăn cơm bình dân (35.000đ • +45 No, +8 Thể lực • 1h)', 'primary', () => {
             const res = this.sim.applyAction({
@@ -460,24 +624,34 @@
         } else if (spot.id === 'park_workout') {
           actions.appendChild(this._makeBtn('💪 Tập xà đơn thể lực (0đ • +2 Thể chất, +3 Sức khỏe • 1h)', 'primary', () => {
             this.sim.relaxAtPark('workout');
+            this.sound?.playSfx('click');
+            this.closeModal();
+            this.refreshAll();
+          }));
+          actions.appendChild(this._makeBtn('♟️ Xem & đánh cờ tướng với các cụ (0đ • +2 Thông minh, +5 Tinh thần • 1h)', '', () => {
+            this.sim.relaxAtPark('chess');
+            this.sound?.playSfx('coin');
             this.closeModal();
             this.refreshAll();
           }));
         } else if (spot.id === 'ring_toss') {
-          actions.appendChild(this._makeBtn('🎯 Thử 1 lượt ném vòng (15.000đ • 1h)', 'primary', () => {
-            const hits = Math.random() < 0.15 ? 3 : (Math.random() < 0.4 ? 1 : 0);
-            const res = this.sim.playRingToss(hits);
-            if (!res.ok) this.sim.addLog('Không đủ 15.000đ chơi ném vòng.', 'warn');
-            this.closeModal();
-            this.refreshAll();
-          }));
+          if (ParkGambling) {
+            this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
+            this._modalCleanup = ParkGambling.mountRingToss(body, {
+              sim: this.sim,
+              sound: this.sound,
+              onAfterAction: () => this.refreshAll()
+            });
+          }
         } else if (spot.id === 'bau_cua') {
-          actions.appendChild(this._makeBtn('🎲 Đặt 30.000đ vào Cua (1h)', 'primary', () => {
-            const res = this.sim.playBauCua({ Cua: 30000 });
-            if (!res.ok) this.sim.addLog('Không đủ 30.000đ vào sới Bầu Cua.', 'warn');
-            this.closeModal();
-            this.refreshAll();
-          }));
+          if (ParkGambling) {
+            this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
+            this._modalCleanup = ParkGambling.mountBauCuaTaiXiu(body, {
+              sim: this.sim,
+              sound: this.sound,
+              onAfterAction: () => this.refreshAll()
+            });
+          }
         } else if (spot.id === 'massage_parlor' || spot.id === 'karaoke_bar') {
           const svcId = spot.id === 'massage_parlor' ? 'massage' : 'karaoke';
           const svc = CFG.NIGHTLIFE_SERVICES[svcId];
@@ -544,6 +718,27 @@
             if (!this.sim.hasBike()) {
               actions.appendChild(this._makeBtn('🛵 Thuê xe máy (60.000đ/đêm)', '', () => {
                 this.sim.rentBike();
+                this.sound?.playSfx('click');
+                this.closeModal();
+                this.refreshAll();
+              }));
+            } else if (this.sim.vehicle === 'rented_bike') {
+              actions.appendChild(this._makeBtn('↩️ Trả xe máy thuê (ngừng tốn 60k/đêm)', '', () => {
+                this.sim.returnBike();
+                this.sound?.playSfx('click');
+                this.closeModal();
+                this.refreshAll();
+              }));
+            }
+            if (this.sim.vehicle !== 'owned_bike') {
+              actions.appendChild(this._makeBtn('🏍️ Mua đứt xe Wave cũ chính chủ (3.500.000đ)', '', () => {
+                const res = this.sim.buyBike();
+                if (!res.ok) {
+                  this.sound?.playSfx('error');
+                  this.sim.addLog('Chưa đủ 3.500.000đ mua đứt xe Wave cũ.', 'warn');
+                } else {
+                  this.sound?.playSfx('coin');
+                }
                 this.closeModal();
                 this.refreshAll();
               }));
@@ -578,7 +773,9 @@
           body.appendChild(note);
         }
 
-        body.appendChild(actions);
+        if (actions.children.length > 0) {
+          body.appendChild(actions);
+        }
       });
     }
 
@@ -597,10 +794,100 @@
         onComplete: (outcome) => {
           this._modalCleanup = null;
           const res = this.sim.resolveJobShift(jobId, outcome.performanceRatio, outcome.triggeredRisk);
+          this.sound?.playSfx((outcome.triggeredRisk || res.fainted) ? 'error' : 'coin');
           this._renderMinigameResult(job, outcome, res);
           this.refreshAll();
         }
       });
+    }
+
+    _openWardrobeModal(container) {
+      container.innerHTML = '';
+      const list = document.createElement('div');
+      list.className = 'mg-outfit-list';
+      for (const oid of this.sim.ownedOutfits || ['workwear']) {
+        const def = CFG.OUTFIT_DEFS?.[oid];
+        if (!def) continue;
+        const equipped = this.sim.outfit === oid;
+        const card = document.createElement('div');
+        card.className = `mg-outfit-card${equipped ? ' equipped' : ''}`;
+        card.innerHTML = `<div class="mg-outfit-head"><strong>👕 ${def.name}</strong><span>${equipped ? 'Đang mặc' : 'Trong tủ'}</span></div><p class="mg-outfit-desc">${def.desc}</p>`;
+        if (!equipped) {
+          card.appendChild(this._makeBtn('Mặc bộ này', 'primary', () => {
+            this.sim.equipOutfit(oid);
+            this.sound?.playSfx('click');
+            this.closeModal();
+            this.refreshAll();
+          }));
+        }
+        list.appendChild(card);
+      }
+      container.appendChild(list);
+    }
+
+    _renderClothingShop(container) {
+      const intro = document.createElement('p');
+      intro.className = 'modal-note';
+      intro.textContent = this.sim.flags.outfitWishlist
+        ? `⭐ Mục tiêu đang ngắm: "${CFG.OUTFIT_DEFS[this.sim.flags.outfitWishlist]?.name}". Cày tiền quay lại rước về sẽ nhận thưởng lớn Tinh thần & Uy tín!`
+        : 'Cô Lan: "Đồ mới mặc vừa bảnh lại dễ xin việc bưng bê, pha chế lắm cháu ạ!"';
+      container.appendChild(intro);
+
+      const list = document.createElement('div');
+      list.className = 'mg-outfit-list';
+      for (const def of Object.values(CFG.OUTFIT_DEFS || {})) {
+        const owned = this.sim.hasOutfit(def.id);
+        const equipped = this.sim.outfit === def.id;
+        const isWish = this.sim.flags.outfitWishlist === def.id;
+        const card = document.createElement('div');
+        card.className = `mg-outfit-card${equipped ? ' equipped' : (isWish ? ' wishlist' : '')}`;
+        card.innerHTML = `
+          <div class="mg-outfit-head">
+            <strong>${equipped ? '✅ ' : (isWish ? '⭐ ' : '🧥 ')}${def.name}</strong>
+            <span>${owned ? 'Đã sở hữu' : fmt(def.cost)}</span>
+          </div>
+          <p class="mg-outfit-desc">${def.desc}</p>
+        `;
+        if (equipped) {
+          // already wearing
+        } else if (owned) {
+          card.appendChild(this._makeBtn('👕 Thay mặc bộ này', 'primary', () => {
+            this.sim.equipOutfit(def.id);
+            this.sound?.playSfx('click');
+            this.closeModal();
+            this.refreshAll();
+          }));
+        } else if (this.sim.canAfford(def.cost)) {
+          card.appendChild(this._makeBtn(`🛍️ Mua & Mặc ngay (${fmt(def.cost)})`, 'primary', () => {
+            this.sim.buyOutfit(def.id);
+            this.sound?.playSfx('coin');
+            this.closeModal();
+            this.refreshAll();
+          }));
+        } else {
+          card.appendChild(this._makeBtn('👀 Ngắm thử (Chưa đủ tiền — Ghim mục tiêu)', '', () => {
+            this.sim.inspectOutfit(def.id);
+            this.sound?.playSfx('click');
+            this.closeModal();
+            this.refreshAll();
+          }));
+        }
+        list.appendChild(card);
+      }
+      container.appendChild(list);
+
+      const laundryBtn = this._makeBtn('🧼 Giặt ủi thơm tho ngoài tiệm (15.000đ • Sạch 100% • +10 Tinh thần • 1h)', '', () => {
+        const res = this.sim.washAndClean('laundry');
+        if (!res.ok) {
+          this.sound?.playSfx('error');
+          this.sim.addLog('Không đủ 15.000đ giặt ủi ngoài tiệm!', 'warn');
+        } else {
+          this.sound?.playSfx('wash');
+        }
+        this.closeModal();
+        this.refreshAll();
+      });
+      container.appendChild(laundryBtn);
     }
 
     _renderMinigameResult(job, outcome, res) {

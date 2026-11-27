@@ -95,8 +95,9 @@
       leftExit: { target: 'construction', spawnX: 1140, label: '◀ Về Công Trường' },
       rightExit: { target: 'park', spawnX: 110, label: 'Ra Công Viên Bờ Hồ ▶' },
       spots: [
-        { id: 'repair_shop', jobId: 'mechanic', label: 'Tiệm Sửa Xe & Học Nghề', x: 250, width: 210, kind: 'job', desc: 'Học chứng chỉ nghề hoặc làm thợ sửa xe lương cao.' },
-        { id: 'shipper_hub', jobId: 'shipper', label: 'Trạm Shipper & Thuê Xe', x: 650, width: 195, kind: 'job', desc: 'Thuê/mua xe máy và nhận đơn chạy Shipper Phố Cổ.' },
+        { id: 'repair_shop', jobId: 'mechanic', label: 'Tiệm Sửa Xe & Học Nghề', x: 225, width: 200, kind: 'job', desc: 'Học chứng chỉ nghề hoặc làm thợ sửa xe lương cao.' },
+        { id: 'clothing_shop', label: 'Sạp Quần Áo & May Mặc Cô Lan', x: 475, width: 175, kind: 'life', desc: 'Ngắm, mua sắm hoặc thay quần áo mới để tăng phong độ & đi làm dịch vụ.' },
+        { id: 'shipper_hub', jobId: 'shipper', label: 'Trạm Shipper & Thuê Xe', x: 755, width: 195, kind: 'job', desc: 'Thuê/mua xe máy và nhận đơn chạy Shipper Phố Cổ.' },
         { id: 'pharmacy_market', label: 'Nhà Thuốc & Sạp Chợ', x: 1045, width: 175, kind: 'life', desc: 'Mua thuốc trị chấn thương và thuốc bổ hồi sức khỏe.' }
       ]
     },
@@ -112,9 +113,9 @@
       rightExit: { target: 'night_alley', spawnX: 110, label: 'Tới Ngõ Đèn Mờ ▶' },
       spots: [
         { id: 'park_bench', label: 'Ghế Đá Hóng Gió', x: 195, width: 165, kind: 'life', desc: 'Nghỉ miễn phí hồi Tinh thần và giải tỏa cơn say đỏ đen.' },
-        { id: 'park_workout', label: 'Xà Đơn Thể Lực', x: 485, width: 175, kind: 'life', desc: 'Tập xà rèn Thể chất & Sức khỏe miễn phí.' },
+        { id: 'park_workout', label: 'Xà Đơn & Đánh Cờ Tướng', x: 485, width: 175, kind: 'life', desc: 'Tập xà rèn Thể chất hoặc ngồi xem các cụ đánh cờ tăng Thông minh.' },
         { id: 'ring_toss', label: 'Sạp Ném Vòng Hội Chợ', x: 870, width: 185, kind: 'game', desc: '15.000đ/lượt ném vòng cổ chai kiếm thưởng & xả stress.' },
-        { id: 'bau_cua', label: 'Sới Bầu Cua Tôm Cá', x: 1135, width: 175, kind: 'game', desc: 'Đặt cược 10k–100k thử vận may vỉa hè.' }
+        { id: 'bau_cua', label: 'Sới Bầu Cua & Tài Xỉu', x: 1135, width: 175, kind: 'game', desc: 'Đặt cược 10k–100k thử vận may vỉa hè (Thông minh cao giúp đọc vị).' }
       ]
     },
     night_alley: {

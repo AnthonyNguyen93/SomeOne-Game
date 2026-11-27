@@ -40,6 +40,53 @@
     }
   ];
 
+  const OUTFIT_DEFS = {
+    workwear: {
+      id: 'workwear',
+      name: 'Áo khoác lao động cũ',
+      cost: 0,
+      payBonusMult: 0,
+      hygieneDrainMult: 1.0,
+      moodOnBuy: 0,
+      repOnBuy: 0,
+      tint: null,
+      desc: 'Bộ đồ sờn vai mang từ quê lên, bền bỉ cày cuốc bụi bặm.'
+    },
+    casual_polo: {
+      id: 'casual_polo',
+      name: 'Áo Polo xanh trắng gọn gàng',
+      cost: 220000,
+      payBonusMult: 0.1,
+      hygieneDrainMult: 0.9,
+      moodOnBuy: 6,
+      repOnBuy: 4,
+      tint: { r: 46, g: 92, b: 146, strength: 0.72 },
+      desc: 'Lịch sự, sạch sẽ khi tiếp khách (+10% lương nghề dịch vụ & phát tờ rơi).'
+    },
+    street_jacket: {
+      id: 'street_jacket',
+      name: 'Áo Bomber Phố Cổ',
+      cost: 480000,
+      payBonusMult: 0.12,
+      hygieneDrainMult: 0.85,
+      moodOnBuy: 10,
+      repOnBuy: 5,
+      tint: { r: 128, g: 44, b: 54, strength: 0.74 },
+      desc: 'Trẻ trung bụi bặm cực hợp phố cổ (+12% lương dịch vụ, tăng tinh thần dạo phố).'
+    },
+    vest_turnaround: {
+      id: 'vest_turnaround',
+      name: 'Bộ Vest Đổi Đời',
+      cost: 1200000,
+      payBonusMult: 0.18,
+      hygieneDrainMult: 0.5,
+      moodOnBuy: 16,
+      repOnBuy: 10,
+      tint: { r: 30, g: 35, b: 46, strength: 0.82 },
+      desc: 'Đẳng cấp người thành đạt (+18% lương dịch vụ, giảm 50% bám bẩn khi làm việc).'
+    }
+  };
+
   const JOB_DEFS = {
     scrap: {
       id: 'scrap',
@@ -48,9 +95,12 @@
       hours: 4,
       staminaCost: 16,
       hungerCost: 10,
+      hygieneCost: 14,
       basePay: 190000,
       skillKey: 'craft',
       skillGain: 2,
+      secondarySkillKey: 'dexterity',
+      secondarySkillGain: 2,
       req: {},
       risk: { type: 'injury', label: 'Đứt tay vì mảnh sành', healthDelta: -8, moodDelta: -6, payMult: 0.7 }
     },
@@ -61,6 +111,7 @@
       hours: 4,
       staminaCost: 18,
       hungerCost: 10,
+      hygieneCost: 8,
       basePay: 230000,
       skillKey: 'social',
       skillGain: 2,
@@ -74,11 +125,13 @@
       hours: 4,
       staminaCost: 20,
       hungerCost: 10,
+      hygieneCost: 8,
       basePay: 260000,
       skillKey: 'social',
       skillGain: 2,
       secondarySkillKey: 'logistics',
       secondarySkillGain: 2,
+      extraSkillDelta: { intelligence: 1 },
       req: {},
       risk: { type: 'fine', label: 'Nhầm vé / trầy xe phải đền', fine: 90000, healthDelta: 0, moodDelta: -12, payMult: 0.6 }
     },
@@ -89,6 +142,7 @@
       hours: 4,
       staminaCost: 30,
       hungerCost: 14,
+      hygieneCost: 22,
       basePay: 350000,
       skillKey: 'physical',
       skillGain: 3,
@@ -102,10 +156,11 @@
       hours: 4,
       staminaCost: 22,
       hungerCost: 12,
+      hygieneCost: 6,
       basePay: 400000,
       skillKey: 'social',
       skillGain: 3,
-      req: { social: 12 },
+      req: { social: 12, hygiene: 55 },
       risk: { type: 'fine', label: 'Nhầm bàn / vỡ bát đền chủ', fine: 50000, repDelta: -3, moodDelta: -10, payMult: 0.65 }
     },
     barista: {
@@ -115,10 +170,13 @@
       hours: 4,
       staminaCost: 20,
       hungerCost: 10,
+      hygieneCost: 5,
       basePay: 440000,
       skillKey: 'craft',
       skillGain: 3,
-      req: { craft: 12, cert: 'barista' }, // passes if craft >= 12 OR cert === true
+      secondarySkillKey: 'dexterity',
+      secondarySkillGain: 2,
+      req: { craft: 12, cert: 'barista', hygiene: 55 }, // passes if (craft >= 12 OR cert) AND hygiene >= 55
       reqMode: 'any',
       risk: { type: 'fine', label: 'Pha sai công thức bị trừ nguyên liệu', fine: 35000, moodDelta: -8, payMult: 0.7 }
     },
@@ -129,6 +187,7 @@
       hours: 4,
       staminaCost: 24,
       hungerCost: 12,
+      hygieneCost: 10,
       basePay: 560000,
       skillKey: 'logistics',
       skillGain: 3,
@@ -142,18 +201,22 @@
       hours: 4,
       staminaCost: 24,
       hungerCost: 12,
+      hygieneCost: 18,
       basePay: 640000,
       skillKey: 'craft',
       skillGain: 4,
+      secondarySkillKey: 'dexterity',
+      secondarySkillGain: 2,
+      extraSkillDelta: { intelligence: 2 },
       req: { craft: 22, cert: 'repair' },
       risk: { type: 'fine', label: 'Bắt sai bệnh hỏng phụ tùng', fine: 75000, moodDelta: -10, payMult: 0.65 }
     }
   };
 
   const CERTIFICATES = {
-    barista: { id: 'barista', name: 'Chứng chỉ Pha chế cơ bản', cost: 150000, hours: 3, skillDelta: { craft: 6 } },
-    delivery: { id: 'delivery', name: 'Đăng ký Shipper & Luật phố cổ', cost: 200000, hours: 3, skillDelta: { logistics: 6 } },
-    repair: { id: 'repair', name: 'Bằng nghề Sửa xe máy', cost: 400000, hours: 4, skillDelta: { craft: 8 } }
+    barista: { id: 'barista', name: 'Chứng chỉ Pha chế cơ bản', cost: 150000, hours: 3, skillDelta: { craft: 6, dexterity: 2, intelligence: 1 } },
+    delivery: { id: 'delivery', name: 'Đăng ký Shipper & Luật phố cổ', cost: 200000, hours: 3, skillDelta: { logistics: 6, intelligence: 2 } },
+    repair: { id: 'repair', name: 'Bằng nghề Sửa xe máy', cost: 400000, hours: 4, skillDelta: { craft: 8, dexterity: 2, intelligence: 2 } }
   };
 
   const VEHICLE_DEFS = {
@@ -217,6 +280,7 @@
     RING_TOSS_COST: 15000,
     SAVE_KEY: 'nobody_hanoi_save_v1',
     LODGING_TIERS,
+    OUTFIT_DEFS,
     JOB_DEFS,
     CERTIFICATES,
     VEHICLE_DEFS,

@@ -20,6 +20,7 @@
       </div>
       <div class="hud-actions">
         <button id="btn-map" class="btn primary" type="button">🗺️ Bản Đồ [M]</button>
+        <button id="btn-audio" class="btn" type="button" title="Bật/tắt nhạc & âm thanh">🔊 Âm thanh</button>
         <button id="btn-fullscreen" class="btn" type="button" title="Toàn màn hình">⛶ Toàn màn hình</button>
         <button id="btn-save" class="btn" type="button">Lưu</button>
         <button id="btn-reset" class="btn danger" type="button">Chơi lại</button>
@@ -51,11 +52,15 @@
           <div class="profile-meta">
             <h2>Nguyễn Văn Minh</h2>
             <p class="sub" id="hud-vehicle">Phương tiện: Đi bộ</p>
+            <p class="sub" id="hud-outfit">Đồ: Áo khoác lao động cũ</p>
+            <p class="profile-mood-tag" id="hud-mood-face">😐 Tâm trạng bình ổn</p>
             <div class="skills-mini">
               <span>Thể chất: <b id="skill-physical">5</b></span>
               <span>Giao tiếp: <b id="skill-social">5</b></span>
               <span>Kỹ thuật: <b id="skill-craft">5</b></span>
               <span>Vận hành: <b id="skill-logistics">5</b></span>
+              <span>Khéo léo: <b id="skill-dexterity">5</b></span>
+              <span>Thông minh: <b id="skill-intelligence">5</b></span>
             </div>
             <div id="status-badges" class="status-badges"></div>
           </div>
@@ -81,6 +86,11 @@
             <span>Sức khỏe</span>
             <div class="bar"><div id="bar-health" class="fill health"></div></div>
             <b id="val-health">85/100</b>
+          </div>
+          <div class="vital-row">
+            <span>Sạch sẽ</span>
+            <div class="bar"><div id="bar-hygiene" class="fill hygiene"></div></div>
+            <b id="val-hygiene">85/100</b>
           </div>
         </div>
 
@@ -125,8 +135,10 @@
   <script defer src="js/world/zones.js"></script>
   <script defer src="js/world/sprite-loader.js"></script>
   <script defer src="js/world/world-canvas.js"></script>
+  <script defer src="js/audio/soundscape.js"></script>
   <script defer src="js/minigames/tier1-jobs.js"></script>
   <script defer src="js/minigames/tier23-jobs.js"></script>
+  <script defer src="js/minigames/park-gambling.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

@@ -179,10 +179,57 @@
     });
   }
 
+  /**
+   * Recolors Minh's grey-olive jacket/shirt region on an offscreen canvas while
+   * leaving skin tones, hair, pants, and ink shadows natural.
+   */
+  function tintOutfitCanvas(srcCanvas, tint, opts = {}) {
+    if (!srcCanvas || !tint || typeof document === 'undefined') return srcCanvas;
+    const w = srcCanvas.width;
+    const h = srcCanvas.height;
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d');
+    ctx.drawImage(srcCanvas, 0, 0);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+    const yMin = Math.floor(h * (opts.yMin ?? 0.2));
+    const yMax = Math.ceil(h * (opts.yMax ?? 0.56));
+    const strength = Math.max(0, Math.min(1, tint.strength ?? 0.72));
+
+    for (let y = yMin; y < yMax; y++) {
+      for (let x = 0; x < w; x++) {
+        const p = (y * w + x) * 4;
+        if (data[p + 3] < 35) continue;
+        const r = data[p];
+        const g = data[p + 1];
+        const b = data[p + 2];
+        const lum = (r + g + b) / 3;
+        // Target desaturated olive/grey jacket/shirt tones, skip warm skin & dark ink outlines
+        const isCloth = lum >= 58 && lum <= 198 && (r - b) < 28 && Math.abs(r - g) < 26 && Math.abs(g - b) < 28;
+        if (!isCloth) continue;
+
+        const shade = lum / 128;
+        const tr = Math.min(255, Math.round(tint.r * shade));
+        const tg = Math.min(255, Math.round(tint.g * shade));
+        const tb = Math.min(255, Math.round(tint.b * shade));
+        data[p] = Math.round(r * (1 - strength) + tr * strength);
+        data[p + 1] = Math.round(g * (1 - strength) + tg * strength);
+        data[p + 2] = Math.round(b * (1 - strength) + tb * strength);
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return out;
+  }
+
   global.HanoiSpriteLoader = {
     removeOuterWhiteBg,
     findSpriteBoxes,
     extractFramesFromImage,
-    extractPortraitsFromSheet
+    extractPortraitsFromSheet,
+    tintOutfitCanvas
   };
 })(typeof window !== 'undefined' ? window : globalThis);

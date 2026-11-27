@@ -201,16 +201,37 @@ kbd {
 }
 
 #portrait-canvas {
-  width: 78px;
-  height: 78px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
+  width: 82px;
+  height: 82px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
   background: #14161c;
   flex-shrink: 0;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, filter 0.25s ease;
+}
+#portrait-canvas.mood-high {
+  border-color: #f3c86b;
+  box-shadow: 0 0 18px rgba(243, 200, 107, 0.55);
+}
+#portrait-canvas.mood-low {
+  border-color: #4f6c96;
+  box-shadow: 0 0 14px rgba(64, 96, 148, 0.45);
+  filter: saturate(0.75) brightness(0.9);
+}
+#portrait-canvas.dirty {
+  filter: sepia(0.28) contrast(0.95);
 }
 
 .profile-meta h2 { font-size: 15px; color: var(--gold); }
-.profile-meta .sub { font-size: 11.5px; color: var(--muted); margin: 2px 0 6px; }
+.profile-meta .sub { font-size: 11.5px; color: var(--muted); margin: 2px 0 3px; }
+.profile-mood-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #d8e1f0;
+  margin-bottom: 5px;
+}
+.profile-mood-tag.high { color: #ffe08a; }
+.profile-mood-tag.low { color: #95b5e8; }
 
 .skills-mini {
   display: grid;
@@ -265,6 +286,7 @@ kbd {
 .fill.mood { background: #58a6e8; }
 .fill.hunger { background: #98c852; }
 .fill.health { background: #e05656; }
+.fill.hygiene { background: #4bc8d4; }
 
 .log-card {
   flex: 1;
@@ -679,3 +701,40 @@ kbd {
 .mg-map-cell.jam { border-color: rgba(230, 168, 68, 0.6); background: #262014; }
 .mg-dpad { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .mg-mech-board { display: flex; flex-direction: column; gap: 8px; }
+
+/* M4 Park Games, Lottery & Clothing Shop */
+.mg-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.mg-mascot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mg-dice-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; min-height: 28px; }
+.mg-die-chip {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #1b2230;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 700;
+}
+.mg-die-chip.gold { border-color: var(--gold); color: #ffe5a8; }
+.mg-lotto-box { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; border-top: 1px solid var(--border); }
+.mg-input {
+  background: #12151d;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+.mg-outfit-list { display: flex; flex-direction: column; gap: 8px; }
+.mg-outfit-card {
+  background: #13161f;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mg-outfit-card.equipped { border-color: var(--green); background: #15221b; }
+.mg-outfit-card.wishlist { border-color: var(--gold); }
+.mg-outfit-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.mg-outfit-desc { font-size: 11.5px; color: var(--muted); }

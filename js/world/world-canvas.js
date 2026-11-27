@@ -14,6 +14,15 @@
       this.onZoneChange = opts.onZoneChange || null;
       this.onInteractSpot = opts.onInteractSpot || null;
       this.getHour = opts.getHour || (() => 8);
+      this.getAppearance = opts.getAppearance || (() => ({
+        mood: 65,
+        hygiene: 85,
+        injured: 0,
+        gamblerRush: 0,
+        outfit: 'workwear',
+        tint: null
+      }));
+      this.onStepAudio = opts.onStepAudio || null;
 
       this.zoneId = 'street';
       this.playerX = 520;
@@ -22,6 +31,7 @@
       this.targetX = null;
       this.pendingSpot = null;
       this.walkAnim = 0;
+      this._lastWalkStep = -1;
       this.isMoving = false;
       this.nearbySpot = null;
       this.paused = false;
@@ -30,6 +40,7 @@
       this.keys = { left: false, right: false };
       this.imageCache = {};
       this.walkFrames = [];
+      this.outfitWalkCache = {};
       this.portraits = [];
 
       this._rafId = null;
@@ -263,6 +274,17 @@
       }
 
       this.walkAnim = this.isMoving ? this.walkAnim + dt * 7.2 : 0;
+      if (this.isMoving) {
+        const stepIdx = Math.floor(this.walkAnim);
+        if (stepIdx !== this._lastWalkStep) {
+          this._lastWalkStep = stepIdx;
+          if ((stepIdx % 2 === 1) && typeof this.onStepAudio === 'function') {
+            this.onStepAudio();
+          }
+        }
+      } else {
+        this._lastWalkStep = -1;
+      }
 
       const minBound = z.leftExit ? 0 : 46;
       const maxBound = z.rightExit ? z.width : z.width - 46;
@@ -664,27 +686,101 @@
       ctx.restore();
     }
 
+    _getOutfitFrames(outfitId, tint) {
+      if (!tint || outfitId === 'workwear' || !this.walkFrames.length) {
+        return this.walkFrames;
+      }
+      if (!this.outfitWalkCache[outfitId]) {
+        this.outfitWalkCache[outfitId] = this.walkFrames.map((f) => Loader.tintOutfitCanvas(f, tint));
+      }
+      return this.outfitWalkCache[outfitId];
+    }
+
     _drawPlayer(ctx, now) {
       const footY = Zones.SIDEWALK_Y + 26;
       const px = Math.round(this.playerX);
+      const app = this.getAppearance();
+      const mood = app.mood ?? 65;
+      const hygiene = app.hygiene ?? 85;
+      const injured = app.injured ?? 0;
 
+      // Ground shadow
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.beginPath();
       ctx.ellipse(px, footY, 26, 7, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Mood & Status visual aura around Minh on the street
+      if (mood >= 75) {
+        const pulse = 0.24 + Math.sin(now * 0.004) * 0.07;
+        const g = ctx.createRadialGradient(px, footY - 90, 12, px, footY - 90, 82);
+        g.addColorStop(0, `rgba(255, 214, 112, ${pulse})`);
+        g.addColorStop(1, 'rgba(255, 214, 112, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, footY - 90, 82, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gentle uplifting golden motes
+        for (let i = 0; i < 3; i++) {
+          const t = ((now * 0.0012 + i * 0.33) % 1);
+          const mx = px + Math.sin(now * 0.003 + i * 2.1) * 24;
+          const my = footY - 24 - t * 145;
+          ctx.fillStyle = `rgba(255, 226, 138, ${(1 - t) * 0.72})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (mood < 40) {
+        const g = ctx.createRadialGradient(px, footY - 90, 10, px, footY - 90, 74);
+        g.addColorStop(0, 'rgba(72, 104, 152, 0.28)');
+        g.addColorStop(1, 'rgba(24, 34, 54, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, footY - 90, 74, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle overcast mood mist over Minh's head
+        ctx.fillStyle = 'rgba(130, 154, 188, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(px, footY - 192 + Math.sin(now * 0.003) * 2, 22, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (injured > 0) {
+        const ip = 0.22 + Math.sin(now * 0.008) * 0.1;
+        ctx.strokeStyle = `rgba(235, 76, 76, ${ip})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(px, footY, 32, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (hygiene < 45) {
+        for (let i = 0; i < 3; i++) {
+          const sy = footY - 55 - ((now * 0.02 + i * 28) % 85);
+          const sx = px + Math.cos(now * 0.004 + i * 1.9) * 22;
+          ctx.fillStyle = 'rgba(165, 148, 110, 0.45)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.restore();
 
       const frameIdx = this.isMoving
         ? WALK_CYCLE[Math.floor(this.walkAnim) % WALK_CYCLE.length]
         : 0;
-      const spr = this.walkFrames[frameIdx] || this.walkFrames[0];
+      const frames = this._getOutfitFrames(app.outfit || 'workwear', app.tint);
+      const spr = frames[frameIdx] || frames[0];
 
       if (spr) {
         const targetH = 178;
         const scale = targetH / spr.height;
         const drawW = Math.round(spr.width * scale);
-        const bobY = this.isMoving ? Math.abs(Math.sin(this.walkAnim * Math.PI * 0.5)) * -3 : Math.sin(now * 0.003) * 1;
+        const slumpY = mood < 40 ? 3 : 0;
+        const bobY = (this.isMoving ? Math.abs(Math.sin(this.walkAnim * Math.PI * 0.5)) * -3 : Math.sin(now * 0.003) * 1) + slumpY;
 
         ctx.save();
         ctx.translate(px, footY + bobY);
