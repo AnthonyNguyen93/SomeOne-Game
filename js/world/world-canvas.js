@@ -25,6 +25,7 @@
       this.isMoving = false;
       this.nearbySpot = null;
       this.paused = false;
+      this.transition = null;
 
       this.keys = { left: false, right: false };
       this.imageCache = {};
@@ -160,8 +161,27 @@
       this.pendingSpot = spot;
     }
 
-    moveToZone(zoneId, spawnX) {
+    moveToZone(zoneId, spawnX, opts = {}) {
       const nextZone = Zones.getZone(zoneId);
+      if (opts.instant || (!this.canvas && !opts.animate)) {
+        this._applyZoneSwap(nextZone, spawnX);
+        return;
+      }
+      if (this.transition) return;
+      this.targetX = null;
+      this.pendingSpot = null;
+      this.isMoving = false;
+      this.transition = {
+        phase: 'out',
+        timer: 0,
+        alpha: 0,
+        targetZoneId: nextZone.id,
+        spawnX,
+        travelHint: opts.travelHint || 'Đang chuyển khu vực...'
+      };
+    }
+
+    _applyZoneSwap(nextZone, spawnX) {
       this.zoneId = nextZone.id;
       this.playerX = Math.max(70, Math.min(nextZone.width - 70, spawnX));
       this.targetX = null;
@@ -173,6 +193,34 @@
       }
     }
 
+    _stepTransition(dt) {
+      const tr = this.transition;
+      tr.timer += dt;
+      if (tr.phase === 'out') {
+        const dur = 0.25;
+        tr.alpha = Math.min(1, tr.timer / dur);
+        if (tr.timer >= dur) {
+          this._applyZoneSwap(Zones.getZone(tr.targetZoneId), tr.spawnX);
+          tr.phase = 'hold';
+          tr.timer = 0;
+          tr.alpha = 1;
+        }
+      } else if (tr.phase === 'hold') {
+        const dur = 0.36;
+        tr.alpha = 1;
+        if (tr.timer >= dur) {
+          tr.phase = 'in';
+          tr.timer = 0;
+        }
+      } else if (tr.phase === 'in') {
+        const dur = 0.30;
+        tr.alpha = Math.max(0, 1 - tr.timer / dur);
+        if (tr.timer >= dur) {
+          this.transition = null;
+        }
+      }
+    }
+
     _updateCamera() {
       const z = Zones.getZone(this.zoneId);
       const maxCam = Math.max(0, z.width - Zones.VIEW_W);
@@ -180,6 +228,11 @@
     }
 
     step(dt) {
+      if (this.transition) {
+        this._stepTransition(dt);
+        return;
+      }
+
       const z = Zones.getZone(this.zoneId);
       let dir = 0;
       if (this.keys.left) dir -= 1;
@@ -324,6 +377,34 @@
         ctx.fillRect(Zones.VIEW_W / 2 - 90, 14, 180, 6);
         ctx.fillStyle = '#e5b869';
         ctx.fillRect(Zones.VIEW_W / 2 - 90 + Math.round(ratio * 130), 14, 50, 6);
+      }
+
+      // Smooth fade-to-black & Hanoi district transition card
+      if (this.transition) {
+        const tr = this.transition;
+        ctx.save();
+        ctx.fillStyle = `rgba(10, 11, 16, ${tr.alpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+
+        if (tr.alpha > 0.35) {
+          const dest = Zones.getZone(tr.targetZoneId);
+          ctx.globalAlpha = Math.min(1, (tr.alpha - 0.35) / 0.65);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          ctx.fillStyle = '#9aa3b5';
+          ctx.font = '600 15px system-ui, sans-serif';
+          ctx.fillText(tr.travelHint, Zones.VIEW_W / 2, Zones.WORLD_H / 2 - 42);
+
+          ctx.fillStyle = '#e5b869';
+          ctx.font = 'bold 30px Georgia, serif';
+          ctx.fillText(dest.name.toUpperCase(), Zones.VIEW_W / 2, Zones.WORLD_H / 2);
+
+          ctx.fillStyle = '#d4ccb8';
+          ctx.font = '14px system-ui, sans-serif';
+          ctx.fillText(dest.subtitle, Zones.VIEW_W / 2, Zones.WORLD_H / 2 + 38);
+        }
+        ctx.restore();
       }
     }
 

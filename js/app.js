@@ -98,7 +98,7 @@
       document.getElementById('btn-reset')?.addEventListener('click', () => {
         this.sim.reset();
         this.sim.saveToStorage();
-        this.world.moveToZone('alley', 360);
+        this.world.moveToZone('alley', 360, { instant: true });
         this.closeModal();
         this.closeMapModal();
         this.refreshAll();
@@ -115,7 +115,7 @@
     travelToZone(targetId, mode = this.travelMode, freeQuick = false) {
       if (this.sim.isGameOver()) return;
       if (freeQuick) {
-        this.world.moveToZone(targetId, 420);
+        this.world.moveToZone(targetId, 420, { travelHint: '🚶 Đang đi bộ sang...' });
         this.closeMapModal();
         return;
       }
@@ -139,7 +139,8 @@
         });
       }
       this.closeMapModal();
-      this.world.moveToZone(targetId, 420);
+      const hintIcon = mode === 'bus' ? '🚌 Đang đi xe buýt tới...' : (mode === 'bike' ? '🏍️ Đang chạy xe tới...' : '🚶 Đang đi bộ tới...');
+      this.world.moveToZone(targetId, 420, { travelHint: hintIcon });
       this.refreshAll();
     }
 

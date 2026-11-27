@@ -89,4 +89,15 @@ test('M2.5: Camera scrolls smoothly across 2560px street and transitions cleanly
   }
   assert.strictEqual(world.zoneId, 'parking_office');
   assert.strictEqual(world.cameraX, 0);
+
+  // Test animated fade transition sequence (out -> hold -> swap -> in -> complete)
+  world.moveToZone('park', 300, { animate: true, travelHint: '🚌 Đang đi xe buýt...' });
+  assert.ok(world.transition && world.transition.phase === 'out');
+  assert.strictEqual(world.zoneId, 'parking_office'); // not swapped yet during fade out
+
+  for (let i = 0; i < 70 && world.transition; i++) {
+    world.step(1 / 60);
+  }
+  assert.strictEqual(world.zoneId, 'park');
+  assert.strictEqual(world.transition, null);
 });
