@@ -62,6 +62,13 @@
       });
 
       document.getElementById('btn-map')?.addEventListener('click', () => this.openMapModal());
+      const fsBtn = document.getElementById('btn-fullscreen');
+      fsBtn?.addEventListener('click', () => this.toggleFullscreen());
+      document.addEventListener('fullscreenchange', () => {
+        if (fsBtn) {
+          fsBtn.textContent = document.fullscreenElement ? '🗗 Thoát full' : '⛶ Toàn màn hình';
+        }
+      });
       document.getElementById('map-close')?.addEventListener('click', () => this.closeMapModal());
       this.elMapModal?.addEventListener('click', (e) => {
         if (e.target === this.elMapModal) this.closeMapModal();
@@ -145,6 +152,15 @@
       const hintIcon = mode === 'bus' ? '🚌 Đang đi xe buýt tới...' : (mode === 'bike' ? '🏍️ Đang chạy xe tới...' : '🚶 Đang đi bộ tới...');
       this.world.moveToZone(targetId, 420, { travelHint: hintIcon });
       this.refreshAll();
+    }
+
+    toggleFullscreen() {
+      if (typeof document === 'undefined') return;
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
     }
 
     openMapModal() {
