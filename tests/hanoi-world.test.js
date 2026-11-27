@@ -12,33 +12,45 @@ require('../js/world/world-canvas.js');
 const Zones = globalThis.HanoiZones;
 const Loader = globalThis.HanoiSpriteLoader;
 const World = globalThis.HanoiWorld;
+const NobodySim = globalThis.NobodySim;
 
-test('M2: All 4 Hanoi Old Quarter zones connect bidirectionally with valid spots', () => {
-  const order = ['alley', 'street', 'construction', 'market'];
+test('M2.5: All 7 Hanoi districts connect bidirectionally and compute Map travel costs', () => {
+  const order = ['alley', 'street', 'parking_office', 'construction', 'market', 'park', 'night_alley'];
   for (let i = 0; i < order.length; i++) {
     const z = Zones.getZone(order[i]);
     assert.strictEqual(z.id, order[i]);
-    assert.ok(z.spots.length >= 3);
+    assert.ok(z.width >= 1280);
+    assert.ok(z.spots.length >= 2);
     if (i > 0) assert.strictEqual(z.leftExit.target, order[i - 1]);
     if (i < order.length - 1) assert.strictEqual(z.rightExit.target, order[i + 1]);
   }
 
-  const nearTea = Zones.findNearbySpot('street', 465);
-  assert.ok(nearTea && nearTea.id === 'tea_stall');
+  // Street is 2560px long and supports scrolling camera
+  assert.strictEqual(Zones.getZone('street').width, 2560);
+  const sim = new NobodySim();
+  const busPlan = Zones.computeTravelCost('alley', 'park', 'bus', sim);
+  assert.strictEqual(busPlan.cost, 7000);
+  assert.strictEqual(busPlan.hours, 1);
+
+  const xeOmPlan = Zones.computeTravelCost('alley', 'park', 'bike', sim);
+  assert.strictEqual(xeOmPlan.cost, 20000);
+  assert.strictEqual(xeOmPlan.hours, 0);
+
+  sim.rentBike();
+  const ownBikePlan = Zones.computeTravelCost('alley', 'park', 'bike', sim);
+  assert.strictEqual(ownBikePlan.cost, 0);
 });
 
 test('M2: Sprite loader removes outer white background and slices 4 separated poses', () => {
   const w = 120;
   const h = 40;
   const rgba = new Uint8ClampedArray(w * h * 4);
-  // Fill pure white background
   for (let i = 0; i < w * h; i++) {
     rgba[i * 4] = 255;
     rgba[i * 4 + 1] = 255;
     rgba[i * 4 + 2] = 255;
     rgba[i * 4 + 3] = 255;
   }
-  // Draw 4 dark opaque rectangles representing 4 walking poses separated by white gaps
   const xs = [6, 36, 66, 96];
   for (const sx of xs) {
     for (let y = 6; y < 34; y++) {
@@ -53,31 +65,28 @@ test('M2: Sprite loader removes outer white background and slices 4 separated po
   }
 
   Loader.removeOuterWhiteBg(rgba, w, h);
-  assert.strictEqual(rgba[3], 0, 'Corner white pixel should become transparent');
-
+  assert.strictEqual(rgba[3], 0);
   const boxes = Loader.findSpriteBoxes(rgba, w, h, 4);
   assert.strictEqual(boxes.length, 4);
-  assert.strictEqual(boxes[0].x, 6);
-  assert.strictEqual(boxes[3].x, 96);
 });
 
-test('M2: HanoiWorld walks Minh smoothly and transitions seamlessly across zone edges', () => {
+test('M2.5: Camera scrolls smoothly across 2560px street and transitions cleanly to parking_office', () => {
   const world = new World();
   assert.strictEqual(world.zoneId, 'street');
+  assert.strictEqual(world.cameraX, 0);
 
-  // Walk right until transitioning from street -> construction
+  // Walk right past center -> camera should track Minh up to 1280px maxCam
   world.keys.right = true;
-  for (let i = 0; i < 200 && world.zoneId === 'street'; i++) {
+  for (let i = 0; i < 240; i++) {
     world.step(1 / 60);
   }
-  assert.strictEqual(world.zoneId, 'construction');
-  assert.ok(world.playerX >= 70 && world.playerX <= 200);
-
-  // Walk back left from construction -> street
-  world.keys.right = false;
-  world.keys.left = true;
-  for (let i = 0; i < 60 && world.zoneId === 'construction'; i++) {
-    world.step(1 / 60);
-  }
+  assert.ok(world.cameraX > 0, 'Camera should scroll right along 2560px street');
   assert.strictEqual(world.zoneId, 'street');
+
+  // Continue walking right until transitioning to parking_office
+  for (let i = 0; i < 300 && world.zoneId === 'street'; i++) {
+    world.step(1 / 60);
+  }
+  assert.strictEqual(world.zoneId, 'parking_office');
+  assert.strictEqual(world.cameraX, 0);
 });

@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const WORLD_W = 1280;
+  const VIEW_W = 1280;
   const WORLD_H = 720;
   const SIDEWALK_Y = 635;
 
@@ -9,9 +9,11 @@
     alley: {
       id: 'alley',
       order: 0,
+      mapPos: { col: 1, row: 1 },
       name: 'Ngõ Trọ Bình Dân',
-      subtitle: 'Khu 1/4 • Ngõ sâu tường vàng ẩm thấp',
-      img: 'assets/zone_alley.jpg',
+      subtitle: 'Khu 1/7 • Ngõ sâu tường vàng ẩm thấp',
+      width: 1280,
+      segments: [{ img: 'assets/zone_alley.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: null,
       rightExit: { target: 'street', spawnX: 110, label: 'Ra Mặt Phố Cổ ▶' },
       spots: [
@@ -23,43 +25,105 @@
     street: {
       id: 'street',
       order: 1,
-      name: 'Mặt Phố Cổ & Quán Trà Đá',
-      subtitle: 'Khu 2/4 • Nhịp sống vỉa hè Phố Cổ Hà Nội',
-      img: 'assets/zone_street.jpg',
-      leftExit: { target: 'alley', spawnX: 1150, label: '◀ Vào Ngõ Trọ' },
+      mapPos: { col: 2, row: 1 },
+      name: 'Mặt Phố Cổ & Ẩm Thực',
+      subtitle: 'Khu 2/7 • Phố dài 2560px — Trà đá, Lô đề, Quán ăn & Trà sữa',
+      width: 2560,
+      segments: [
+        { img: 'assets/zone_street.jpg', x: 0, w: 1280, flipX: false },
+        { img: 'assets/zone_market.jpg', x: 1280, w: 1280, flipX: true, overlay: 'food_cafe' }
+      ],
+      leftExit: { target: 'alley', spawnX: 1140, label: '◀ Vào Ngõ Trọ' },
+      rightExit: { target: 'parking_office', spawnX: 110, label: 'Sang Phố Bãi Xe ▶' },
+      spots: [
+        { id: 'tea_stall', label: 'Quán Trà Đá Chú Hùng & Lô Đề', x: 465, width: 150, kind: 'life', desc: 'Uống trà đá 5k xả stress hoặc ghi con Lô/Đề chờ 19h mở thưởng.' },
+        { id: 'home_gate', label: 'Cửa Nhà Phố Cổ', x: 665, width: 110, kind: 'story', desc: 'Gặp gỡ người dân phố cổ.' },
+        { id: 'rice_shop', label: 'Quán Cơm Bình Dân', x: 970, width: 170, kind: 'life', desc: 'Làm suất cơm bụi no bụng lấy sức cày tiếp.' },
+        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 1640, width: 190, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
+        { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 2220, width: 190, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' }
+      ]
+    },
+    parking_office: {
+      id: 'parking_office',
+      order: 2,
+      mapPos: { col: 3, row: 1 },
+      name: 'Phố Văn Phòng & Bãi Xe',
+      subtitle: 'Khu 3/7 • Ngã tư đông đúc — Trông xe & Phát tờ rơi',
+      width: 1920,
+      segments: [
+        { img: 'assets/zone_street.jpg', x: 0, w: 1280, flipX: true, overlay: 'parking' },
+        { img: 'assets/zone_alley.jpg', x: 1280, w: 640, flipX: false, cropW: 640, overlay: 'office_corner' }
+      ],
+      leftExit: { target: 'street', spawnX: 2430, label: '◀ Về Phố Cổ Ẩm Thực' },
       rightExit: { target: 'construction', spawnX: 110, label: 'Sang Công Trường ▶' },
       spots: [
-        { id: 'tea_stall', label: 'Quán Trà Đá Chú Hùng', x: 465, width: 140, kind: 'life', desc: 'Uống chén trà đá 5k, nghe ngóng tin tức & xả stress.' },
-        { id: 'home_gate', label: 'Cửa Nhà Phố Cổ', x: 650, width: 110, kind: 'story', desc: 'Gặp gỡ người dân phố cổ và nhận việc vặt.' },
-        { id: 'rice_shop', label: 'Quán Cơm Bình Dân', x: 965, width: 160, kind: 'life', desc: 'Làm suất cơm bụi no bụng lấy sức cày tiếp.' }
+        { id: 'parking_job', jobId: 'parking', label: 'Bãi Trông Xe Máy', x: 380, width: 200, kind: 'job', desc: 'Ghi vé phấn, xếp xe và trả đúng chủ tránh mất đồ.' },
+        { id: 'flyer_job', jobId: 'flyer', label: 'Ngã Tư Phát Tờ Rơi', x: 960, width: 170, kind: 'job', desc: 'Phát tờ rơi cho khách bộ hành, né bảo vệ.' },
+        { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 1520, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' }
       ]
     },
     construction: {
       id: 'construction',
-      order: 2,
+      order: 3,
+      mapPos: { col: 3, row: 2 },
       name: 'Công Trường & Bãi Phế Liệu',
-      subtitle: 'Khu 3/4 • Lao động tay chân kiếm từng đồng',
-      img: 'assets/zone_construction.jpg',
-      leftExit: { target: 'street', spawnX: 1150, label: '◀ Về Mặt Phố Cổ' },
+      subtitle: 'Khu 4/7 • Lao động chân tay nặng nhọc',
+      width: 1280,
+      segments: [{ img: 'assets/zone_construction.jpg', x: 0, w: 1280, flipX: false }],
+      leftExit: { target: 'parking_office', spawnX: 1790, label: '◀ Về Phố Bãi Xe' },
       rightExit: { target: 'market', spawnX: 110, label: 'Tới Khu Chợ & Sửa Xe ▶' },
       spots: [
-        { id: 'mason_job', label: 'Công Trường Phụ Hồ', x: 390, width: 210, kind: 'job', desc: 'Xúc vữa, vác gạch theo ca (lương khá, tốn nhiều thể lực).' },
-        { id: 'flyer_job', label: 'Điểm Phát Tờ Rơi', x: 690, width: 120, kind: 'job', desc: 'Đứng ngã tư phát tờ rơi quảng cáo (luyện giao tiếp).' },
-        { id: 'scrap_job', label: 'Thu Mua Ve Chai', x: 995, width: 200, kind: 'job', desc: 'Nhặt phân loại bìa carton, lon nhựa đổi tiền lẻ.' }
+        { id: 'mason_job', jobId: 'mason', label: 'Công Trường Phụ Hồ', x: 390, width: 210, kind: 'job', desc: 'Xúc vữa, vác gạch theo ca (lương cao nhưng nặng nhọc).' },
+        { id: 'scrap_job', jobId: 'scrap', label: 'Thu Mua Ve Chai', x: 995, width: 200, kind: 'job', desc: 'Nhặt phân loại bìa carton, lon nhựa đổi tiền.' }
       ]
     },
     market: {
       id: 'market',
-      order: 3,
+      order: 4,
+      mapPos: { col: 2, row: 2 },
       name: 'Khu Chợ, Tiệm Sửa Xe & Bến Xe',
-      subtitle: 'Khu 4/4 • Học nghề nâng cao thu nhập & Chăm sóc y tế',
-      img: 'assets/zone_market.jpg',
-      leftExit: { target: 'construction', spawnX: 1150, label: '◀ Về Công Trường' },
+      subtitle: 'Khu 5/7 • Học nghề, thuê xe máy & y tế',
+      width: 1280,
+      segments: [{ img: 'assets/zone_market.jpg', x: 0, w: 1280, flipX: false }],
+      leftExit: { target: 'construction', spawnX: 1140, label: '◀ Về Công Trường' },
+      rightExit: { target: 'park', spawnX: 110, label: 'Ra Công Viên Bờ Hồ ▶' },
+      spots: [
+        { id: 'repair_shop', jobId: 'mechanic', label: 'Tiệm Sửa Xe & Học Nghề', x: 250, width: 210, kind: 'job', desc: 'Học chứng chỉ nghề hoặc làm thợ sửa xe lương cao.' },
+        { id: 'shipper_hub', jobId: 'shipper', label: 'Trạm Shipper & Thuê Xe', x: 650, width: 195, kind: 'job', desc: 'Thuê/mua xe máy và nhận đơn chạy Shipper Phố Cổ.' },
+        { id: 'pharmacy_market', label: 'Nhà Thuốc & Sạp Chợ', x: 1045, width: 175, kind: 'life', desc: 'Mua thuốc trị chấn thương và thuốc bổ hồi sức khỏe.' }
+      ]
+    },
+    park: {
+      id: 'park',
+      order: 5,
+      mapPos: { col: 1, row: 2 },
+      name: 'Công Viên & Vườn Hoa Bờ Hồ',
+      subtitle: 'Khu 6/7 • Hóng gió, rèn thể lực & Trò chơi dân gian',
+      width: 1920,
+      customScene: 'park',
+      segments: [],
+      leftExit: { target: 'market', spawnX: 1140, label: '◀ Về Khu Chợ' },
+      rightExit: { target: 'night_alley', spawnX: 110, label: 'Tới Ngõ Đèn Mờ ▶' },
+      spots: [
+        { id: 'park_bench', label: 'Ghế Đá Hóng Gió', x: 320, width: 160, kind: 'life', desc: 'Nghỉ miễn phí hồi Tinh thần và giải tỏa cơn say đỏ đen.' },
+        { id: 'park_workout', label: 'Xà Đơn Thể Lực', x: 740, width: 160, kind: 'life', desc: 'Tập xà rèn Thể chất & Sức khỏe miễn phí.' },
+        { id: 'ring_toss', label: 'Sạp Ném Vòng Hội Chợ', x: 1180, width: 180, kind: 'game', desc: '15.000đ/lượt ném vòng cổ chai kiếm thưởng & xả stress.' },
+        { id: 'bau_cua', label: 'Sới Bầu Cua Tôm Cá', x: 1620, width: 185, kind: 'game', desc: 'Đặt cược 10k–100k thử vận may vỉa hè.' }
+      ]
+    },
+    night_alley: {
+      id: 'night_alley',
+      order: 6,
+      mapPos: { col: 2, row: 3 },
+      name: 'Ngõ Đèn Mờ (Tẩm Quất & Karaoke)',
+      subtitle: 'Khu 7/7 • Mở cửa 18:00–24:00 (PG-13)',
+      width: 1280,
+      segments: [{ img: 'assets/zone_night_alley.jpg', x: 0, w: 1280, flipX: false }],
+      leftExit: { target: 'park', spawnX: 1790, label: '◀ Về Công Viên' },
       rightExit: null,
       spots: [
-        { id: 'repair_shop', label: 'Tiệm Sửa Xe & Học Nghề', x: 250, width: 210, kind: 'job', desc: 'Học sửa xe máy / làm thợ kỹ thuật thu nhập cao.' },
-        { id: 'shipper_hub', label: 'Khu Chợ & Trạm Shipper', x: 650, width: 195, kind: 'job', desc: 'Nhận đơn giao hàng quanh phố cổ.' },
-        { id: 'pharmacy_market', label: 'Nhà Thuốc & Bến Xe', x: 1045, width: 175, kind: 'life', desc: 'Mua thuốc cảm, băng gạc và đồ ăn khô dự trữ.' }
+        { id: 'massage_parlor', label: 'Quán Tẩm Quất Thư Giãn', x: 360, width: 175, kind: 'nightlife', desc: 'Mở 18h–24h: 180.000đ thư giãn gân cốt, hồi mạnh +32 Tinh thần.' },
+        { id: 'karaoke_bar', label: 'Karaoke & Quán Rượu Đêm', x: 565, width: 175, kind: 'nightlife', desc: 'Mở 18h–24h: 350.000đ xả stress cực mạnh (+55 Tinh thần, -3 Uy tín).' }
       ]
     }
   };
@@ -78,12 +142,43 @@
     return null;
   }
 
+  function computeTravelCost(fromId, toId, mode, sim) {
+    const from = getZone(fromId);
+    const to = getZone(toId);
+    if (from.id === to.id) return { ok: false, reason: 'SAME_ZONE' };
+
+    const dist = Math.abs((from.order || 0) - (to.order || 0));
+    if (mode === 'walk') {
+      const hours = dist >= 2 ? 1 : 0;
+      const staminaDelta = dist >= 2 ? -5 : 0;
+      return { ok: true, mode, cost: 0, hours, staminaDelta, label: 'Đi bộ' };
+    }
+    if (mode === 'bus') {
+      return { ok: true, mode, cost: 7000, hours: dist >= 3 ? 1 : 0, staminaDelta: 0, label: 'Xe buýt (7k)' };
+    }
+    if (mode === 'bike') {
+      const hasOwn = sim && typeof sim.hasBike === 'function' && sim.hasBike();
+      const cost = hasOwn ? 0 : 20000;
+      return {
+        ok: true,
+        mode,
+        cost,
+        hours: 0,
+        staminaDelta: 0,
+        label: hasOwn ? 'Tự chạy xe máy (0đ)' : 'Bắt Xe ôm (20k)'
+      };
+    }
+    return { ok: false, reason: 'INVALID_MODE' };
+  }
+
   global.HanoiZones = {
-    WORLD_W,
+    VIEW_W,
+    WORLD_W: VIEW_W, // backwards-compatible alias for viewport width
     WORLD_H,
     SIDEWALK_Y,
     ZONES,
     getZone,
-    findNearbySpot
+    findNearbySpot,
+    computeTravelCost
   };
 })(typeof window !== 'undefined' ? window : globalThis);

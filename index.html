@@ -12,24 +12,30 @@
       <div class="hud-left">
         <span class="badge-day" id="hud-day">Ngày 1/30</span>
         <span class="badge-clock" id="hud-clock">06:00 (Sáng)</span>
-        <span class="badge-zone" id="hud-zone">Mặt Phố Cổ & Quán Trà Đá</span>
+        <span class="badge-zone" id="hud-zone">Mặt Phố Cổ & Ẩm Thực</span>
       </div>
       <div class="hud-center">
         <div class="money-pill">Tiền: <strong id="hud-money">350.000đ</strong></div>
         <div class="debt-pill">Nợ: <strong id="hud-debt">15.000.000đ</strong> <small id="hud-deadline"></small></div>
       </div>
       <div class="hud-actions">
+        <button id="btn-map" class="btn primary" type="button">🗺️ Bản Đồ [M]</button>
         <button id="btn-save" class="btn" type="button">Lưu</button>
         <button id="btn-reset" class="btn danger" type="button">Chơi lại</button>
       </div>
     </header>
 
-    <nav class="zone-bar" aria-label="Chuyển nhanh khu phố Hà Nội">
-      <button class="zone-btn" data-zone-jump="alley" type="button">1. Ngõ Trọ</button>
-      <button class="zone-btn active" data-zone-jump="street" type="button">2. Mặt Phố Cổ</button>
-      <button class="zone-btn" data-zone-jump="construction" type="button">3. Công Trường</button>
-      <button class="zone-btn" data-zone-jump="market" type="button">4. Chợ & Sửa Xe</button>
-      <span class="controls-tip">Di chuyển: <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> hoặc click vỉa hè • Tương tác: <kbd>E</kbd></span>
+    <nav class="zone-bar" aria-label="Thanh khu vực & trạng thái">
+      <div class="zone-pills">
+        <button class="zone-btn" data-zone-jump="alley" type="button">1. Ngõ Trọ</button>
+        <button class="zone-btn active" data-zone-jump="street" type="button">2. Phố Cổ</button>
+        <button class="zone-btn" data-zone-jump="parking_office" type="button">3. Bãi Xe</button>
+        <button class="zone-btn" data-zone-jump="construction" type="button">4. Công Trường</button>
+        <button class="zone-btn" data-zone-jump="market" type="button">5. Chợ & Sửa Xe</button>
+        <button class="zone-btn" data-zone-jump="park" type="button">6. Công Viên</button>
+        <button class="zone-btn" data-zone-jump="night_alley" type="button">7. Ngõ Đèn Mờ</button>
+      </div>
+      <span class="controls-tip">Đi: <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> • Tương tác: <kbd>E</kbd> • Map: <kbd>M</kbd></span>
     </nav>
 
     <div class="main-grid">
@@ -42,13 +48,14 @@
           <canvas id="portrait-canvas" width="96" height="96"></canvas>
           <div class="profile-meta">
             <h2>Nguyễn Văn Minh</h2>
-            <p class="sub">22 tuổi • Quê lên Hà Nội</p>
+            <p class="sub" id="hud-vehicle">Phương tiện: Đi bộ</p>
             <div class="skills-mini">
               <span>Thể chất: <b id="skill-physical">5</b></span>
               <span>Giao tiếp: <b id="skill-social">5</b></span>
               <span>Kỹ thuật: <b id="skill-craft">5</b></span>
               <span>Vận hành: <b id="skill-logistics">5</b></span>
             </div>
+            <div id="status-badges" class="status-badges"></div>
           </div>
         </div>
 
@@ -83,6 +90,7 @@
     </div>
   </div>
 
+  <!-- Action / Spot Interaction Modal -->
   <div id="action-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card">
       <div class="modal-head">
@@ -90,6 +98,23 @@
         <button id="modal-close" class="btn" type="button">Đóng ✕</button>
       </div>
       <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Hanoi Old Quarter Overview Map Modal [M] -->
+  <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+    <div class="modal-card map-card">
+      <div class="modal-head">
+        <h3 id="map-modal-title">🗺️ Bản Đồ 36 Phố Phường Hà Nội</h3>
+        <button id="map-close" class="btn" type="button">Đóng ✕</button>
+      </div>
+      <div class="map-travel-modes">
+        <span>Chọn phương tiện đi lại:</span>
+        <button class="btn active" data-travel-mode="walk" type="button">🚶 Đi bộ (0đ)</button>
+        <button class="btn" data-travel-mode="bus" type="button">🚌 Xe buýt (7.000đ)</button>
+        <button class="btn" data-travel-mode="bike" type="button" id="btn-mode-bike">🏍️ Xe ôm (20.000đ)</button>
+      </div>
+      <div id="map-grid" class="map-grid"></div>
     </div>
   </div>
 

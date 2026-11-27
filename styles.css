@@ -79,7 +79,6 @@ html, body {
   border-radius: 5px;
   font-size: 13px;
 }
-
 .money-pill strong { color: #6ce39a; }
 
 .debt-pill {
@@ -89,7 +88,6 @@ html, body {
   border-radius: 5px;
   font-size: 13px;
 }
-
 .debt-pill strong { color: #ff7c7c; }
 .debt-pill small { color: var(--muted); margin-left: 6px; font-size: 11.5px; }
 
@@ -97,6 +95,7 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 6px 10px;
   background: var(--bg-card);
@@ -104,16 +103,21 @@ html, body {
   border-radius: 8px;
 }
 
+.zone-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .zone-btn {
   background: var(--bg-elev);
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 5px 10px;
-  font-size: 12.5px;
+  padding: 4px 8px;
+  font-size: 12px;
   cursor: pointer;
 }
-
 .zone-btn:hover { color: var(--text); border-color: #555f78; }
 .zone-btn.active {
   color: var(--gold);
@@ -123,8 +127,7 @@ html, body {
 }
 
 .controls-tip {
-  margin-left: auto;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
@@ -140,12 +143,12 @@ kbd {
 
 .main-grid {
   display: grid;
-  grid-template-columns: 1fr 295px;
+  grid-template-columns: 1fr 300px;
   gap: 10px;
   align-items: start;
 }
 
-@media (max-width: 940px) {
+@media (max-width: 960px) {
   .main-grid { grid-template-columns: 1fr; }
 }
 
@@ -182,7 +185,7 @@ kbd {
 .profile-card {
   display: flex;
   gap: 10px;
-  align-items: center;
+  align-items: flex-start;
 }
 
 #portrait-canvas {
@@ -204,8 +207,23 @@ kbd {
   font-size: 11.5px;
   color: var(--muted);
 }
-
 .skills-mini b { color: var(--text); }
+
+.status-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.status-tag {
+  font-size: 10.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(217, 76, 76, 0.2);
+  border: 1px solid rgba(217, 76, 76, 0.55);
+  color: #ffb8b8;
+}
 
 .vitals-card {
   display: flex;
@@ -220,7 +238,6 @@ kbd {
   gap: 8px;
   font-size: 12px;
 }
-
 .vital-row b { text-align: right; font-weight: 600; font-size: 11.5px; color: #dbe1ee; }
 
 .bar {
@@ -250,7 +267,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  max-height: 210px;
+  max-height: 195px;
   overflow-y: auto;
 }
 
@@ -261,7 +278,6 @@ kbd {
   border-left: 2px solid #485068;
   padding-left: 7px;
 }
-
 .log-item.tone-good { border-left-color: var(--green); }
 .log-item.tone-warn { border-left-color: var(--gold); }
 .log-item.tone-danger { border-left-color: var(--red); color: #ffb4b4; }
@@ -276,8 +292,8 @@ kbd {
   font-size: 12.5px;
   cursor: pointer;
 }
-
 .btn:hover { border-color: var(--gold); }
+.btn.active { border-color: var(--gold); color: var(--gold); background: rgba(229, 184, 105, 0.16); }
 .btn.primary {
   background: #7c5822;
   border-color: var(--gold);
@@ -285,23 +301,23 @@ kbd {
   font-weight: 600;
 }
 .btn.danger:hover { border-color: var(--red); color: #ffb0b0; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(8, 10, 14, 0.8);
+  background: rgba(8, 10, 14, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
   z-index: 50;
 }
-
 .modal-backdrop.hidden { display: none; }
 
 .modal-card {
   width: 100%;
-  max-width: 480px;
+  max-width: 510px;
   background: var(--bg-card);
   border: 1px solid #4d453a;
   border-radius: 10px;
@@ -309,8 +325,12 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
+  max-height: 88vh;
+  overflow-y: auto;
 }
+
+.modal-card.map-card { max-width: 820px; }
 
 .modal-head {
   display: flex;
@@ -319,9 +339,65 @@ kbd {
   border-bottom: 1px solid var(--border);
   padding-bottom: 8px;
 }
-
 .modal-head h3 { color: var(--gold); font-size: 16px; }
 .modal-body { display: flex; flex-direction: column; gap: 10px; }
 .modal-desc { font-size: 13.5px; line-height: 1.5; color: #e2dcd0; }
 .modal-note { font-size: 12.5px; color: var(--muted); background: #13161d; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--gold); }
+.modal-note.warn { border-left-color: var(--red); color: #ffb4b4; }
 .modal-actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* Hanoi Overview Map */
+.map-travel-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .map-grid { grid-template-columns: 1fr; }
+}
+
+.map-node {
+  background: #13161e;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-node.current {
+  border-color: var(--gold);
+  background: rgba(229, 184, 105, 0.1);
+}
+
+.map-node h4 {
+  font-size: 13.5px;
+  color: var(--gold);
+}
+
+.map-spots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.map-tag {
+  font-size: 10.5px;
+  background: #202532;
+  color: #cdd4e2;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.map-tag.locked { color: #ff9c9c; background: rgba(217, 76, 76, 0.14); }

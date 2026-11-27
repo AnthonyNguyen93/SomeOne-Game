@@ -4,7 +4,7 @@
   const Zones = global.HanoiZones;
   const Loader = global.HanoiSpriteLoader;
 
-  const WALK_SPEED = 270; // px/sec on 1280-wide canvas
+  const WALK_SPEED = 290;
   const WALK_CYCLE = [1, 2, 3, 2];
 
   class HanoiWorld {
@@ -17,7 +17,8 @@
 
       this.zoneId = 'street';
       this.playerX = 520;
-      this.facing = 1; // 1 = right, -1 = left
+      this.cameraX = 0;
+      this.facing = 1;
       this.targetX = null;
       this.pendingSpot = null;
       this.walkAnim = 0;
@@ -26,14 +27,14 @@
       this.paused = false;
 
       this.keys = { left: false, right: false };
-      this.zoneImages = {};
+      this.imageCache = {};
       this.walkFrames = [];
       this.portraits = [];
 
       this._rafId = null;
       this._lastTime = 0;
-      this.dust = Array.from({ length: 22 }, () => ({
-        x: Math.random() * Zones.WORLD_W,
+      this.dust = Array.from({ length: 28 }, () => ({
+        x: Math.random() * 2560,
         y: 80 + Math.random() * 540,
         vx: (Math.random() - 0.5) * 14,
         vy: -6 - Math.random() * 10,
@@ -45,10 +46,14 @@
     loadAssets(onPortraitsReady) {
       if (typeof Image === 'undefined') return;
 
-      for (const [id, z] of Object.entries(Zones.ZONES)) {
-        const img = new Image();
-        img.src = z.img;
-        this.zoneImages[id] = img;
+      for (const z of Object.values(Zones.ZONES)) {
+        for (const seg of z.segments || []) {
+          if (seg.img && !this.imageCache[seg.img]) {
+            const img = new Image();
+            img.src = seg.img;
+            this.imageCache[seg.img] = img;
+          }
+        }
       }
 
       const walkImg = new Image();
@@ -97,7 +102,7 @@
           this.pendingSpot = null;
         } else if ((code === 'KeyE' || code === 'Enter' || code === 'Space') && this.nearbySpot) {
           const tag = document.activeElement && document.activeElement.tagName;
-          if (tag === 'BUTTON' || tag === 'INPUT') return;
+          if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT') return;
           e.preventDefault();
           if (typeof this.onInteractSpot === 'function') {
             this.onInteractSpot(this.nearbySpot);
@@ -119,24 +124,23 @@
         this.canvas.addEventListener('click', (e) => {
           if (this.paused) return;
           const rect = this.canvas.getBoundingClientRect();
-          const wx = ((e.clientX - rect.left) / rect.width) * Zones.WORLD_W;
-          const wy = ((e.clientY - rect.top) / rect.height) * Zones.WORLD_H;
+          const sx = ((e.clientX - rect.left) / rect.width) * Zones.VIEW_W;
+          const sy = ((e.clientY - rect.top) / rect.height) * Zones.WORLD_H;
+          const wx = sx + this.cameraX;
 
-          // Check if user clicked an exit arrow on edges
           const z = Zones.getZone(this.zoneId);
-          if (z.leftExit && wx < 115 && wy > 360) {
+          if (z.leftExit && sx < 130 && sy > 480 && sy < 580) {
             this.walkTo(16, null);
             return;
           }
-          if (z.rightExit && wx > Zones.WORLD_W - 115 && wy > 360) {
-            this.walkTo(Zones.WORLD_W - 16, null);
+          if (z.rightExit && sx > Zones.VIEW_W - 130 && sy > 480 && sy < 580) {
+            this.walkTo(z.width - 16, null);
             return;
           }
 
-          // Check if user clicked near a spot marker/building
           const clickedSpot = Zones.findNearbySpot(this.zoneId, wx);
           if (clickedSpot) {
-            if (Math.abs(this.playerX - clickedSpot.x) <= 32) {
+            if (Math.abs(this.playerX - clickedSpot.x) <= 36) {
               if (typeof this.onInteractSpot === 'function') {
                 this.onInteractSpot(clickedSpot);
               }
@@ -151,23 +155,32 @@
     }
 
     walkTo(x, spot = null) {
-      this.targetX = Math.max(12, Math.min(Zones.WORLD_W - 12, x));
+      const z = Zones.getZone(this.zoneId);
+      this.targetX = Math.max(12, Math.min(z.width - 12, x));
       this.pendingSpot = spot;
     }
 
     moveToZone(zoneId, spawnX) {
       const nextZone = Zones.getZone(zoneId);
       this.zoneId = nextZone.id;
-      this.playerX = Math.max(70, Math.min(Zones.WORLD_W - 70, spawnX));
+      this.playerX = Math.max(70, Math.min(nextZone.width - 70, spawnX));
       this.targetX = null;
       this.pendingSpot = null;
+      this._updateCamera();
       this.nearbySpot = Zones.findNearbySpot(this.zoneId, this.playerX);
       if (typeof this.onZoneChange === 'function') {
         this.onZoneChange(nextZone);
       }
     }
 
+    _updateCamera() {
+      const z = Zones.getZone(this.zoneId);
+      const maxCam = Math.max(0, z.width - Zones.VIEW_W);
+      this.cameraX = Math.max(0, Math.min(maxCam, this.playerX - Zones.VIEW_W * 0.5));
+    }
+
     step(dt) {
+      const z = Zones.getZone(this.zoneId);
       let dir = 0;
       if (this.keys.left) dir -= 1;
       if (this.keys.right) dir += 1;
@@ -196,34 +209,30 @@
         this.isMoving = false;
       }
 
-      if (this.isMoving) {
-        this.walkAnim += dt * 7.2;
-      } else {
-        this.walkAnim = 0;
-      }
+      this.walkAnim = this.isMoving ? this.walkAnim + dt * 7.2 : 0;
 
-      const z = Zones.getZone(this.zoneId);
       const minBound = z.leftExit ? 0 : 46;
-      const maxBound = z.rightExit ? Zones.WORLD_W : Zones.WORLD_W - 46;
+      const maxBound = z.rightExit ? z.width : z.width - 46;
       this.playerX = Math.max(minBound, Math.min(maxBound, this.playerX));
 
       if (this.playerX <= 34 && z.leftExit) {
         this.moveToZone(z.leftExit.target, z.leftExit.spawnX);
-      } else if (this.playerX >= Zones.WORLD_W - 34 && z.rightExit) {
+      } else if (this.playerX >= z.width - 34 && z.rightExit) {
         this.moveToZone(z.rightExit.target, z.rightExit.spawnX);
+      } else {
+        this._updateCamera();
+        this.nearbySpot = Zones.findNearbySpot(this.zoneId, this.playerX);
       }
-
-      this.nearbySpot = Zones.findNearbySpot(this.zoneId, this.playerX);
 
       for (const d of this.dust) {
         d.x += d.vx * dt;
         d.y += d.vy * dt;
         if (d.y < 30) {
           d.y = 660;
-          d.x = Math.random() * Zones.WORLD_W;
+          d.x = Math.random() * z.width;
         }
-        if (d.x < 0) d.x = Zones.WORLD_W;
-        if (d.x > Zones.WORLD_W) d.x = 0;
+        if (d.x < 0) d.x = z.width;
+        if (d.x > z.width) d.x = 0;
       }
     }
 
@@ -231,32 +240,48 @@
       const ctx = this.ctx;
       if (!ctx) return;
 
-      ctx.clearRect(0, 0, Zones.WORLD_W, Zones.WORLD_H);
+      ctx.clearRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
       const z = Zones.getZone(this.zoneId);
-      const bg = this.zoneImages[this.zoneId];
+      const camX = Math.round(this.cameraX);
 
-      if (bg && bg.complete && bg.naturalWidth > 0) {
-        ctx.drawImage(bg, 0, 0, Zones.WORLD_W, Zones.WORLD_H);
+      ctx.save();
+      ctx.translate(-camX, 0);
+
+      if (z.customScene === 'park') {
+        this._renderParkScene(ctx, z, now);
       } else {
-        ctx.fillStyle = '#191b22';
-        ctx.fillRect(0, 0, Zones.WORLD_W, Zones.WORLD_H);
+        for (const seg of z.segments || []) {
+          const img = this.imageCache[seg.img];
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.save();
+            if (seg.flipX) {
+              ctx.translate(seg.x + seg.w, 0);
+              ctx.scale(-1, 1);
+              if (seg.cropW) {
+                ctx.drawImage(img, 0, 0, seg.cropW, img.naturalHeight, 0, 0, seg.w, Zones.WORLD_H);
+              } else {
+                ctx.drawImage(img, 0, 0, seg.w, Zones.WORLD_H);
+              }
+            } else if (seg.cropW) {
+              ctx.drawImage(img, 0, 0, seg.cropW, img.naturalHeight, seg.x, 0, seg.w, Zones.WORLD_H);
+            } else {
+              ctx.drawImage(img, seg.x, 0, seg.w, Zones.WORLD_H);
+            }
+            ctx.restore();
+          } else {
+            ctx.fillStyle = '#191b22';
+            ctx.fillRect(seg.x, 0, seg.w, Zones.WORLD_H);
+          }
+
+          if (seg.overlay) {
+            this._renderSegmentOverlay(ctx, seg, now);
+          }
+        }
       }
 
-      // Time-of-day Hanoi atmospheric color grading
-      const hour = this.getHour();
-      if (hour < 9) {
-        ctx.fillStyle = 'rgba(110, 155, 210, 0.10)';
-        ctx.fillRect(0, 0, Zones.WORLD_W, Zones.WORLD_H);
-      } else if (hour >= 17 && hour < 20) {
-        ctx.fillStyle = 'rgba(210, 115, 45, 0.10)';
-        ctx.fillRect(0, 0, Zones.WORLD_W, Zones.WORLD_H);
-      } else if (hour >= 20) {
-        ctx.fillStyle = 'rgba(10, 16, 36, 0.34)';
-        ctx.fillRect(0, 0, Zones.WORLD_W, Zones.WORLD_H);
-      }
-
-      // Subtle atmospheric dust motes
+      // Dust motes
       for (const d of this.dust) {
+        if (d.x < camX - 20 || d.x > camX + Zones.VIEW_W + 20) continue;
         ctx.fillStyle = `rgba(245, 224, 180, ${d.a})`;
         ctx.beginPath();
         ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
@@ -269,12 +294,233 @@
         this._drawSpotMarker(ctx, sp, isNear, now);
       }
 
-      // Edge exit signs
-      if (z.leftExit) this._drawExitBadge(ctx, 20, z.leftExit.label, false);
-      if (z.rightExit) this._drawExitBadge(ctx, Zones.WORLD_W - 20, z.rightExit.label, true);
-
-      // Draw protagonist Minh on the sidewalk
+      // Draw protagonist Minh
       this._drawPlayer(ctx, now);
+
+      ctx.restore();
+
+      // Time-of-day Hanoi atmospheric grading (screen space)
+      const hour = this.getHour();
+      if (z.id === 'night_alley') {
+        ctx.fillStyle = 'rgba(18, 8, 28, 0.24)';
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+      } else if (hour < 9) {
+        ctx.fillStyle = 'rgba(110, 155, 210, 0.08)';
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+      } else if (hour >= 17 && hour < 20) {
+        ctx.fillStyle = 'rgba(210, 115, 45, 0.09)';
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+      } else if (hour >= 20) {
+        ctx.fillStyle = 'rgba(10, 16, 36, 0.34)';
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+      }
+
+      // Screen-edge navigation signs + scroll indicator
+      if (z.leftExit) this._drawExitBadge(ctx, 20, z.leftExit.label, false);
+      if (z.rightExit) this._drawExitBadge(ctx, Zones.VIEW_W - 20, z.rightExit.label, true);
+      if (z.width > Zones.VIEW_W) {
+        const ratio = camX / (z.width - Zones.VIEW_W);
+        ctx.fillStyle = 'rgba(12, 14, 20, 0.65)';
+        ctx.fillRect(Zones.VIEW_W / 2 - 90, 14, 180, 6);
+        ctx.fillStyle = '#e5b869';
+        ctx.fillRect(Zones.VIEW_W / 2 - 90 + Math.round(ratio * 130), 14, 50, 6);
+      }
+    }
+
+    _drawSignboard(ctx, x, y, w, h, text, bg = '#8d2420', fg = '#ffefc8') {
+      ctx.save();
+      ctx.fillStyle = '#181412';
+      ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#d9b26f';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.fillStyle = fg;
+      ctx.font = 'bold 17px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + w / 2, y + h / 2);
+      ctx.restore();
+    }
+
+    _renderSegmentOverlay(ctx, seg, now) {
+      if (seg.overlay === 'food_cafe') {
+        this._drawSignboard(ctx, seg.x + 275, 232, 175, 40, 'PHỞ - BÚN CHẢ', '#8f221d', '#fff0c8');
+        this._drawSignboard(ctx, seg.x + 845, 232, 195, 40, 'TRÀ SỮA - CAFE', '#264f47', '#ffe29a');
+        // Warm string bulb accents over cafe
+        for (let bx = seg.x + 810; bx <= seg.x + 1070; bx += 36) {
+          ctx.fillStyle = 'rgba(255, 210, 120, 0.35)';
+          ctx.beginPath();
+          ctx.arc(bx, 315 + Math.sin(bx) * 4, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff3c4';
+          ctx.beginPath();
+          ctx.arc(bx, 315 + Math.sin(bx) * 4, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (seg.overlay === 'parking') {
+        this._drawSignboard(ctx, seg.x + 290, 230, 185, 42, 'GIỮ XE MÁY 5K', '#1d3c6e', '#ffffff');
+        this._drawSignboard(ctx, seg.x + 885, 248, 150, 36, 'VĂN PHÒNG', '#2f3542', '#d8e0ef');
+      } else if (seg.overlay === 'office_corner') {
+        this._drawSignboard(ctx, seg.x + 185, 255, 165, 36, 'BÁNH MÌ NÓNG', '#9a5a1a', '#fff4d4');
+      } else if (seg.overlay === 'night_alley') {
+        // Pink & magenta evening neon lanterns & PG-13 hostess silhouettes
+        const pulse = 0.24 + Math.sin(now * 0.004) * 0.05;
+        const g1 = ctx.createRadialGradient(430, 360, 20, 430, 360, 240);
+        g1.addColorStop(0, `rgba(255, 70, 145, ${pulse})`);
+        g1.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        const g2 = ctx.createRadialGradient(860, 350, 20, 860, 350, 240);
+        g2.addColorStop(0, `rgba(215, 65, 205, ${pulse})`);
+        g2.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        this._drawSignboard(ctx, 330, 222, 200, 42, 'TẨM QUẤT ĐÊM', '#7a164c', '#ffd6ee');
+        this._drawSignboard(ctx, 760, 222, 210, 42, 'KARAOKE - BAR', '#50186c', '#ffd8fa');
+
+        // Tasteful PG-13 evening hostess figures in short stylish dresses under doorway glow
+        this._drawStylishHostess(ctx, 495, Zones.SIDEWALK_Y + 20, '#d83a76');
+        this._drawStylishHostess(ctx, 820, Zones.SIDEWALK_Y + 20, '#a642c8');
+      }
+    }
+
+    _drawStylishHostess(ctx, x, footY, dressColor) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.beginPath();
+      ctx.ellipse(x, footY, 18, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs
+      ctx.fillStyle = '#e0b496';
+      ctx.fillRect(x - 7, footY - 56, 5, 52);
+      ctx.fillRect(x + 2, footY - 56, 5, 52);
+      // Heels
+      ctx.fillStyle = '#18141c';
+      ctx.fillRect(x - 8, footY - 6, 7, 6);
+      ctx.fillRect(x + 2, footY - 6, 7, 6);
+      // Stylish short evening dress
+      ctx.fillStyle = dressColor;
+      ctx.beginPath();
+      ctx.moveTo(x - 10, footY - 108);
+      ctx.lineTo(x + 10, footY - 108);
+      ctx.lineTo(x + 14, footY - 54);
+      ctx.lineTo(x - 14, footY - 54);
+      ctx.closePath();
+      ctx.fill();
+      // Shoulders / arms
+      ctx.fillStyle = '#e0b496';
+      ctx.fillRect(x - 14, footY - 106, 4, 34);
+      ctx.fillRect(x + 10, footY - 106, 4, 34);
+      // Head & long dark hair
+      ctx.fillStyle = '#1c1820';
+      ctx.beginPath();
+      ctx.arc(x, footY - 122, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x - 12, footY - 122, 24, 24);
+      ctx.fillStyle = '#eac0a2';
+      ctx.beginPath();
+      ctx.arc(x, footY - 121, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _renderParkScene(ctx, z, now) {
+      // Atmospheric hand-painted style Hanoi lakeside park (1920px wide)
+      const sky = ctx.createLinearGradient(0, 0, 0, 480);
+      sky.addColorStop(0, '#18243c');
+      sky.addColorStop(0.55, '#344158');
+      sky.addColorStop(1, '#4c4654');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, z.width, 480);
+
+      // Distant Hanoi rooftops & pagoda silhouette across the lake
+      ctx.fillStyle = '#1d2636';
+      for (let rx = 0; rx < z.width; rx += 180) {
+        ctx.fillRect(rx + 20, 290, 95, 70);
+        ctx.fillRect(rx + 120, 310, 70, 50);
+      }
+      // Small Turtle-Tower style pagoda silhouette on lake islet
+      ctx.fillStyle = '#151c28';
+      ctx.fillRect(910, 245, 70, 90);
+      ctx.fillRect(922, 215, 46, 32);
+      ctx.fillRect(934, 192, 22, 24);
+
+      // Reflective lake water
+      const lake = ctx.createLinearGradient(0, 350, 0, 515);
+      lake.addColorStop(0, '#1e2c42');
+      lake.addColorStop(1, '#121c2c');
+      ctx.fillStyle = lake;
+      ctx.fillRect(0, 350, z.width, 165);
+      for (let lx = 80; lx < z.width; lx += 140) {
+        const wave = Math.sin(now * 0.002 + lx) * 8;
+        ctx.fillStyle = 'rgba(240, 200, 120, 0.22)';
+        ctx.fillRect(lx + wave, 395, 44, 3);
+        ctx.fillRect(lx - wave, 430, 30, 2);
+      }
+
+      // Wrought-iron lakeside railing
+      ctx.fillStyle = '#1a1e26';
+      ctx.fillRect(0, 492, z.width, 8);
+      for (let rx = 0; rx < z.width; rx += 32) {
+        ctx.fillRect(rx, 462, 5, 50);
+      }
+      ctx.fillRect(0, 460, z.width, 5);
+
+      // Stone-paved park walkway
+      ctx.fillStyle = '#3c4048';
+      ctx.fillRect(0, 512, z.width, 208);
+      ctx.fillStyle = '#2c3038';
+      ctx.fillRect(0, 512, z.width, 6);
+      for (let sx = 0; sx < z.width; sx += 64) {
+        ctx.fillRect(sx, 512, 2, 208);
+      }
+
+      // Spreading banyan canopies & park lamps
+      for (const tx of [220, 680, 1140, 1620]) {
+        ctx.fillStyle = '#241c18';
+        ctx.fillRect(tx - 16, 180, 32, 336);
+        ctx.fillStyle = '#182b22';
+        ctx.beginPath();
+        ctx.arc(tx, 150, 115, 0, Math.PI * 2);
+        ctx.arc(tx - 75, 185, 80, 0, Math.PI * 2);
+        ctx.arc(tx + 75, 185, 80, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Stone Bench (x=320)
+      ctx.fillStyle = '#6c727e';
+      ctx.fillRect(255, 575, 130, 14);
+      ctx.fillRect(272, 589, 16, 26);
+      ctx.fillRect(352, 589, 16, 26);
+
+      // Pull-up bars (x=740)
+      ctx.fillStyle = '#7c8696';
+      ctx.fillRect(685, 420, 8, 195);
+      ctx.fillRect(785, 420, 8, 195);
+      ctx.fillRect(685, 420, 108, 8);
+
+      // Fairground Ring Toss stall (x=1180)
+      ctx.fillStyle = '#4e3422';
+      ctx.fillRect(1095, 455, 170, 160);
+      ctx.fillStyle = '#7a2220';
+      ctx.fillRect(1085, 430, 190, 32);
+      this._drawSignboard(ctx, 1110, 424, 140, 34, 'NÉM VÒNG', '#a62620', '#fff0b8');
+      for (let bx = 1115; bx <= 1245; bx += 22) {
+        ctx.fillStyle = bx % 44 === 0 ? '#4ec474' : '#e5b869';
+        ctx.fillRect(bx, 512, 10, 26);
+      }
+
+      // Bau Cua wooden table & stools (x=1620)
+      ctx.fillStyle = '#5c3c22';
+      ctx.fillRect(1545, 535, 150, 14);
+      ctx.fillRect(1560, 549, 12, 66);
+      ctx.fillRect(1668, 549, 12, 66);
+      this._drawSignboard(ctx, 1540, 435, 160, 34, 'BẦU CUA TÔM CÁ', '#24583c', '#ffefc4');
     }
 
     _drawSpotMarker(ctx, sp, isNear, now) {
@@ -284,7 +530,6 @@
 
       ctx.save();
       if (isNear) {
-        // Highlight interaction pill
         const text = `[E] ${sp.label}`;
         ctx.font = 'bold 14px system-ui, sans-serif';
         const tw = ctx.measureText(text).width + 24;
@@ -301,12 +546,11 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(text, mx, 427 + bob);
       } else {
-        // Subtle curb pin
-        ctx.fillStyle = 'rgba(229, 184, 105, 0.72)';
+        ctx.fillStyle = 'rgba(229, 184, 105, 0.78)';
         ctx.beginPath();
-        ctx.arc(mx, my - 10, 5, 0, Math.PI * 2);
+        ctx.arc(mx, my - 10, 5.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(18, 20, 26, 0.85)';
+        ctx.strokeStyle = 'rgba(18, 20, 26, 0.9)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
@@ -319,8 +563,8 @@
       const w = ctx.measureText(label).width + 22;
       const bx = alignRight ? edgeX - w : edgeX;
       const by = 528;
-      ctx.fillStyle = 'rgba(16, 18, 25, 0.84)';
-      ctx.strokeStyle = 'rgba(229, 184, 105, 0.55)';
+      ctx.fillStyle = 'rgba(16, 18, 25, 0.86)';
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.58)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.roundRect(bx, by, w, 28, 6);
@@ -338,7 +582,6 @@
       const footY = Zones.SIDEWALK_Y + 26;
       const px = Math.round(this.playerX);
 
-      // Contact shadow
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.beginPath();
@@ -363,7 +606,6 @@
         ctx.drawImage(spr, -drawW / 2, -targetH, drawW, targetH);
         ctx.restore();
       } else {
-        // Fallback silhouette while image loads
         ctx.fillStyle = '#4e5850';
         ctx.fillRect(px - 18, footY - 140, 36, 140);
       }

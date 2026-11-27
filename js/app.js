@@ -12,18 +12,7 @@
       this.sim = Sim.loadFromStorage() || new Sim();
       this.world = null;
       this.portraits = [];
-
-      this.elDay = null;
-      this.elClock = null;
-      this.elZone = null;
-      this.elMoney = null;
-      this.elDebt = null;
-      this.elDeadline = null;
-      this.elPortrait = null;
-      this.elLogs = null;
-      this.elModal = null;
-      this.elModalTitle = null;
-      this.elModalBody = null;
+      this.travelMode = 'walk';
     }
 
     init() {
@@ -33,11 +22,15 @@
       this.elMoney = document.getElementById('hud-money');
       this.elDebt = document.getElementById('hud-debt');
       this.elDeadline = document.getElementById('hud-deadline');
+      this.elVehicle = document.getElementById('hud-vehicle');
+      this.elStatuses = document.getElementById('status-badges');
       this.elPortrait = document.getElementById('portrait-canvas');
       this.elLogs = document.getElementById('log-list');
       this.elModal = document.getElementById('action-modal');
       this.elModalTitle = document.getElementById('modal-title');
       this.elModalBody = document.getElementById('modal-body');
+      this.elMapModal = document.getElementById('map-modal');
+      this.elMapGrid = document.getElementById('map-grid');
 
       const canvas = document.getElementById('world-canvas');
       this.world = new World({
@@ -57,13 +50,43 @@
       });
       this.world.start();
 
-      // Quick zone jump buttons
       document.querySelectorAll('[data-zone-jump]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const zid = btn.getAttribute('data-zone-jump');
-          this.world.moveToZone(zid, 580);
+          this.travelToZone(zid, 'walk', true);
           btn.blur();
         });
+      });
+
+      document.getElementById('btn-map')?.addEventListener('click', () => this.openMapModal());
+      document.getElementById('map-close')?.addEventListener('click', () => this.closeMapModal());
+      this.elMapModal?.addEventListener('click', (e) => {
+        if (e.target === this.elMapModal) this.closeMapModal();
+      });
+
+      document.querySelectorAll('[data-travel-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.travelMode = btn.getAttribute('data-travel-mode');
+          document.querySelectorAll('[data-travel-mode]').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          this.renderMapGrid();
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyM') {
+          const tag = document.activeElement && document.activeElement.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+          if (this.elMapModal && !this.elMapModal.classList.contains('hidden')) {
+            this.closeMapModal();
+          } else {
+            this.openMapModal();
+          }
+        } else if (e.code === 'Escape') {
+          this.closeModal();
+          this.closeMapModal();
+        }
       });
 
       document.getElementById('btn-save')?.addEventListener('click', () => {
@@ -77,6 +100,7 @@
         this.sim.saveToStorage();
         this.world.moveToZone('alley', 360);
         this.closeModal();
+        this.closeMapModal();
         this.refreshAll();
       });
 
@@ -86,6 +110,105 @@
       });
 
       this.refreshAll();
+    }
+
+    travelToZone(targetId, mode = this.travelMode, freeQuick = false) {
+      if (this.sim.isGameOver()) return;
+      if (freeQuick) {
+        this.world.moveToZone(targetId, 420);
+        this.closeMapModal();
+        return;
+      }
+      const plan = Zones.computeTravelCost(this.world.zoneId, targetId, mode, this.sim);
+      if (!plan.ok) {
+        this.closeMapModal();
+        return;
+      }
+      if (plan.cost > 0 && !this.sim.canAfford(plan.cost)) {
+        this.sim.addLog(`Không đủ ${fmt(plan.cost)} để đi bằng ${plan.label}.`, 'warn');
+        this.renderLogs();
+        return;
+      }
+      if (plan.cost > 0 || plan.hours > 0 || plan.staminaDelta !== 0) {
+        this.sim.applyAction({
+          hours: plan.hours,
+          moneyDelta: -plan.cost,
+          staminaDelta: plan.staminaDelta,
+          allowExhaustion: true,
+          logText: `Di chuyển bằng ${plan.label} tới ${Zones.getZone(targetId).name}.`
+        });
+      }
+      this.closeMapModal();
+      this.world.moveToZone(targetId, 420);
+      this.refreshAll();
+    }
+
+    openMapModal() {
+      if (!this.elMapModal) return;
+      this.closeModal();
+      this.world.paused = true;
+      const bikeBtn = document.getElementById('btn-mode-bike');
+      if (bikeBtn) {
+        bikeBtn.textContent = this.sim.hasBike() ? '🏍️ Tự lái xe (0đ)' : '🏍️ Xe ôm (20.000đ)';
+      }
+      this.renderMapGrid();
+      this.elMapModal.classList.remove('hidden');
+    }
+
+    closeMapModal() {
+      if (this.elMapModal) this.elMapModal.classList.add('hidden');
+      if (this.world) this.world.paused = false;
+    }
+
+    renderMapGrid() {
+      if (!this.elMapGrid) return;
+      this.elMapGrid.innerHTML = '';
+
+      for (const z of Object.values(Zones.ZONES)) {
+        const isCurrent = z.id === this.world.zoneId;
+        const card = document.createElement('div');
+        card.className = 'map-node' + (isCurrent ? ' current' : '');
+
+        const title = document.createElement('h4');
+        title.textContent = (isCurrent ? '📍 ' : '') + z.name;
+        card.appendChild(title);
+
+        const sub = document.createElement('p');
+        sub.style.fontSize = '11.5px';
+        sub.style.color = '#98a0b2';
+        sub.textContent = z.subtitle;
+        card.appendChild(sub);
+
+        const spotsDiv = document.createElement('div');
+        spotsDiv.className = 'map-spots';
+        for (const sp of z.spots) {
+          const tag = document.createElement('span');
+          tag.className = 'map-tag';
+          if (sp.jobId && !this.sim.canDoJob(sp.jobId).ok) {
+            tag.classList.add('locked');
+            tag.textContent = `🔒 ${sp.label}`;
+          } else {
+            tag.textContent = sp.label;
+          }
+          spotsDiv.appendChild(tag);
+        }
+        card.appendChild(spotsDiv);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn' + (isCurrent ? '' : ' primary');
+        if (isCurrent) {
+          btn.textContent = 'Đang đứng tại đây';
+          btn.disabled = true;
+        } else {
+          const plan = Zones.computeTravelCost(this.world.zoneId, z.id, this.travelMode, this.sim);
+          btn.textContent = `Đi tới (${plan.cost > 0 ? fmt(plan.cost) : '0đ'}${plan.hours ? ` • ${plan.hours}h` : ' • Nhanh'})`;
+          btn.addEventListener('click', () => this.travelToZone(z.id, this.travelMode, false));
+        }
+        card.appendChild(btn);
+
+        this.elMapGrid.appendChild(card);
+      }
     }
 
     refreshAll() {
@@ -111,6 +234,23 @@
         this.elDeadline.textContent = dl.isFinal
           ? `Hạn cuối Ngày ${dl.dueDay}: còn ${fmt(dl.remainingMin)}`
           : `Chốt tuần Ngày ${dl.dueDay}: cần thêm ${fmt(dl.remainingMin)}`;
+      }
+      if (this.elVehicle) {
+        const vDef = CFG.VEHICLE_DEFS[this.sim.vehicle] || CFG.VEHICLE_DEFS.none;
+        this.elVehicle.textContent = `Phương tiện: ${vDef.name}`;
+      }
+
+      if (this.elStatuses) {
+        this.elStatuses.innerHTML = '';
+        if (this.sim.statuses.injured > 0) {
+          this.elStatuses.innerHTML += `<span class="status-tag">🤕 Chấn thương (${this.sim.statuses.injured} ngày)</span>`;
+        }
+        if (this.sim.statuses.gamblerRush > 0) {
+          this.elStatuses.innerHTML += '<span class="status-tag">🎲 Say máu đỏ đen</span>';
+        }
+        if (this.sim.pendingLottery.length > 0) {
+          this.elStatuses.innerHTML += `<span class="status-tag" style="background:rgba(229,184,105,0.2);border-color:#e5b869;color:#ffe5a8">🎫 ${this.sim.pendingLottery.length} vé lô đề chờ 19h</span>`;
+        }
       }
 
       this._setBar('stamina', this.sim.stamina);
@@ -144,11 +284,11 @@
     renderPortrait() {
       if (!this.elPortrait || this.portraits.length < 3) return;
       const ctx = this.elPortrait.getContext('2d');
-      let idx = 0; // neutral
-      if (this.sim.mood < 40 || this.sim.health < 45 || this.sim.hunger < 30) {
-        idx = 1; // worried/stressed
+      let idx = 0;
+      if (this.sim.mood < 40 || this.sim.health < 45 || this.sim.hunger < 30 || this.sim.statuses.injured > 0) {
+        idx = 1;
       } else if (this.sim.mood >= 72 || this.sim.debt === 0) {
-        idx = 2; // determined/hopeful
+        idx = 2;
       }
       ctx.clearRect(0, 0, this.elPortrait.width, this.elPortrait.height);
       ctx.drawImage(this.portraits[idx], 0, 0, this.elPortrait.width, this.elPortrait.height);
@@ -157,7 +297,7 @@
     renderLogs() {
       if (!this.elLogs) return;
       this.elLogs.innerHTML = '';
-      for (const entry of this.sim.logs.slice(0, 8)) {
+      for (const entry of this.sim.logs.slice(0, 9)) {
         const li = document.createElement('li');
         li.className = `log-item tone-${entry.tone || 'info'}`;
         li.innerHTML = `<span class="log-time">[N${entry.day} ${String(entry.hour).padStart(2, '0')}h]</span> ${entry.text}`;
@@ -200,7 +340,6 @@
           info.className = 'modal-note';
           info.textContent = `Chỗ ở hiện tại: ${tier.name} (${fmt(tier.rentPerNight)}/đêm).`;
           body.appendChild(info);
-
           actions.appendChild(this._makeBtn('🛏️ Ngủ qua đêm (Sang ngày mới)', 'primary', () => {
             this.sim.sleep(false);
             this.closeModal();
@@ -218,13 +357,10 @@
           info.className = 'modal-note';
           info.textContent = `Nợ còn lại: ${fmt(this.sim.debt)}. Mốc ngày ${dl.dueDay} cần nộp thêm tối thiểu ${fmt(dl.remainingMin)}.`;
           body.appendChild(info);
-
           [200000, 500000, 1000000].forEach((amt) => {
             actions.appendChild(this._makeBtn(`💸 Trả nợ ${fmt(amt)}`, amt === 500000 ? 'primary' : '', () => {
               const res = this.sim.payDebt(amt);
-              if (!res.ok) {
-                this.sim.addLog('Không đủ tiền mặt để trả mức này!', 'warn');
-              }
+              if (!res.ok) this.sim.addLog('Không đủ tiền mặt để trả mức này!', 'warn');
               this.closeModal();
               this.refreshAll();
             }));
@@ -235,7 +371,13 @@
               hours: 1, moneyDelta: -5000, moodDelta: 12,
               logText: 'Ngồi ghế nhựa làm cốc trà đá vỉa hè nghe chuyện phố cổ, đỡ căng thẳng hẳn.', tone: 'good'
             });
-            if (!res.ok) this.sim.addLog('Trong túi không còn nổi 5.000đ uống trà đá...', 'warn');
+            if (!res.ok) this.sim.addLog('Không đủ 5.000đ uống trà đá...', 'warn');
+            this.closeModal();
+            this.refreshAll();
+          }));
+          actions.appendChild(this._makeBtn('🎫 Ghi nhanh con Lô 68 (1 điểm = 23.000đ • Quay 19h)', '', () => {
+            const res = this.sim.buyLottery('lo', 68, 1);
+            if (!res.ok) this.sim.addLog(res.reason === 'PAST_CUTOFF' ? 'Đã quá 18h, bảng lô đề đã đóng sổ!' : 'Không đủ 23.000đ ghi lô.', 'warn');
             this.closeModal();
             this.refreshAll();
           }));
@@ -249,8 +391,26 @@
             this.closeModal();
             this.refreshAll();
           }));
+        } else if (spot.id === 'banhmi_cart') {
+          actions.appendChild(this._makeBtn('🥖 Mua bánh mì trứng (20.000đ • +26 No • 1h)', 'primary', () => {
+            const res = this.sim.applyAction({
+              hours: 1, moneyDelta: -20000, hungerDelta: 26, staminaDelta: 4,
+              logText: 'Ăn vội ổ bánh mì nóng trên vỉa hè.', tone: 'good'
+            });
+            if (!res.ok) this.sim.addLog('Không đủ 20.000đ mua bánh mì.', 'warn');
+            this.closeModal();
+            this.refreshAll();
+          }));
         } else if (spot.id === 'pharmacy_market') {
-          actions.appendChild(this._makeBtn('💊 Mua thuốc bổ / giảm đau (60.000đ • +20 Sức khỏe • 1h)', 'primary', () => {
+          if (this.sim.statuses.injured > 0) {
+            actions.appendChild(this._makeBtn(`🩹 Khám & bó vết thương (${fmt(CFG.CLINIC_HEAL_COST)} • Hết chấn thương)`, 'primary', () => {
+              const res = this.sim.treatInjury();
+              if (!res.ok) this.sim.addLog('Không đủ tiền khám vết thương!', 'warn');
+              this.closeModal();
+              this.refreshAll();
+            }));
+          }
+          actions.appendChild(this._makeBtn('💊 Mua thuốc bổ (60.000đ • +20 Sức khỏe • 1h)', '', () => {
             const res = this.sim.applyAction({
               hours: 1, moneyDelta: -60000, healthDelta: 20,
               logText: 'Uống liều thuốc bổ ở quầy thuốc đầu chợ, người bớt nhức mỏi.', tone: 'good'
@@ -259,42 +419,111 @@
             this.closeModal();
             this.refreshAll();
           }));
-        } else if (spot.id === 'home_gate') {
-          const note = document.createElement('p');
-          note.className = 'modal-note';
-          note.textContent = 'Cốt truyện NPC chi tiết & sự kiện ngẫu nhiên phố cổ sẽ mở rộng ở Module M5.';
-          body.appendChild(note);
-        } else {
-          // Job spots preview for M2 (full minigames coming in M3!)
-          const note = document.createElement('p');
-          note.className = 'modal-note';
-          note.textContent = 'Minigame tay nghề riêng cho công việc này sẽ ra mắt ở Module M3. Trong M2 bạn có thể nhận ca thử nghiệm để test dòng tiền & thể lực.';
-          body.appendChild(note);
+        } else if (spot.id === 'park_bench') {
+          actions.appendChild(this._makeBtn('🌿 Ngồi ghế đá hóng gió (0đ • +7 Tinh thần • Giải tỏa đỏ đen • 1h)', 'primary', () => {
+            this.sim.relaxAtPark('bench');
+            this.closeModal();
+            this.refreshAll();
+          }));
+        } else if (spot.id === 'park_workout') {
+          actions.appendChild(this._makeBtn('💪 Tập xà đơn thể lực (0đ • +2 Thể chất, +3 Sức khỏe • 1h)', 'primary', () => {
+            this.sim.relaxAtPark('workout');
+            this.closeModal();
+            this.refreshAll();
+          }));
+        } else if (spot.id === 'ring_toss') {
+          actions.appendChild(this._makeBtn('🎯 Thử 1 lượt ném vòng (15.000đ • 1h)', 'primary', () => {
+            const hits = Math.random() < 0.15 ? 3 : (Math.random() < 0.4 ? 1 : 0);
+            const res = this.sim.playRingToss(hits);
+            if (!res.ok) this.sim.addLog('Không đủ 15.000đ chơi ném vòng.', 'warn');
+            this.closeModal();
+            this.refreshAll();
+          }));
+        } else if (spot.id === 'bau_cua') {
+          actions.appendChild(this._makeBtn('🎲 Đặt 30.000đ vào Cua (1h)', 'primary', () => {
+            const res = this.sim.playBauCua({ Cua: 30000 });
+            if (!res.ok) this.sim.addLog('Không đủ 30.000đ vào sới Bầu Cua.', 'warn');
+            this.closeModal();
+            this.refreshAll();
+          }));
+        } else if (spot.id === 'massage_parlor' || spot.id === 'karaoke_bar') {
+          const svcId = spot.id === 'massage_parlor' ? 'massage' : 'karaoke';
+          const svc = CFG.NIGHTLIFE_SERVICES[svcId];
+          if (this.sim.hour < svc.openHour) {
+            const warn = document.createElement('p');
+            warn.className = 'modal-note warn';
+            warn.textContent = `Cửa đóng im lìm. Ngõ Đèn Mờ chỉ mở cửa từ ${svc.openHour}:00 đến 24:00.`;
+            body.appendChild(warn);
+          } else {
+            actions.appendChild(this._makeBtn(
+              `✨ Vào ${svc.name} (${fmt(svc.cost)} • +${svc.moodDelta} Tinh thần • ${svc.hours}h)`,
+              'primary',
+              () => {
+                const res = this.sim.visitNightlife(svcId);
+                if (!res.ok) this.sim.addLog(`Không đủ ${fmt(svc.cost)} vào ${svc.name}.`, 'warn');
+                this.closeModal();
+                this.refreshAll();
+              }
+            ));
+          }
+        } else if (spot.jobId) {
+          const job = CFG.JOB_DEFS[spot.jobId];
+          const check = this.sim.canDoJob(spot.jobId);
 
-          const payMap = {
-            mason_job: { label: '🧱 Phụ hồ ca 4h (+340.000đ • -30 Thể lực)', money: 340000, stam: -30, sk: { physical: 2 } },
-            flyer_job: { label: '📄 Phát tờ rơi ca 4h (+220.000đ • -18 Thể lực)', money: 220000, stam: -18, sk: { social: 2 } },
-            scrap_job: { label: '♻️ Nhặt ve chai ca 4h (+180.000đ • -14 Thể lực)', money: 180000, stam: -14, sk: { craft: 1 } },
-            repair_shop: { label: '🔧 Phụ sửa xe ca 4h (+300.000đ • -22 Thể lực)', money: 300000, stam: -22, sk: { craft: 3 } },
-            shipper_hub: { label: '🛵 Chạy giao hàng ca 4h (+320.000đ • -24 Thể lực)', money: 320000, stam: -24, sk: { logistics: 2 } }
-          };
-          const cfg = payMap[spot.id];
-          if (cfg) {
-            actions.appendChild(this._makeBtn(cfg.label, 'primary', () => {
-              this.sim.applyAction({
-                hours: 4,
-                moneyDelta: cfg.money,
-                staminaDelta: cfg.stam,
-                moodDelta: -4,
-                hungerDelta: -8,
-                skillDelta: cfg.sk,
-                logText: `Hoàn thành ca ${spot.label}, kiếm được ${fmt(cfg.money)}.`,
-                tone: 'good'
-              });
+          if (!check.ok) {
+            const warn = document.createElement('p');
+            warn.className = 'modal-note warn';
+            warn.textContent = `Chưa đủ điều kiện: ${check.reasons.join(' • ')}`;
+            body.appendChild(warn);
+          } else {
+            const note = document.createElement('p');
+            note.className = 'modal-note';
+            note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Rủi ro: ${job.risk.label}. (Minigame chi tiết ở Module M3)`;
+            body.appendChild(note);
+            actions.appendChild(this._makeBtn(`💼 Nhận ca ${job.name} (4h)`, 'primary', () => {
+              const riskHit = Math.random() < 0.14;
+              this.sim.resolveJobShift(spot.jobId, 0.95 + Math.random() * 0.2, riskHit);
               this.closeModal();
               this.refreshAll();
             }));
           }
+
+          if (spot.id === 'shipper_hub') {
+            if (!this.sim.hasBike()) {
+              actions.appendChild(this._makeBtn('🛵 Thuê xe máy (60.000đ/đêm)', '', () => {
+                this.sim.rentBike();
+                this.closeModal();
+                this.refreshAll();
+              }));
+            }
+            if (!this.sim.certificates.delivery) {
+              actions.appendChild(this._makeBtn('📜 Thi chứng chỉ Shipper (200.000đ • 3h)', '', () => {
+                const res = this.sim.earnCertificate('delivery');
+                if (!res.ok) this.sim.addLog('Chưa đủ 200.000đ học chứng chỉ Shipper.', 'warn');
+                this.closeModal();
+                this.refreshAll();
+              }));
+            }
+          } else if (spot.id === 'repair_shop' && !this.sim.certificates.repair) {
+            actions.appendChild(this._makeBtn('📜 Học bằng nghề Sửa xe (400.000đ • 4h)', '', () => {
+              const res = this.sim.earnCertificate('repair');
+              if (!res.ok) this.sim.addLog('Chưa đủ 400.000đ học nghề Sửa xe.', 'warn');
+              this.closeModal();
+              this.refreshAll();
+            }));
+          } else if (spot.id === 'barista_job' && !this.sim.certificates.barista) {
+            actions.appendChild(this._makeBtn('📜 Học chứng chỉ Pha chế (150.000đ • 3h)', '', () => {
+              const res = this.sim.earnCertificate('barista');
+              if (!res.ok) this.sim.addLog('Chưa đủ 150.000đ học Pha chế.', 'warn');
+              this.closeModal();
+              this.refreshAll();
+            }));
+          }
+        } else {
+          const note = document.createElement('p');
+          note.className = 'modal-note';
+          note.textContent = 'Khu vực cốt truyện & NPC sẽ mở rộng đầy đủ ở Module M5.';
+          body.appendChild(note);
         }
 
         body.appendChild(actions);
