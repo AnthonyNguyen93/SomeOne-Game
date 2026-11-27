@@ -43,15 +43,15 @@
       order: 2,
       mapPos: { col: 3, row: 1 },
       name: 'Phố Ẩm Thực & Trà Sữa',
-      subtitle: 'Khu 3/8 • Quán Phở, Tiệm Trà Sữa & Bánh Mì (đồng bộ tranh Phố Cổ)',
+      subtitle: 'Khu 3/8 • Quán Phở, Xe Bánh Mì & Tiệm Trà Sữa – Cafe',
       width: 1280,
-      segments: [{ img: 'assets/zone_market.jpg', x: 0, w: 1280, flipX: true, overlay: 'food_cafe' }],
+      segments: [{ img: 'assets/zone_food_cafe.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: { target: 'street', spawnX: 1140, label: '◀ Về Mặt Phố Cổ' },
       rightExit: { target: 'parking_office', spawnX: 110, label: 'Sang Phố Bãi Xe ▶' },
       spots: [
-        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 360, width: 195, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
-        { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 650, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' },
-        { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 945, width: 205, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' }
+        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 275, width: 195, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
+        { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 675, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' },
+        { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 1005, width: 205, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' }
       ]
     },
     parking_office: {
@@ -61,12 +61,12 @@
       name: 'Phố Văn Phòng & Bãi Xe',
       subtitle: 'Khu 4/8 • Bãi Trông Xe Máy & Ngã Tư Phát Tờ Rơi',
       width: 1280,
-      segments: [{ img: 'assets/zone_street.jpg', x: 0, w: 1280, flipX: true, overlay: 'parking' }],
+      segments: [{ img: 'assets/zone_parking.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: { target: 'food_street', spawnX: 1140, label: '◀ Về Phố Ẩm Thực' },
       rightExit: { target: 'construction', spawnX: 110, label: 'Sang Công Trường ▶' },
       spots: [
-        { id: 'parking_job', jobId: 'parking', label: 'Bãi Trông Xe Máy', x: 380, width: 220, kind: 'job', desc: 'Ghi vé phấn, xếp xe và trả đúng chủ tránh mất đồ.' },
-        { id: 'flyer_job', jobId: 'flyer', label: 'Ngã Tư Phát Tờ Rơi', x: 960, width: 190, kind: 'job', desc: 'Phát tờ rơi cho khách bộ hành, né bảo vệ.' }
+        { id: 'parking_job', jobId: 'parking', label: 'Bãi Trông Xe Máy', x: 390, width: 230, kind: 'job', desc: 'Ghi vé phấn, xếp xe và trả đúng chủ tránh mất đồ.' },
+        { id: 'flyer_job', jobId: 'flyer', label: 'Ngã Tư Phát Tờ Rơi', x: 925, width: 210, kind: 'job', desc: 'Phát tờ rơi cho khách bộ hành, né bảo vệ.' }
       ]
     },
     construction: {
@@ -106,16 +106,15 @@
       mapPos: { col: 2, row: 2 },
       name: 'Công Viên & Vườn Hoa Bờ Hồ',
       subtitle: 'Khu 7/8 • Hóng gió, rèn thể lực & Trò chơi dân gian',
-      width: 1920,
-      customScene: 'park',
-      segments: [],
+      width: 1280,
+      segments: [{ img: 'assets/zone_park.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: { target: 'market', spawnX: 1140, label: '◀ Về Khu Chợ' },
       rightExit: { target: 'night_alley', spawnX: 110, label: 'Tới Ngõ Đèn Mờ ▶' },
       spots: [
-        { id: 'park_bench', label: 'Ghế Đá Hóng Gió', x: 320, width: 160, kind: 'life', desc: 'Nghỉ miễn phí hồi Tinh thần và giải tỏa cơn say đỏ đen.' },
-        { id: 'park_workout', label: 'Xà Đơn Thể Lực', x: 740, width: 160, kind: 'life', desc: 'Tập xà rèn Thể chất & Sức khỏe miễn phí.' },
-        { id: 'ring_toss', label: 'Sạp Ném Vòng Hội Chợ', x: 1180, width: 180, kind: 'game', desc: '15.000đ/lượt ném vòng cổ chai kiếm thưởng & xả stress.' },
-        { id: 'bau_cua', label: 'Sới Bầu Cua Tôm Cá', x: 1620, width: 185, kind: 'game', desc: 'Đặt cược 10k–100k thử vận may vỉa hè.' }
+        { id: 'park_bench', label: 'Ghế Đá Hóng Gió', x: 195, width: 165, kind: 'life', desc: 'Nghỉ miễn phí hồi Tinh thần và giải tỏa cơn say đỏ đen.' },
+        { id: 'park_workout', label: 'Xà Đơn Thể Lực', x: 485, width: 175, kind: 'life', desc: 'Tập xà rèn Thể chất & Sức khỏe miễn phí.' },
+        { id: 'ring_toss', label: 'Sạp Ném Vòng Hội Chợ', x: 870, width: 185, kind: 'game', desc: '15.000đ/lượt ném vòng cổ chai kiếm thưởng & xả stress.' },
+        { id: 'bau_cua', label: 'Sới Bầu Cua Tôm Cá', x: 1135, width: 175, kind: 'game', desc: 'Đặt cược 10k–100k thử vận may vỉa hè.' }
       ]
     },
     night_alley: {
@@ -126,7 +125,7 @@
       subtitle: 'Khu 8/8 • Mở cửa 18:00–24:00 (PG-13)',
       width: 1280,
       segments: [{ img: 'assets/zone_night_alley.jpg', x: 0, w: 1280, flipX: false }],
-      leftExit: { target: 'park', spawnX: 1790, label: '◀ Về Công Viên' },
+      leftExit: { target: 'park', spawnX: 1140, label: '◀ Về Công Viên' },
       rightExit: null,
       spots: [
         { id: 'massage_parlor', label: 'Quán Tẩm Quất Thư Giãn', x: 360, width: 175, kind: 'nightlife', desc: 'Mở 18h–24h: 180.000đ thư giãn gân cốt, hồi mạnh +32 Tinh thần.' },

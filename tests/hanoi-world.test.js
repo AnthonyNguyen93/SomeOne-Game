@@ -24,15 +24,17 @@ test('M2.5: All 8 Hanoi districts connect bidirectionally without mismatched mul
     if (i > 0) assert.strictEqual(z.leftExit.target, order[i - 1]);
     if (i < order.length - 1) assert.strictEqual(z.rightExit.target, order[i + 1]);
 
-    // Ensure no zone stitches multiple static jpg segments side by side (no harsh cut seams)
-    if (!z.customScene) {
-      assert.strictEqual((z.segments || []).length, 1, `Zone ${z.id} must use a single seamless backdrop`);
-      assert.strictEqual(z.segments[0].w, z.width);
-    }
+    // Ensure every zone uses a single seamless painted backdrop without mismatched multi-jpg seams
+    assert.ok(!z.customScene, `Zone ${z.id} should now use its dedicated painted backdrop`);
+    assert.strictEqual((z.segments || []).length, 1, `Zone ${z.id} must use a single seamless backdrop`);
+    assert.strictEqual(z.segments[0].w, z.width);
+    assert.strictEqual(z.segments[0].flipX, false);
   }
 
-  // Scrolling continuous scene (Park 1920px until zone_park.jpg is added)
-  assert.strictEqual(Zones.getZone('park').width, 1920);
+  assert.strictEqual(Zones.getZone('park').width, 1280);
+  assert.strictEqual(Zones.getZone('food_street').segments[0].img, 'assets/zone_food_cafe.jpg');
+  assert.strictEqual(Zones.getZone('parking_office').segments[0].img, 'assets/zone_parking.jpg');
+  assert.strictEqual(Zones.getZone('park').segments[0].img, 'assets/zone_park.jpg');
   assert.strictEqual(Zones.getZone('food_street').width, 1280);
   assert.strictEqual(Zones.getZone('parking_office').width, 1280);
 
@@ -79,30 +81,51 @@ test('M2: Sprite loader removes outer white background and slices 4 separated po
   assert.strictEqual(boxes.length, 4);
 });
 
-test('M2.5: Camera scrolls smoothly across 1920px park and transitions cleanly to night_alley', () => {
+test('M2.5: Camera scrolls smoothly across wide zones and transitions cleanly to night_alley', () => {
   const world = new World();
   assert.strictEqual(world.zoneId, 'street');
   assert.strictEqual(world.cameraX, 0);
 
-  // Move to 1920px continuous park
-  world.moveToZone('park', 120, { animate: false });
-  assert.strictEqual(world.zoneId, 'park');
-  assert.strictEqual(world.cameraX, 0);
+  // Verify smooth camera scroll on a 1920px wide zone
+  Zones.ZONES._wide_test = {
+    id: '_wide_test',
+    order: 99,
+    name: 'Test Wide Street',
+    subtitle: 'Scroll test',
+    width: 1920,
+    segments: [{ img: 'assets/zone_street.jpg', x: 0, w: 1920, flipX: false }],
+    leftExit: null,
+    rightExit: { target: 'night_alley', spawnX: 110, label: 'Next' },
+    spots: []
+  };
+  try {
+    world.moveToZone('_wide_test', 120, { animate: false });
+    assert.strictEqual(world.zoneId, '_wide_test');
+    assert.strictEqual(world.cameraX, 0);
 
-  // Walk right past center -> camera should track Minh up to 640px maxCam
-  world.keys.right = true;
-  for (let i = 0; i < 200; i++) {
-    world.step(1 / 60);
+    world.keys.right = true;
+    for (let i = 0; i < 200; i++) {
+      world.step(1 / 60);
+    }
+    assert.ok(world.cameraX > 0, 'Camera should scroll right along 1920px zone');
+
+    for (let i = 0; i < 300 && world.zoneId === '_wide_test'; i++) {
+      world.step(1 / 60);
+    }
+    assert.strictEqual(world.zoneId, 'night_alley');
+    assert.strictEqual(world.cameraX, 0);
+  } finally {
+    delete Zones.ZONES._wide_test;
   }
-  assert.ok(world.cameraX > 0, 'Camera should scroll right along 1920px park');
-  assert.strictEqual(world.zoneId, 'park');
 
-  // Continue walking right until boundary swap triggers to night_alley
-  for (let i = 0; i < 300 && world.zoneId === 'park'; i++) {
+  // Move to park and walk to night_alley cleanly
+  world.moveToZone('park', 1100, { animate: false });
+  assert.strictEqual(world.zoneId, 'park');
+  world.keys.right = true;
+  for (let i = 0; i < 120 && world.zoneId === 'park'; i++) {
     world.step(1 / 60);
   }
   assert.strictEqual(world.zoneId, 'night_alley');
-  assert.strictEqual(world.cameraX, 0);
 
   // Test animated fade transition sequence (out -> hold -> swap -> in -> complete)
   world.moveToZone('food_street', 300, { animate: true, travelHint: '🚌 Đang đi xe buýt...' });
