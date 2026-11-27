@@ -14,8 +14,8 @@ const Loader = globalThis.HanoiSpriteLoader;
 const World = globalThis.HanoiWorld;
 const NobodySim = globalThis.NobodySim;
 
-test('M2.5: All 7 Hanoi districts connect bidirectionally and compute Map travel costs', () => {
-  const order = ['alley', 'street', 'parking_office', 'construction', 'market', 'park', 'night_alley'];
+test('M2.5: All 8 Hanoi districts connect bidirectionally without mismatched multi-jpg seams', () => {
+  const order = ['alley', 'street', 'food_street', 'parking_office', 'construction', 'market', 'park', 'night_alley'];
   for (let i = 0; i < order.length; i++) {
     const z = Zones.getZone(order[i]);
     assert.strictEqual(z.id, order[i]);
@@ -23,10 +23,19 @@ test('M2.5: All 7 Hanoi districts connect bidirectionally and compute Map travel
     assert.ok(z.spots.length >= 2);
     if (i > 0) assert.strictEqual(z.leftExit.target, order[i - 1]);
     if (i < order.length - 1) assert.strictEqual(z.rightExit.target, order[i + 1]);
+
+    // Ensure no zone stitches multiple static jpg segments side by side (no harsh cut seams)
+    if (!z.customScene) {
+      assert.strictEqual((z.segments || []).length, 1, `Zone ${z.id} must use a single seamless backdrop`);
+      assert.strictEqual(z.segments[0].w, z.width);
+    }
   }
 
-  // Street is 2560px long and supports scrolling camera
-  assert.strictEqual(Zones.getZone('street').width, 2560);
+  // Scrolling continuous scenes
+  assert.strictEqual(Zones.getZone('food_street').width, 1920);
+  assert.strictEqual(Zones.getZone('parking_office').width, 1920);
+  assert.strictEqual(Zones.getZone('park').width, 1920);
+
   const sim = new NobodySim();
   const busPlan = Zones.computeTravelCost('alley', 'park', 'bus', sim);
   assert.strictEqual(busPlan.cost, 7000);
@@ -70,21 +79,26 @@ test('M2: Sprite loader removes outer white background and slices 4 separated po
   assert.strictEqual(boxes.length, 4);
 });
 
-test('M2.5: Camera scrolls smoothly across 2560px street and transitions cleanly to parking_office', () => {
+test('M2.5: Camera scrolls smoothly across 1920px food_street and transitions cleanly to parking_office', () => {
   const world = new World();
   assert.strictEqual(world.zoneId, 'street');
   assert.strictEqual(world.cameraX, 0);
 
-  // Walk right past center -> camera should track Minh up to 1280px maxCam
+  // Move to 1920px continuous food_street
+  world.moveToZone('food_street', 120, { animate: false });
+  assert.strictEqual(world.zoneId, 'food_street');
+  assert.strictEqual(world.cameraX, 0);
+
+  // Walk right past center -> camera should track Minh up to 640px maxCam
   world.keys.right = true;
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 200; i++) {
     world.step(1 / 60);
   }
-  assert.ok(world.cameraX > 0, 'Camera should scroll right along 2560px street');
-  assert.strictEqual(world.zoneId, 'street');
+  assert.ok(world.cameraX > 0, 'Camera should scroll right along 1920px food_street');
+  assert.strictEqual(world.zoneId, 'food_street');
 
-  // Continue walking right until transitioning to parking_office
-  for (let i = 0; i < 300 && world.zoneId === 'street'; i++) {
+  // Continue walking right until boundary swap triggers to parking_office
+  for (let i = 0; i < 300 && world.zoneId === 'food_street'; i++) {
     world.step(1 / 60);
   }
   assert.strictEqual(world.zoneId, 'parking_office');
@@ -95,7 +109,7 @@ test('M2.5: Camera scrolls smoothly across 2560px street and transitions cleanly
   assert.ok(world.transition && world.transition.phase === 'out');
   assert.strictEqual(world.zoneId, 'parking_office'); // not swapped yet during fade out
 
-  for (let i = 0; i < 70 && world.transition; i++) {
+  for (let i = 0; i < 80 && world.transition; i++) {
     world.step(1 / 60);
   }
   assert.strictEqual(world.zoneId, 'park');

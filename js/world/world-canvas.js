@@ -302,6 +302,10 @@
 
       if (z.customScene === 'park') {
         this._renderParkScene(ctx, z, now);
+      } else if (z.customScene === 'food_street') {
+        this._renderFoodStreetScene(ctx, z, now);
+      } else if (z.customScene === 'parking_office') {
+        this._renderParkingOfficeScene(ctx, z, now);
       } else {
         for (const seg of z.segments || []) {
           const img = this.imageCache[seg.img];
@@ -602,6 +606,280 @@
       ctx.fillRect(1560, 549, 12, 66);
       ctx.fillRect(1668, 549, 12, 66);
       this._drawSignboard(ctx, 1540, 435, 160, 34, 'BẦU CUA TÔM CÁ', '#24583c', '#ffefc4');
+    }
+
+    _drawStreetBase(ctx, width, skyTop, skyBot) {
+      // Continuous overcast / dusk sky across full scrolling width (zero seams)
+      const sky = ctx.createLinearGradient(0, 0, 0, 320);
+      sky.addColorStop(0, skyTop);
+      sky.addColorStop(1, skyBot);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, 320);
+
+      // Wet concrete sidewalk & curb
+      ctx.fillStyle = '#2d3138';
+      ctx.fillRect(0, 565, width, 155);
+      ctx.fillStyle = '#454952';
+      ctx.fillRect(0, 565, width, 68);
+      ctx.fillStyle = '#23272e';
+      ctx.fillRect(0, 633, width, 10);
+      for (let tx = 0; tx < width; tx += 80) {
+        ctx.fillStyle = 'rgba(20, 22, 26, 0.45)';
+        ctx.fillRect(tx, 565, 2, 68);
+      }
+      // Road puddle sheen
+      ctx.fillStyle = 'rgba(220, 175, 110, 0.08)';
+      ctx.fillRect(280, 662, 180, 18);
+      ctx.fillRect(980, 670, 220, 16);
+      ctx.fillRect(1520, 658, 150, 14);
+    }
+
+    _drawOverheadCables(ctx, width, poles) {
+      // Utility poles & tangled Hanoi black overhead power cables
+      for (const px of poles) {
+        ctx.fillStyle = '#3a3c42';
+        ctx.fillRect(px - 7, 45, 14, 520);
+        ctx.fillStyle = '#26282e';
+        ctx.fillRect(px - 22, 95, 44, 6);
+        ctx.fillRect(px - 18, 122, 36, 5);
+        // Warm streetlamp bulb on pole
+        const g = ctx.createRadialGradient(px + 26, 108, 4, px + 26, 108, 95);
+        g.addColorStop(0, 'rgba(255, 198, 105, 0.36)');
+        g.addColorStop(1, 'rgba(255, 198, 105, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px + 26, 108, 95, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffdf9a';
+        ctx.fillRect(px + 18, 102, 16, 6);
+      }
+      ctx.strokeStyle = '#181a1f';
+      for (let wire = 0; wire < 4; wire++) {
+        ctx.lineWidth = wire % 2 === 0 ? 2 : 1.3;
+        ctx.beginPath();
+        const baseY = 92 + wire * 14;
+        ctx.moveTo(0, baseY + 12);
+        for (let i = 0; i < poles.length; i++) {
+          const x1 = poles[i];
+          const x0 = i === 0 ? 0 : poles[i - 1];
+          const midX = (x0 + x1) / 2;
+          ctx.quadraticCurveTo(midX, baseY + 42 + wire * 6, x1, baseY);
+        }
+        ctx.quadraticCurveTo((poles[poles.length - 1] + width) / 2, baseY + 38, width, baseY + 10);
+        ctx.stroke();
+      }
+    }
+
+    _drawShutterWindow(ctx, x, y, w, h, lit) {
+      ctx.fillStyle = '#1e2026';
+      ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+      if (lit) {
+        ctx.fillStyle = '#6a522c';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = 'rgba(255, 205, 120, 0.35)';
+        ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+      } else {
+        ctx.fillStyle = '#264538';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#1b3127';
+        ctx.fillRect(x + w / 2 - 1, y, 2, h);
+      }
+    }
+
+    _renderFoodStreetScene(ctx, z, now) {
+      // Seamless 1920px Hanoi Old Quarter food & bubble-tea street (zero vertical cut seams)
+      this._drawStreetBase(ctx, z.width, '#2c3340', '#5a5248');
+
+      // Row of weathered mustard-yellow, terracotta & moss-green tube houses across 0..1920
+      const facades = [
+        { x: 0, w: 300, topY: 105, wall: '#6c5a38', trim: '#4e4128', lit: false },
+        { x: 300, w: 340, topY: 85, wall: '#8f723d', trim: '#634d28', lit: true },
+        { x: 640, w: 260, topY: 130, wall: '#5e5648', trim: '#413b31', lit: false },
+        { x: 900, w: 360, topY: 90, wall: '#4d6157', trim: '#32423a', lit: true },
+        { x: 1260, w: 260, topY: 120, wall: '#7c643b', trim: '#554427', lit: false },
+        { x: 1520, w: 400, topY: 96, wall: '#6e5c42', trim: '#4a3d2b', lit: true }
+      ];
+      for (const f of facades) {
+        // Wall
+        ctx.fillStyle = f.wall;
+        ctx.fillRect(f.x, f.topY, f.w, 565 - f.topY);
+        ctx.fillStyle = 'rgba(18, 16, 14, 0.25)';
+        ctx.fillRect(f.x + f.w - 4, f.topY, 4, 565 - f.topY);
+        // Dark tiled roof overhang
+        ctx.fillStyle = '#3a2720';
+        ctx.beginPath();
+        ctx.moveTo(f.x - 4, f.topY);
+        ctx.lineTo(f.x + 16, f.topY - 26);
+        ctx.lineTo(f.x + f.w - 16, f.topY - 26);
+        ctx.lineTo(f.x + f.w + 4, f.topY);
+        ctx.closePath();
+        ctx.fill();
+        // Upper windows + iron balcony
+        this._drawShutterWindow(ctx, f.x + 42, f.topY + 46, 54, 78, f.lit);
+        this._drawShutterWindow(ctx, f.x + f.w - 98, f.topY + 46, 54, 78, false);
+        ctx.fillStyle = '#202226';
+        ctx.fillRect(f.x + 28, f.topY + 132, f.w - 56, 5);
+        for (let rx = f.x + 34; rx < f.x + f.w - 30; rx += 16) {
+          ctx.fillRect(rx, f.topY + 112, 3, 22);
+        }
+      }
+
+      // 1) Pho & Bun Cha Restaurant (around x=430)
+      ctx.fillStyle = '#2d1c16';
+      ctx.fillRect(320, 325, 290, 240);
+      const phoGlow = ctx.createRadialGradient(455, 450, 20, 455, 450, 175);
+      phoGlow.addColorStop(0, 'rgba(255, 175, 85, 0.42)');
+      phoGlow.addColorStop(1, 'rgba(255, 175, 85, 0)');
+      ctx.fillStyle = phoGlow;
+      ctx.fillRect(280, 300, 360, 280);
+      // Striped corrugated awning
+      ctx.fillStyle = '#6c2420';
+      ctx.beginPath();
+      ctx.moveTo(300, 310);
+      ctx.lineTo(630, 310);
+      ctx.lineTo(648, 344);
+      ctx.lineTo(286, 344);
+      ctx.closePath();
+      ctx.fill();
+      this._drawSignboard(ctx, 355, 255, 215, 42, 'PHỞ - BÚN CHẢ', '#8f221d', '#fff0c8');
+      // Stainless steel tables & plastic blue stools outside
+      for (const tx of [345, 485]) {
+        ctx.fillStyle = '#7e8691';
+        ctx.fillRect(tx, 522, 68, 8);
+        ctx.fillRect(tx + 8, 530, 5, 36);
+        ctx.fillRect(tx + 54, 530, 5, 36);
+        ctx.fillStyle = '#28568f';
+        ctx.fillRect(tx - 18, 544, 18, 22);
+        ctx.fillRect(tx + 72, 544, 18, 22);
+      }
+
+      // 2) Bubble Tea & Cafe Shop (around x=1060)
+      ctx.fillStyle = '#1c2b28';
+      ctx.fillRect(925, 325, 310, 240);
+      const teaGlow = ctx.createRadialGradient(1080, 445, 25, 1080, 445, 190);
+      teaGlow.addColorStop(0, 'rgba(255, 214, 130, 0.45)');
+      teaGlow.addColorStop(1, 'rgba(255, 214, 130, 0)');
+      ctx.fillStyle = teaGlow;
+      ctx.fillRect(880, 290, 400, 290);
+      // Glass window counter
+      ctx.fillStyle = '#324e47';
+      ctx.fillRect(950, 355, 260, 125);
+      ctx.fillStyle = '#5c4129';
+      ctx.fillRect(945, 480, 270, 85);
+      this._drawSignboard(ctx, 965, 252, 230, 42, 'TRÀ SỮA - CAFE', '#264f47', '#ffe29a');
+      // Warm twinkling cafe bulbs
+      for (let bx = 925; bx <= 1230; bx += 34) {
+        const flicker = 0.7 + Math.sin(now * 0.005 + bx) * 0.25;
+        ctx.fillStyle = `rgba(255, 215, 125, ${0.32 * flicker})`;
+        ctx.beginPath();
+        ctx.arc(bx, 336 + Math.sin(bx) * 4, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff4c8';
+        ctx.beginPath();
+        ctx.arc(bx, 336 + Math.sin(bx) * 4, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3) Sidewalk Banh Mi Pushcart (around x=1620)
+      ctx.fillStyle = '#36322d';
+      ctx.fillRect(1560, 440, 125, 110);
+      ctx.fillStyle = '#a86420';
+      ctx.fillRect(1564, 444, 117, 46);
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.arc(1585, 558, 16, 0, Math.PI * 2);
+      ctx.arc(1660, 558, 16, 0, Math.PI * 2);
+      ctx.fill();
+      this._drawSignboard(ctx, 1545, 378, 155, 36, 'BÁNH MÌ NÓNG', '#9a5a1a', '#fff4d4');
+
+      this._drawOverheadCables(ctx, z.width, [180, 790, 1410, 1840]);
+    }
+
+    _renderParkingOfficeScene(ctx, z, now) {
+      // Seamless 1920px Hanoi office avenue & motorbike parking bay (zero seams)
+      this._drawStreetBase(ctx, z.width, '#283242', '#4c525c');
+
+      // Left–Center: Office complex + covered motorbike parking bay (0..1080)
+      ctx.fillStyle = '#333b48';
+      ctx.fillRect(40, 65, 860, 500);
+      // Reflective office glass curtain wall
+      for (let gx = 75; gx < 870; gx += 72) {
+        for (let gy = 95; gy < 320; gy += 62) {
+          ctx.fillStyle = (gx + gy) % 144 === 0 ? '#4a607a' : '#3a4b60';
+          ctx.fillRect(gx, gy, 58, 48);
+        }
+      }
+      this._drawSignboard(ctx, 120, 260, 220, 40, 'CAO ỐC VĂN PHÒNG', '#232c3d', '#dce4f2');
+
+      // Corrugated blue/gray parking shed awning (around x=520)
+      ctx.fillStyle = '#203658';
+      ctx.beginPath();
+      ctx.moveTo(260, 355);
+      ctx.lineTo(790, 355);
+      ctx.lineTo(815, 392);
+      ctx.lineTo(240, 392);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#1c2430';
+      ctx.fillRect(280, 392, 10, 174);
+      ctx.fillRect(765, 392, 10, 174);
+      this._drawSignboard(ctx, 415, 304, 215, 42, 'GIỮ XE MÁY 5K', '#1d3c6e', '#ffffff');
+
+      // Parked Hanoi commuter motorbikes under the parking shed
+      for (let mx = 325; mx <= 705; mx += 76) {
+        ctx.fillStyle = '#16181d';
+        ctx.beginPath();
+        ctx.arc(mx, 550, 16, 0, Math.PI * 2);
+        ctx.arc(mx + 40, 550, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = mx % 152 === 0 ? '#782224' : '#364556';
+        ctx.fillRect(mx + 6, 514, 34, 18);
+        ctx.fillStyle = '#8b95a5';
+        ctx.fillRect(mx + 32, 495, 5, 38);
+      }
+
+      // Guard wooden desk with chalk ticket board
+      ctx.fillStyle = '#5c4128';
+      ctx.fillRect(510, 510, 56, 56);
+
+      // Right section: Wide Hanoi intersection, colonial yellow facade, crosswalk & traffic pole (900..1920)
+      ctx.fillStyle = '#7b6844';
+      ctx.fillRect(900, 110, 420, 455);
+      this._drawShutterWindow(ctx, 955, 165, 58, 86, true);
+      this._drawShutterWindow(ctx, 1090, 165, 58, 86, false);
+      this._drawShutterWindow(ctx, 1210, 165, 58, 86, true);
+
+      // Office plaza building (1320..1920)
+      ctx.fillStyle = '#4c525c';
+      ctx.fillRect(1320, 80, 600, 485);
+      for (let gx = 1365; gx < 1880; gx += 84) {
+        ctx.fillStyle = '#2d3745';
+        ctx.fillRect(gx, 130, 62, 185);
+      }
+      this._drawSignboard(ctx, 1265, 310, 195, 38, 'NGÃ TƯ BỘ HÀNH', '#2b3442', '#ffe3a3');
+
+      // Crosswalk white zebra stripes on foreground asphalt
+      for (let zx = 1230; zx < 1520; zx += 42) {
+        ctx.fillStyle = 'rgba(220, 224, 232, 0.42)';
+        ctx.fillRect(zx, 650, 24, 52);
+      }
+
+      // Animated traffic signal at corner (x=1475)
+      const lightPhase = Math.floor(now / 2800) % 2;
+      ctx.fillStyle = '#252930';
+      ctx.fillRect(1472, 260, 10, 306);
+      ctx.fillStyle = '#14161a';
+      ctx.fillRect(1463, 210, 28, 72);
+      ctx.fillStyle = lightPhase === 0 ? '#e34c4c' : '#3a1a1a';
+      ctx.beginPath();
+      ctx.arc(1477, 228, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = lightPhase === 1 ? '#45c878' : '#183624';
+      ctx.beginPath();
+      ctx.arc(1477, 264, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      this._drawOverheadCables(ctx, z.width, [160, 885, 1680]);
     }
 
     _drawSpotMarker(ctx, sp, isNear, now) {

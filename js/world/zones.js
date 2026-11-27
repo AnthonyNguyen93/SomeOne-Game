@@ -11,7 +11,7 @@
       order: 0,
       mapPos: { col: 1, row: 1 },
       name: 'Ngõ Trọ Bình Dân',
-      subtitle: 'Khu 1/7 • Ngõ sâu tường vàng ẩm thấp',
+      subtitle: 'Khu 1/8 • Ngõ sâu tường vàng ẩm thấp',
       width: 1280,
       segments: [{ img: 'assets/zone_alley.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: null,
@@ -26,48 +26,57 @@
       id: 'street',
       order: 1,
       mapPos: { col: 2, row: 1 },
-      name: 'Mặt Phố Cổ & Ẩm Thực',
-      subtitle: 'Khu 2/7 • Phố dài 2560px — Trà đá, Lô đề, Quán ăn & Trà sữa',
-      width: 2560,
-      segments: [
-        { img: 'assets/zone_street.jpg', x: 0, w: 1280, flipX: false },
-        { img: 'assets/zone_market.jpg', x: 1280, w: 1280, flipX: true, overlay: 'food_cafe' }
-      ],
+      name: 'Mặt Phố Cổ & Trà Đá',
+      subtitle: 'Khu 2/8 • Quán trà đá, ghi Lô Đề & Cơm bình dân',
+      width: 1280,
+      segments: [{ img: 'assets/zone_street.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: { target: 'alley', spawnX: 1140, label: '◀ Vào Ngõ Trọ' },
-      rightExit: { target: 'parking_office', spawnX: 110, label: 'Sang Phố Bãi Xe ▶' },
+      rightExit: { target: 'food_street', spawnX: 110, label: 'Sang Phố Ẩm Thực ▶' },
       spots: [
         { id: 'tea_stall', label: 'Quán Trà Đá Chú Hùng & Lô Đề', x: 465, width: 150, kind: 'life', desc: 'Uống trà đá 5k xả stress hoặc ghi con Lô/Đề chờ 19h mở thưởng.' },
         { id: 'home_gate', label: 'Cửa Nhà Phố Cổ', x: 665, width: 110, kind: 'story', desc: 'Gặp gỡ người dân phố cổ.' },
-        { id: 'rice_shop', label: 'Quán Cơm Bình Dân', x: 970, width: 170, kind: 'life', desc: 'Làm suất cơm bụi no bụng lấy sức cày tiếp.' },
-        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 1640, width: 190, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
-        { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 2220, width: 190, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' }
+        { id: 'rice_shop', label: 'Quán Cơm Bình Dân', x: 970, width: 170, kind: 'life', desc: 'Làm suất cơm bụi no bụng lấy sức cày tiếp.' }
+      ]
+    },
+    food_street: {
+      id: 'food_street',
+      order: 2,
+      mapPos: { col: 3, row: 1 },
+      name: 'Phố Ẩm Thực & Trà Sữa',
+      subtitle: 'Khu 3/8 • Phố dài liền mạch 1920px — Quán Phở, Tiệm Trà Sữa & Bánh Mì',
+      width: 1920,
+      customScene: 'food_street',
+      segments: [],
+      leftExit: { target: 'street', spawnX: 1140, label: '◀ Về Mặt Phố Cổ' },
+      rightExit: { target: 'parking_office', spawnX: 110, label: 'Sang Phố Bãi Xe ▶' },
+      spots: [
+        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 430, width: 200, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
+        { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 1060, width: 205, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' },
+        { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 1620, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' }
       ]
     },
     parking_office: {
       id: 'parking_office',
-      order: 2,
-      mapPos: { col: 3, row: 1 },
+      order: 3,
+      mapPos: { col: 4, row: 1 },
       name: 'Phố Văn Phòng & Bãi Xe',
-      subtitle: 'Khu 3/7 • Ngã tư đông đúc — Trông xe & Phát tờ rơi',
+      subtitle: 'Khu 4/8 • Ngã tư rộng 1920px — Trông Xe Máy & Phát Tờ Rơi',
       width: 1920,
-      segments: [
-        { img: 'assets/zone_street.jpg', x: 0, w: 1280, flipX: true, overlay: 'parking' },
-        { img: 'assets/zone_alley.jpg', x: 1280, w: 640, flipX: false, cropW: 640, overlay: 'office_corner' }
-      ],
-      leftExit: { target: 'street', spawnX: 2430, label: '◀ Về Phố Cổ Ẩm Thực' },
+      customScene: 'parking_office',
+      segments: [],
+      leftExit: { target: 'food_street', spawnX: 1790, label: '◀ Về Phố Ẩm Thực' },
       rightExit: { target: 'construction', spawnX: 110, label: 'Sang Công Trường ▶' },
       spots: [
-        { id: 'parking_job', jobId: 'parking', label: 'Bãi Trông Xe Máy', x: 380, width: 200, kind: 'job', desc: 'Ghi vé phấn, xếp xe và trả đúng chủ tránh mất đồ.' },
-        { id: 'flyer_job', jobId: 'flyer', label: 'Ngã Tư Phát Tờ Rơi', x: 960, width: 170, kind: 'job', desc: 'Phát tờ rơi cho khách bộ hành, né bảo vệ.' },
-        { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 1520, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' }
+        { id: 'parking_job', jobId: 'parking', label: 'Bãi Trông Xe Máy', x: 520, width: 220, kind: 'job', desc: 'Ghi vé phấn, xếp xe và trả đúng chủ tránh mất đồ.' },
+        { id: 'flyer_job', jobId: 'flyer', label: 'Ngã Tư Phát Tờ Rơi', x: 1360, width: 190, kind: 'job', desc: 'Phát tờ rơi cho khách bộ hành, né bảo vệ.' }
       ]
     },
     construction: {
       id: 'construction',
-      order: 3,
-      mapPos: { col: 3, row: 2 },
+      order: 4,
+      mapPos: { col: 4, row: 2 },
       name: 'Công Trường & Bãi Phế Liệu',
-      subtitle: 'Khu 4/7 • Lao động chân tay nặng nhọc',
+      subtitle: 'Khu 5/8 • Lao động chân tay nặng nhọc',
       width: 1280,
       segments: [{ img: 'assets/zone_construction.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: { target: 'parking_office', spawnX: 1790, label: '◀ Về Phố Bãi Xe' },
@@ -79,10 +88,10 @@
     },
     market: {
       id: 'market',
-      order: 4,
-      mapPos: { col: 2, row: 2 },
+      order: 5,
+      mapPos: { col: 3, row: 2 },
       name: 'Khu Chợ, Tiệm Sửa Xe & Bến Xe',
-      subtitle: 'Khu 5/7 • Học nghề, thuê xe máy & y tế',
+      subtitle: 'Khu 6/8 • Học nghề, thuê xe máy & y tế',
       width: 1280,
       segments: [{ img: 'assets/zone_market.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: { target: 'construction', spawnX: 1140, label: '◀ Về Công Trường' },
@@ -95,10 +104,10 @@
     },
     park: {
       id: 'park',
-      order: 5,
-      mapPos: { col: 1, row: 2 },
+      order: 6,
+      mapPos: { col: 2, row: 2 },
       name: 'Công Viên & Vườn Hoa Bờ Hồ',
-      subtitle: 'Khu 6/7 • Hóng gió, rèn thể lực & Trò chơi dân gian',
+      subtitle: 'Khu 7/8 • Hóng gió, rèn thể lực & Trò chơi dân gian',
       width: 1920,
       customScene: 'park',
       segments: [],
@@ -113,10 +122,10 @@
     },
     night_alley: {
       id: 'night_alley',
-      order: 6,
-      mapPos: { col: 2, row: 3 },
+      order: 7,
+      mapPos: { col: 1, row: 2 },
       name: 'Ngõ Đèn Mờ (Tẩm Quất & Karaoke)',
-      subtitle: 'Khu 7/7 • Mở cửa 18:00–24:00 (PG-13)',
+      subtitle: 'Khu 8/8 • Mở cửa 18:00–24:00 (PG-13)',
       width: 1280,
       segments: [{ img: 'assets/zone_night_alley.jpg', x: 0, w: 1280, flipX: false }],
       leftExit: { target: 'park', spawnX: 1790, label: '◀ Về Công Viên' },
