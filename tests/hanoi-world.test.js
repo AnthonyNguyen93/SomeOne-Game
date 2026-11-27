@@ -31,10 +31,10 @@ test('M2.5: All 8 Hanoi districts connect bidirectionally without mismatched mul
     }
   }
 
-  // Scrolling continuous scenes
-  assert.strictEqual(Zones.getZone('food_street').width, 1920);
-  assert.strictEqual(Zones.getZone('parking_office').width, 1920);
+  // Scrolling continuous scene (Park 1920px until zone_park.jpg is added)
   assert.strictEqual(Zones.getZone('park').width, 1920);
+  assert.strictEqual(Zones.getZone('food_street').width, 1280);
+  assert.strictEqual(Zones.getZone('parking_office').width, 1280);
 
   const sim = new NobodySim();
   const busPlan = Zones.computeTravelCost('alley', 'park', 'bus', sim);
@@ -79,14 +79,14 @@ test('M2: Sprite loader removes outer white background and slices 4 separated po
   assert.strictEqual(boxes.length, 4);
 });
 
-test('M2.5: Camera scrolls smoothly across 1920px food_street and transitions cleanly to parking_office', () => {
+test('M2.5: Camera scrolls smoothly across 1920px park and transitions cleanly to night_alley', () => {
   const world = new World();
   assert.strictEqual(world.zoneId, 'street');
   assert.strictEqual(world.cameraX, 0);
 
-  // Move to 1920px continuous food_street
-  world.moveToZone('food_street', 120, { animate: false });
-  assert.strictEqual(world.zoneId, 'food_street');
+  // Move to 1920px continuous park
+  world.moveToZone('park', 120, { animate: false });
+  assert.strictEqual(world.zoneId, 'park');
   assert.strictEqual(world.cameraX, 0);
 
   // Walk right past center -> camera should track Minh up to 640px maxCam
@@ -94,24 +94,24 @@ test('M2.5: Camera scrolls smoothly across 1920px food_street and transitions cl
   for (let i = 0; i < 200; i++) {
     world.step(1 / 60);
   }
-  assert.ok(world.cameraX > 0, 'Camera should scroll right along 1920px food_street');
-  assert.strictEqual(world.zoneId, 'food_street');
+  assert.ok(world.cameraX > 0, 'Camera should scroll right along 1920px park');
+  assert.strictEqual(world.zoneId, 'park');
 
-  // Continue walking right until boundary swap triggers to parking_office
-  for (let i = 0; i < 300 && world.zoneId === 'food_street'; i++) {
+  // Continue walking right until boundary swap triggers to night_alley
+  for (let i = 0; i < 300 && world.zoneId === 'park'; i++) {
     world.step(1 / 60);
   }
-  assert.strictEqual(world.zoneId, 'parking_office');
+  assert.strictEqual(world.zoneId, 'night_alley');
   assert.strictEqual(world.cameraX, 0);
 
   // Test animated fade transition sequence (out -> hold -> swap -> in -> complete)
-  world.moveToZone('park', 300, { animate: true, travelHint: '🚌 Đang đi xe buýt...' });
+  world.moveToZone('food_street', 300, { animate: true, travelHint: '🚌 Đang đi xe buýt...' });
   assert.ok(world.transition && world.transition.phase === 'out');
-  assert.strictEqual(world.zoneId, 'parking_office'); // not swapped yet during fade out
+  assert.strictEqual(world.zoneId, 'night_alley'); // not swapped yet during fade out
 
   for (let i = 0; i < 80 && world.transition; i++) {
     world.step(1 / 60);
   }
-  assert.strictEqual(world.zoneId, 'park');
+  assert.strictEqual(world.zoneId, 'food_street');
   assert.strictEqual(world.transition, null);
 });

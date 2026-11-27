@@ -43,16 +43,15 @@
       order: 2,
       mapPos: { col: 3, row: 1 },
       name: 'Phố Ẩm Thực & Trà Sữa',
-      subtitle: 'Khu 3/8 • Phố dài liền mạch 1920px — Quán Phở, Tiệm Trà Sữa & Bánh Mì',
-      width: 1920,
-      customScene: 'food_street',
-      segments: [],
+      subtitle: 'Khu 3/8 • Quán Phở, Tiệm Trà Sữa & Bánh Mì (đồng bộ tranh Phố Cổ)',
+      width: 1280,
+      segments: [{ img: 'assets/zone_market.jpg', x: 0, w: 1280, flipX: true, overlay: 'food_cafe' }],
       leftExit: { target: 'street', spawnX: 1140, label: '◀ Về Mặt Phố Cổ' },
       rightExit: { target: 'parking_office', spawnX: 110, label: 'Sang Phố Bãi Xe ▶' },
       spots: [
-        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 430, width: 200, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
-        { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 1060, width: 205, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' },
-        { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 1620, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' }
+        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 360, width: 195, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
+        { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 650, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' },
+        { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 945, width: 205, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' }
       ]
     },
     parking_office: {
@@ -60,15 +59,14 @@
       order: 3,
       mapPos: { col: 4, row: 1 },
       name: 'Phố Văn Phòng & Bãi Xe',
-      subtitle: 'Khu 4/8 • Ngã tư rộng 1920px — Trông Xe Máy & Phát Tờ Rơi',
-      width: 1920,
-      customScene: 'parking_office',
-      segments: [],
-      leftExit: { target: 'food_street', spawnX: 1790, label: '◀ Về Phố Ẩm Thực' },
+      subtitle: 'Khu 4/8 • Bãi Trông Xe Máy & Ngã Tư Phát Tờ Rơi',
+      width: 1280,
+      segments: [{ img: 'assets/zone_street.jpg', x: 0, w: 1280, flipX: true, overlay: 'parking' }],
+      leftExit: { target: 'food_street', spawnX: 1140, label: '◀ Về Phố Ẩm Thực' },
       rightExit: { target: 'construction', spawnX: 110, label: 'Sang Công Trường ▶' },
       spots: [
-        { id: 'parking_job', jobId: 'parking', label: 'Bãi Trông Xe Máy', x: 520, width: 220, kind: 'job', desc: 'Ghi vé phấn, xếp xe và trả đúng chủ tránh mất đồ.' },
-        { id: 'flyer_job', jobId: 'flyer', label: 'Ngã Tư Phát Tờ Rơi', x: 1360, width: 190, kind: 'job', desc: 'Phát tờ rơi cho khách bộ hành, né bảo vệ.' }
+        { id: 'parking_job', jobId: 'parking', label: 'Bãi Trông Xe Máy', x: 380, width: 220, kind: 'job', desc: 'Ghi vé phấn, xếp xe và trả đúng chủ tránh mất đồ.' },
+        { id: 'flyer_job', jobId: 'flyer', label: 'Ngã Tư Phát Tờ Rơi', x: 960, width: 190, kind: 'job', desc: 'Phát tờ rơi cho khách bộ hành, né bảo vệ.' }
       ]
     },
     construction: {
@@ -79,7 +77,7 @@
       subtitle: 'Khu 5/8 • Lao động chân tay nặng nhọc',
       width: 1280,
       segments: [{ img: 'assets/zone_construction.jpg', x: 0, w: 1280, flipX: false }],
-      leftExit: { target: 'parking_office', spawnX: 1790, label: '◀ Về Phố Bãi Xe' },
+      leftExit: { target: 'parking_office', spawnX: 1140, label: '◀ Về Phố Bãi Xe' },
       rightExit: { target: 'market', spawnX: 110, label: 'Tới Khu Chợ & Sửa Xe ▶' },
       spots: [
         { id: 'mason_job', jobId: 'mason', label: 'Công Trường Phụ Hồ', x: 390, width: 210, kind: 'job', desc: 'Xúc vữa, vác gạch theo ca (lương cao nhưng nặng nhọc).' },
