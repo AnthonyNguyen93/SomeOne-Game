@@ -13,18 +13,13 @@ const NobodySim = globalThis.NobodySim;
 const Zones = globalThis.HanoiZones;
 const Npcs = globalThis.HanoiNpcs;
 
-test('M5: All 8 Hanoi zones have at least 1 named interactive NPC and ambient population', () => {
+test('M5: Every Hanoi zone has 1 calm painted interactive NPC with 3 guidance topics', () => {
   for (const zId of Object.keys(Zones.ZONES)) {
     const list = Npcs.getZoneNpcs(zId);
-    assert.ok(list.length >= 1, `Zone ${zId} must have at least 1 named NPC`);
-    for (const npc of list) {
-      assert.ok(npc.topics && npc.topics.work && npc.topics.life && npc.topics.story);
-    }
-
-    const pop = Npcs.createZonePopulation(Zones.getZone(zId).width);
-    assert.ok(pop.walkers.length >= 3);
-    assert.ok(pop.traffic.length >= 2);
-    Npcs.stepZonePopulation(pop, list, Zones.getZone(zId).width, 0.5);
+    assert.strictEqual(list.length, 1, `Zone ${zId} should have exactly 1 clean named NPC`);
+    const npc = list[0];
+    assert.ok(typeof npc.spriteIdx === 'number' && npc.spriteIdx >= 0 && npc.spriteIdx <= 3);
+    assert.ok(npc.topics && npc.topics.work && npc.topics.life && npc.topics.story);
   }
 });
 

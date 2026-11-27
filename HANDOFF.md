@@ -34,9 +34,9 @@ node server.js
   - Đủ 8 nghề Bậc 1–3 với thử thách & rủi ro thật.
 - **M4 — Công Viên, Trò Chơi Dân Gian, Lô Đề & Shop Quần Áo (`js/minigames/park-gambling.js`):**
   - **Ném vòng**, **Bầu Cua & Tài Xỉu**, **Lô Đề 19h (có Soi Cầu)**, **Sạp Quần Áo Cô Lan**, **Tắm rửa/Giặt đồ**, **Đánh cờ tướng**, nâng cấp trọ, mua xe Wave, trả nợ tùy chọn.
-- **M5 — Phố Sống Động, NPC & Biến Cố (`js/world/npcs.js`):**
-  - **8 NPC định danh** phân bố khắp 8 khu (*Bà Tâm*, *Chú Hùng*, *Chị Hoa*, *Anh Tuấn*, *Bác Ba*, *Cô Lan*, *Cụ Kính*, *Bé Linh*): Click trực tiếp vào NPC trên phố để nói chuyện (`+2 Tinh thần`/ngày), xem **Chỉ dẫn thông minh theo trạng thái hiện tại của Minh** & hỏi 3 chủ đề (*Việc làm*, *Ăn ở*, *Chuyện phố cổ*).
-  - **Người đi bộ vãng lai** (click hiện bong bóng thoại ngắn), **xe cộ qua lại** dưới lòng đường, **thời tiết 3 trạng thái** (Nắng nhẹ, Gió mát, Mưa phùn Hà Nội) & **biến cố ngẫu nhiên đầu ngày**.
+- **M5 — Phố Sống Động, NPC & Biến Cố (`js/world/npcs.js`, `assets/hanoi_npcs.jpg`):**
+  - **8 NPC định danh vẽ tay đồng bộ style (`assets/hanoi_npcs.jpg`)** đứng tự nhiên tại 8 khu (*Bà Tâm*, *Chú Hùng*, *Chị Hoa*, *Anh Tuấn*, *Bác Ba*, *Cô Lan*, *Cụ Kính*, *Bé Linh*): Click trực tiếp vào NPC trên phố để nói chuyện (`+2 Tinh thần`/ngày), xem **Chỉ dẫn thông minh theo trạng thái hiện tại của Minh** & hỏi 3 chủ đề (*Việc làm*, *Ăn ở*, *Chuyện phố cổ*).
+  - **Thời tiết 3 trạng thái** (Nắng nhẹ, Gió mát, Mưa phùn Hà Nội) & **biến cố ngẫu nhiên đầu ngày**.
 - **M6 (Audio) — `js/audio/soundscape.js`:**
   - Nhạc nền ngũ cung Hà Nội theo khu vực/tâm trạng, âm thanh môi trường & đầy đủ SFX + nút `🔊 Âm thanh`.
 - **Kiểm thử hiện có:** `node --test tests/*.test.js` -> **31/31** pass.

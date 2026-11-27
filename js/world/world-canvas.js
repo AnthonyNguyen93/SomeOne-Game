@@ -45,9 +45,10 @@
       this.keys = { left: false, right: false };
       this.imageCache = {};
       this.walkFrames = [];
+      this.npcFrames = [];
+      this.npcTintCache = {};
       this.outfitWalkCache = {};
       this.portraits = [];
-      this.zonePops = {};
 
       this._rafId = null;
       this._lastTime = 0;
@@ -85,6 +86,12 @@
         this.walkFrames = Loader.extractFramesFromImage(walkImg, 4);
       };
       walkImg.src = 'assets/minh_walk.jpg';
+
+      const npcImg = new Image();
+      npcImg.onload = () => {
+        this.npcFrames = Loader.extractFramesFromImage(npcImg, 4);
+      };
+      npcImg.src = 'assets/hanoi_npcs.jpg';
 
       const sheetImg = new Image();
       sheetImg.onload = () => {
@@ -175,23 +182,13 @@
           // Check click on Named NPC for dialogue/guidance
           const clickedNpc = this._findNpcAt(wx, sy);
           if (clickedNpc) {
-            const npcX = typeof clickedNpc._x === 'number' ? clickedNpc._x : clickedNpc.x;
-            if (Math.abs(this.playerX - npcX) <= 95) {
+            if (Math.abs(this.playerX - clickedNpc.x) <= 95) {
               if (typeof this.onInteractNpc === 'function') {
                 this.onInteractNpc(clickedNpc);
               }
             } else {
-              this.walkTo(npcX, null, clickedNpc);
+              this.walkTo(clickedNpc.x, null, clickedNpc);
             }
-            return;
-          }
-
-          // Check click on passing ambient pedestrian for quick street chatter
-          const clickedWalker = this._findWalkerAt(wx, sy);
-          if (clickedWalker && Npcs) {
-            const lines = Npcs.AMBIENT_LINES;
-            clickedWalker.bubbleText = lines[Math.floor(Math.random() * lines.length)];
-            clickedWalker.bubbleTimer = 3.2;
             return;
           }
 
@@ -211,29 +208,10 @@
       }
     }
 
-    _getZonePopulation(zoneId) {
-      if (!Npcs) return null;
-      if (!this.zonePops[zoneId]) {
-        const z = Zones.getZone(zoneId);
-        this.zonePops[zoneId] = Npcs.createZonePopulation(z.width);
-      }
-      return this.zonePops[zoneId];
-    }
-
     _findNpcAt(wx, sy) {
       if (!Npcs || sy < 455 || sy > 675) return null;
       for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
-        const nx = typeof npc._x === 'number' ? npc._x : npc.x;
-        if (Math.abs(wx - nx) <= 34) return npc;
-      }
-      return null;
-    }
-
-    _findWalkerAt(wx, sy) {
-      if (!Npcs || sy < 465 || sy > 670) return null;
-      const pop = this._getZonePopulation(this.zoneId);
-      for (const w of pop?.walkers || []) {
-        if (Math.abs(wx - w.x) <= 28) return w;
+        if (Math.abs(wx - npc.x) <= 34) return npc;
       }
       return null;
     }
@@ -387,11 +365,6 @@
         if (d.x > z.width) d.x = 0;
       }
 
-      if (Npcs) {
-        const pop = this._getZonePopulation(this.zoneId);
-        Npcs.stepZonePopulation(pop, Npcs.getZoneNpcs(this.zoneId), z.width, dt);
-      }
-
       if (this.getWeather() === 'rain') {
         for (const r of this.rain) {
           r.y += r.vy * dt;
@@ -462,50 +435,15 @@
         this._drawSpotMarker(ctx, sp, isNear, now);
       }
 
-      // Ambient pedestrians & named interactive Hanoi NPCs
+      // Named stationary hand-painted NPC (matching Minh's art style)
       if (Npcs) {
-        const pop = this._getZonePopulation(this.zoneId);
-        for (const w of pop?.walkers || []) {
-          Npcs.drawPainterlyPerson(ctx, w.x, Zones.SIDEWALK_Y + 21, {
-            colors: w.palette,
-            facing: w.dir,
-            anim: w.anim,
-            moving: true,
-            scale: 0.86,
-            hat: w.hasConicalHat ? 'conical' : null
-          });
-          if (w.bubbleText) {
-            Npcs.drawSpeechBubble(ctx, w.x, Zones.SIDEWALK_Y - 122, w.bubbleText);
-          }
-        }
-
         for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
-          const nx = typeof npc._x === 'number' ? npc._x : npc.x;
-          const isNearNpc = Math.abs(this.playerX - nx) <= 95 || this.hoveredNpcId === npc.id;
-          Npcs.drawPainterlyPerson(ctx, nx, Zones.SIDEWALK_Y + 24, {
-            colors: npc.colors,
-            facing: this.playerX < nx ? -1 : 1,
-            anim: npc._anim || 0,
-            moving: (npc._pause || 0) <= 0,
-            scale: 0.93,
-            hat: npc.colors.hat,
-            isNamed: true,
-            highlighted: isNearNpc,
-            name: npc.name
-          });
+          this._drawNpc(ctx, npc, now);
         }
       }
 
       // Draw protagonist Minh
       this._drawPlayer(ctx, now);
-
-      // Foreground street traffic (motorbikes & bicycles)
-      if (Npcs) {
-        const pop = this._getZonePopulation(this.zoneId);
-        for (const t of pop?.traffic || []) {
-          Npcs.drawTrafficVehicle(ctx, t, Zones.SIDEWALK_Y + 26);
-        }
-      }
 
       ctx.restore();
 
@@ -832,6 +770,74 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, bx + w / 2, by + 14);
+      ctx.restore();
+    }
+
+    _getNpcSprite(npc) {
+      if (!this.npcFrames.length) return null;
+      const base = this.npcFrames[npc.spriteIdx] || this.npcFrames[0];
+      if (!npc.tint || !Loader || !Loader.tintOutfitCanvas) return base;
+      if (!this.npcTintCache[npc.id]) {
+        this.npcTintCache[npc.id] = Loader.tintOutfitCanvas(base, npc.tint, { yMin: 0.2, yMax: 0.62 });
+      }
+      return this.npcTintCache[npc.id];
+    }
+
+    _drawNpc(ctx, npc, now) {
+      const footY = Zones.SIDEWALK_Y + 24;
+      const nx = Math.round(npc.x);
+      const isHighlighted = Math.abs(this.playerX - nx) <= 95 || this.hoveredNpcId === npc.id;
+
+      if (!npc.useBackgroundFigure) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(nx, footY, 24, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isHighlighted) {
+          ctx.strokeStyle = 'rgba(243, 200, 107, 0.8)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(nx, footY, 29, 8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const spr = this._getNpcSprite(npc);
+        if (spr) {
+          const targetH = 176;
+          const scale = targetH / spr.height;
+          const drawW = Math.round(spr.width * scale);
+          const facing = this.playerX < nx ? -1 : 1;
+          const breathY = Math.sin(now * 0.0024 + nx) * 0.8;
+
+          ctx.save();
+          ctx.translate(nx, footY + breathY);
+          ctx.scale(facing, 1);
+          ctx.drawImage(spr, -drawW / 2, -targetH, drawW, targetH);
+          ctx.restore();
+        }
+      }
+
+      // Subtle name & speech prompt tag above NPC
+      ctx.save();
+      ctx.font = isHighlighted ? 'bold 12.5px system-ui, sans-serif' : '600 11.5px system-ui, sans-serif';
+      const label = `💬 ${npc.name}`;
+      const tw = ctx.measureText(label).width + 14;
+      const by = footY - 196;
+      ctx.fillStyle = isHighlighted ? 'rgba(28, 24, 16, 0.92)' : 'rgba(16, 18, 25, 0.72)';
+      ctx.strokeStyle = isHighlighted ? '#f3c86b' : 'rgba(229, 184, 105, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(nx - tw / 2, by, tw, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isHighlighted ? '#ffe7a8' : '#e6dcc8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, nx, by + 11);
       ctx.restore();
     }
 
