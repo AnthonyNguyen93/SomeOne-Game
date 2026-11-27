@@ -7,6 +7,7 @@
   const Zones = global.HanoiZones;
   const World = global.HanoiWorld;
   const Tier1Minigames = global.NobodyTier1Minigames;
+  const Tier23Minigames = global.NobodyTier23Minigames;
 
   class NobodyApp {
     constructor() {
@@ -482,15 +483,19 @@
             ));
           }
         } else if (spot.jobId) {
-          const job = CFG.JOB_DEFS[spot.jobId];
-          const check = this.sim.canDoJob(spot.jobId);
+          const jobId = spot.jobId;
+          const job = CFG.JOB_DEFS[jobId];
+          const check = this.sim.canDoJob(jobId);
+          const runner = (Tier1Minigames && Tier1Minigames.isTier1Job(jobId))
+            ? Tier1Minigames
+            : ((Tier23Minigames && Tier23Minigames.isTier23Job(jobId)) ? Tier23Minigames : null);
 
           if (!check.ok) {
             const warn = document.createElement('p');
             warn.className = 'modal-note warn';
             warn.textContent = `Chưa đủ điều kiện: ${check.reasons.join(' • ')}`;
             body.appendChild(warn);
-          } else if (Tier1Minigames && Tier1Minigames.isTier1Job(spot.jobId)) {
+          } else if (runner) {
             const note = document.createElement('p');
             note.className = 'modal-note';
             note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Tiêu hao ${job.staminaCost} Thể lực, ${job.hungerCost} Độ no • Rủi ro: ${job.risk.label}.`;
@@ -504,16 +509,16 @@
             }
 
             actions.appendChild(this._makeBtn(`🎮 Bắt đầu ca ${job.name} (4h)`, 'primary', () => {
-              this._launchTier1JobMinigame(spot.jobId, job);
+              this._launchJobMinigame(runner, jobId, job);
             }));
           } else {
             const note = document.createElement('p');
             note.className = 'modal-note';
-            note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Rủi ro: ${job.risk.label}. (Minigame Bậc 2–3 ở Module M3-B)`;
+            note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
             actions.appendChild(this._makeBtn(`💼 Nhận ca ${job.name} (4h)`, 'primary', () => {
               const riskHit = Math.random() < 0.14;
-              this.sim.resolveJobShift(spot.jobId, 0.95 + Math.random() * 0.2, riskHit);
+              this.sim.resolveJobShift(jobId, 0.95 + Math.random() * 0.2, riskHit);
               this.closeModal();
               this.refreshAll();
             }));
@@ -561,8 +566,8 @@
       });
     }
 
-    _launchTier1JobMinigame(jobId, job) {
-      if (!this.elModal || !this.elModalBody || !Tier1Minigames) return;
+    _launchJobMinigame(runner, jobId, job) {
+      if (!this.elModal || !this.elModalBody || !runner) return;
       if (this._modalCleanup) {
         this._modalCleanup();
         this._modalCleanup = null;
@@ -571,7 +576,7 @@
       this.elModalTitle.textContent = `Ca làm: ${job.name}`;
       this.elModalBody.innerHTML = '';
 
-      this._modalCleanup = Tier1Minigames.start(jobId, this.elModalBody, {
+      this._modalCleanup = runner.start(jobId, this.elModalBody, {
         sim: this.sim,
         onComplete: (outcome) => {
           this._modalCleanup = null;

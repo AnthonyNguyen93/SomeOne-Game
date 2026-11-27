@@ -20,38 +20,37 @@ node server.js
 
 ---
 
-## 2. Trạng thái hiện tại (Tính tới sau M3-A)
+## 2. Trạng thái hiện tại (Tính tới sau M3-B)
 
 ### Đã hoàn thành ✅
 - **M0 — Art Benchmark:** Chốt phong cách tranh sơn dầu / màu nước 2D u ám kiểu *Nobody: The Turnaround* bối cảnh Phố cổ Hà Nội, nhân vật **Nguyễn Văn Minh** (`assets/minh_walk.jpg`, `assets/benchmark_protagonist.jpg`).
 - **M1 & M1.5 — `js/core/config.js` & `js/core/sim.js`:**
   - Đồng hồ Ngày/Giờ (`06:00–24:00`), `30` ngày, nợ `15.000.000đ`, chốt hạn tuần (Ngày `7 / 14 / 21 / 30`).
   - Chỉ số sinh tồn (`stamina`, `mood`, `hunger`, `health`), kỹ năng (`physical`, `social`, `craft`, `logistics`), chấn thương, trạng thái tâm lý (*Say máu đỏ đen*), chứng chỉ nghề, thuê/mua xe máy.
-  - Logic **8 nghề** (yêu cầu mở khóa + rủi ro), **Lô/Đề miền Bắc quay 19h**, **Ném vòng**, **Bầu Cua Tôm Cá**, và **Ngõ Đèn Mờ PG-13 (`18:00–24:00`)**.
+  - Logic **8 nghề** (yêu cầu mở khóa + rủi ro; `Trông xe máy` cộng cả `Social` và `Logistics` để mở khóa hợp lệ nghề `Shipper`), **Lô/Đề miền Bắc quay 19h**, **Ném vòng**, **Bầu Cua Tôm Cá**, và **Ngõ Đèn Mờ PG-13 (`18:00–24:00`)**.
 - **M2 & M2.5 — `js/world/` & UI (`index.html`, `styles.css`, `js/app.js`):**
   - Sprite đi bộ 4 khung hình mượt từ `minh_walk.jpg` + 3 biểu cảm chân dung (`portrait-canvas`).
   - **8 khu vực Phố cổ Hà Nội** nối 2 chiều + **hiệu ứng chuyển cảnh fade-to-black + tên khu vực** (`alley`, `street`, `food_street`, `parking_office`, `construction`, `market`, `park`, `night_alley`), đầy đủ **8 bức tranh nền 2D vẽ đồng bộ** (đã bổ sung `assets/zone_food_cafe.jpg`, `assets/zone_parking.jpg`, `assets/zone_park.jpg`).
   - **Bản Đồ Tổng Quan `[M]`** hỗ trợ chọn 3 phương tiện di chuyển: *Đi bộ (0đ)*, *Xe buýt (7k)*, *Xe ôm (20k) / Tự chạy xe máy (0đ)*.
 - **M3-A — `js/minigames/tier1-jobs.js`: 4 Minigame Việc Làm Bậc 1:**
-  - **Nhặt ve chai (`scrap`):** Nhặt phân loại phế liệu trong 18s, né mảnh kính/kim tiêm (chạm nhầm -> *Đứt tay* `-8 Health`).
-  - **Phát tờ rơi (`flyer`):** Phát cho khách thiện cảm trong 20s, tránh người vội & né bảo vệ đang nhìn (bị bắt -> tịch thu `-50%` lương, `-10 Mood`).
-  - **Trông xe máy (`parking`):** Ghi nhớ 4 vé phấn/biển số & trả đúng xe cho 3 lượt khách giờ tan tầm (trả nhầm/quá giờ -> đền `90k`, `-12 Mood`).
-  - **Phụ hồ công trường (`mason`):** 3 chuyến căn nhịp bốc gạch + giữ thăng bằng vác lên giàn (đổ gạch -> trừ `60k`, *Đau lưng* `-12 Health`).
-- **Kiểm thử hiện có:** `node --test tests/*.test.js` -> **18/18** pass.
+  - **Nhặt ve chai (`scrap`)**, **Phát tờ rơi (`flyer`)**, **Trông xe máy (`parking`)**, **Phụ hồ công trường (`mason`)** với thử thách tương tác & rủi ro thật.
+- **M3-B — `js/minigames/tier23-jobs.js`: 4 Minigame Việc Làm Bậc 2–3:**
+  - **Bưng bê quán ăn (`waiter`):** Ghi nhớ order 3 bàn & chọn đúng 2 món/bàn trong bếp giờ cao điểm (nhầm món/trễ -> vỡ bát `-50k`, `-3 Rep`, `-10 Mood`).
+  - **Pha chế Trà sữa – Cafe (`barista`):** Bấm đúng thứ tự 4 nguyên liệu cho 3 ly trong 24s (sai nguyên liệu -> hỏng ly `-35k`, `-8 Mood`).
+  - **Chạy Shipper Phố Cổ (`shipper`):** Mini-map lưới 6x5 (có kiểm tra BFS đảm bảo luôn có đường đi), né rào chắn `🚧` & tắc đường `⚠️` (`-3s`) để giao đủ 2 đơn trong 25s (trễ đơn -> bom hàng `-60k`, `-4 Rep`, `-9 Mood`).
+  - **Thợ sửa xe máy (`mechanic`):** Đọc triệu chứng bắt đúng 1/3 bệnh + thực hiện 3 bước dụng cụ đúng thứ tự cho 2 xe trong 26s (sai bệnh/sai bước -> đền phụ tùng `-75k`, `-10 Mood`).
+- **Kiểm thử hiện có:** `node --test tests/*.test.js` -> **23/23** pass.
 
 ---
 
 ## 3. Việc CẦN LÀM TIẾP THEO (Theo thứ tự ưu tiên)
 
-### Bước tiếp theo — M3-B: 4 Minigame Việc Làm Bậc 2–3
-Triển khai minigame tương tác cho 4 nghề nâng cao:
-- **Bưng bê quán ăn (`waiter`)**
-- **Pha chế Trà sữa - Cafe (`barista`)**
-- **Chạy Shipper Phố Cổ (`shipper`)**
-- **Thợ sửa xe máy (`mechanic`)**
+### Bước tiếp theo — M4: Công Viên, Trò Chơi Dân Gian, Lô Đề 19h & Kinh Tế Chi Tiết
+- Minigame tương tác cho **Ném vòng Hội Chợ** (thanh lực & góc ném 3 vòng/lượt) và **Bầu Cua Tôm Cá** (chọn linh vật đặt cược 10k/20k/50k/100k + lắc bát 3 xúc xắc).
+- Giao diện ghi **Lô / Đề miền Bắc** tùy chọn số `00–99`, mức điểm/tiền cược & bảng xem 27 giải KQXS lúc `19:00`.
+- Hệ thống **Nâng cấp phòng trọ** (tầng 1/2/3), **Mua đứt xe Wave cũ (`3.500.000đ`)**, **Trả nợ tùy chọn số tiền**, và mua sắm vật phẩm/thuốc ở chợ.
 
-### Các module sau M3-B (chi tiết trong `SPEC.md`)
-- **M4:** Minigame **Ném vòng**, **Bầu Cua Tôm Cá**, hệ thống **Lô Đề 19h** chi tiết + mua thuốc, học chứng chỉ, nâng cấp trọ.
+### Các module sau M4 (chi tiết trong `SPEC.md`)
 - **M5:** NPC đi lại trên phố, xe cộ/thời tiết, biến cố ngẫu nhiên 30 ngày & đa kết cục.
 - **M6:** Âm thanh đường phố Hà Nội + playtest tổng.
 

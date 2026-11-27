@@ -366,6 +366,11 @@
       }
 
       const netMoney = pay - fine;
+      const skillDelta = { [job.skillKey]: triggeredRisk ? 1 : job.skillGain };
+      if (job.secondarySkillKey && job.secondarySkillGain) {
+        skillDelta[job.secondarySkillKey] = triggeredRisk ? 1 : job.secondarySkillGain;
+      }
+
       // Ensure fine never causes NO_MONEY block inside job resolution
       if (this.money + netMoney < 0) {
         const deficit = -(this.money + netMoney);
@@ -380,7 +385,7 @@
           healthDelta,
           moodDelta,
           reputationDelta: repDelta,
-          skillDelta: { [job.skillKey]: triggeredRisk ? 1 : job.skillGain },
+          skillDelta,
           logText,
           tone
         });
@@ -394,7 +399,7 @@
         healthDelta,
         moodDelta,
         reputationDelta: repDelta,
-        skillDelta: { [job.skillKey]: triggeredRisk ? 1 : job.skillGain },
+        skillDelta,
         logText,
         tone
       });

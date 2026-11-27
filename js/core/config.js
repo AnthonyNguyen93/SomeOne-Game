@@ -77,6 +77,8 @@
       basePay: 260000,
       skillKey: 'social',
       skillGain: 2,
+      secondarySkillKey: 'logistics',
+      secondarySkillGain: 2,
       req: {},
       risk: { type: 'fine', label: 'Nhầm vé / trầy xe phải đền', fine: 90000, healthDelta: 0, moodDelta: -12, payMult: 0.6 }
     },

@@ -15,11 +15,16 @@ test('M1.5: Job entry gates block Shipper/Mechanic until requirements met and ap
   assert.strictEqual(check.ok, false);
   assert.ok(check.reasons.length >= 2);
 
-  // Rent bike, raise logistics, get delivery cert
+  // Rent bike, raise logistics via parking + delivery cert -> unlocks shipper legitimately
   sim.money = 1000000;
-  sim.skills.logistics = 15;
+  for (let i = 0; i < 2; i++) {
+    sim.resolveJobShift('parking', 1.0, false);
+  }
+  assert.strictEqual(sim.skills.social, 9);
+  assert.strictEqual(sim.skills.logistics, 9);
   assert.strictEqual(sim.rentBike().ok, true);
   assert.strictEqual(sim.earnCertificate('delivery').ok, true);
+  assert.strictEqual(sim.skills.logistics, 15);
   assert.strictEqual(sim.canDoJob('shipper').ok, true);
 
   // Trigger risk on mason job -> docks pay and sets injured status
