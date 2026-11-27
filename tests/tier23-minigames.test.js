@@ -28,7 +28,8 @@ test('M3-B: Waiter minigame outcome & spilled bowl penalty with NobodySim', () =
   sim1.skills.social = 12;
   const rGood = sim1.resolveJobShift('waiter', clean.performanceRatio, clean.triggeredRisk);
   assert.strictEqual(rGood.ok, true);
-  assert.ok(rGood.netMoney >= 480000);
+  assert.ok(rGood.netMoney >= 400000);
+  assert.strictEqual(sim1.hour, 9); // 3h shift
 
   const mistake = MG23.computeJobOutcome('waiter', { served: 2, total: 3, mistakes: 1, avgTimeLeft: 2 });
   assert.strictEqual(mistake.triggeredRisk, true);
@@ -106,5 +107,6 @@ test('M3-B: Mechanic minigame diagnosis/repair outcome & wrong-part fine', () =>
   const rBad = sim2.resolveJobShift('mechanic', botched.performanceRatio, botched.triggeredRisk);
   assert.strictEqual(rBad.triggeredRisk, true);
   assert.strictEqual(sim2.mood, m0 - 10);
-  assert.ok(rBad.netMoney < 450000);
+  assert.strictEqual(sim2.hour, 11); // 5h shift
+  assert.ok(rBad.netMoney < rGood.netMoney * 0.65);
 });

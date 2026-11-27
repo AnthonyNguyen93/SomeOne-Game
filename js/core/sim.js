@@ -900,6 +900,21 @@
       return true;
     }
 
+    restAtLodging() {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      const tier = CFG.LODGING_TIERS[this.lodgingTier] || CFG.LODGING_TIERS[1];
+      const stamGain = 18 + (tier.id * 6);
+      const moodGain = 4 + (tier.id * 2);
+      return this.applyAction({
+        hours: 2,
+        staminaDelta: stamGain,
+        moodDelta: moodGain,
+        healthDelta: tier.id >= 2 ? 3 : 0,
+        logText: `Về ${tier.name} chợp mắt nghỉ trưa 2 tiếng (+${stamGain} Thể lực, +${moodGain} Tinh thần).`,
+        tone: 'good'
+      });
+    }
+
     sleep(forcedExhausted = false) {
       if (this.isGameOver()) return { ok: false };
 

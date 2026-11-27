@@ -103,7 +103,20 @@
         this.portraits = portraits;
         this.renderPortrait();
       });
+      // Start fresh Day 1 at Phòng Trọ Bình Dân (alley) so the player clearly knows where home/lodging is
+      if (this.sim.day === 1 && this.sim.hour === CFG.START_HOUR && this.sim.logs.length <= 1) {
+        this.world.moveToZone('alley', 360, { instant: true });
+      }
       this.world.start();
+
+      document.getElementById('btn-home')?.addEventListener('click', () => {
+        if (this.world.zoneId === 'alley') {
+          const lodgingSpot = Zones.getZone('alley').spots.find((s) => s.id === 'lodging');
+          if (lodgingSpot) this.openSpotInteraction(lodgingSpot);
+        } else {
+          this.world.moveToZone('alley', 360, { travelHint: '🏠 Đang về Ngõ Trọ nghỉ ngơi...' });
+        }
+      });
 
       document.querySelectorAll('[data-zone-jump]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -489,6 +502,12 @@
           info.className = 'modal-note';
           info.textContent = `Chỗ ở hiện tại: ${tier.name} (${fmt(tier.rentPerNight)}/đêm) • Sạch sẽ: ${this.sim.hygiene}/100.`;
           body.appendChild(info);
+          actions.appendChild(this._makeBtn('💤 Chợp mắt nghỉ lấy sức (0đ • +24 Thể lực • 2h)', '', () => {
+            this.sim.restAtLodging();
+            this.sound?.playSfx('click');
+            this.closeModal();
+            this.refreshAll();
+          }));
           actions.appendChild(this._makeBtn('🛏️ Ngủ qua đêm (Sang ngày mới)', 'primary', () => {
             this.sim.sleep(false);
             this.sound?.playSfx('transition');
@@ -696,7 +715,7 @@
           } else if (runner) {
             const note = document.createElement('p');
             note.className = 'modal-note';
-            note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Tiêu hao ${job.staminaCost} Thể lực, ${job.hungerCost} Độ no • Rủi ro: ${job.risk.label}.`;
+            note.textContent = `Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Tiêu hao ${job.staminaCost} Thể lực, ${job.hungerCost} Độ no • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
 
             if (this.sim.stamina < job.staminaCost) {
@@ -706,15 +725,15 @@
               body.appendChild(lowStam);
             }
 
-            actions.appendChild(this._makeBtn(`🎮 Bắt đầu ca ${job.name} (4h)`, 'primary', () => {
+            actions.appendChild(this._makeBtn(`🎮 Bắt đầu ca ${job.name} (${job.hours}h)`, 'primary', () => {
               this._launchJobMinigame(runner, jobId, job);
             }));
           } else {
             const note = document.createElement('p');
             note.className = 'modal-note';
-            note.textContent = `Lương cơ bản ~${fmt(job.basePay)}/4h • Rủi ro: ${job.risk.label}.`;
+            note.textContent = `Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
-            actions.appendChild(this._makeBtn(`💼 Nhận ca ${job.name} (4h)`, 'primary', () => {
+            actions.appendChild(this._makeBtn(`💼 Nhận ca ${job.name} (${job.hours}h)`, 'primary', () => {
               const riskHit = Math.random() < 0.14;
               this.sim.resolveJobShift(jobId, 0.95 + Math.random() * 0.2, riskHit);
               this.closeModal();

@@ -63,3 +63,17 @@ test('M5: Talking to an NPC boosts mood once per day and daily weather/events ro
   sim.sleep();
   assert.strictEqual(sim.talkedNpcsToday.length, 0);
 });
+
+test('M5: Jobs take varied realistic durations (2h-5h) and lodging supports daytime rest', () => {
+  const hoursSet = new Set(Object.values(CFG.JOB_DEFS).map((j) => j.hours));
+  assert.ok(hoursSet.has(2) && hoursSet.has(3) && hoursSet.has(4) && hoursSet.has(5));
+
+  const sim = new NobodySim();
+  sim.stamina = 40;
+  sim.mood = 50;
+  const res = sim.restAtLodging();
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(sim.hour, 8);
+  assert.ok(sim.stamina > 40);
+  assert.ok(sim.mood > 50);
+});

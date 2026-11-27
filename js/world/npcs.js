@@ -7,7 +7,7 @@
       zoneId: 'alley',
       name: 'Bà Tâm (Chủ trọ)',
       role: 'Chủ xóm trọ ngõ sâu',
-      x: 495,
+      x: 825,
       spriteIdx: 1,
       tint: { r: 78, g: 82, b: 98, strength: 0.55 },
       topics: {
@@ -63,7 +63,7 @@
       zoneId: 'construction',
       name: 'Bác Ba (Thợ cả)',
       role: 'Cai công trường phố cổ',
-      x: 615,
+      x: 685,
       spriteIdx: 2,
       tint: { r: 128, g: 102, b: 54, strength: 0.6 },
       topics: {

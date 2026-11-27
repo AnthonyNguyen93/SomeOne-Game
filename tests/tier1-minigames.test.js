@@ -27,7 +27,8 @@ test('M3-A: Scrap minigame outcome & injury risk integration with NobodySim', ()
   const sim1 = new NobodySim();
   const rGood = sim1.resolveJobShift('scrap', good.performanceRatio, good.triggeredRisk);
   assert.strictEqual(rGood.ok, true);
-  assert.ok(rGood.netMoney >= 220000);
+  assert.ok(rGood.netMoney >= 135000);
+  assert.strictEqual(sim1.hour, 8); // 2h shift
   assert.strictEqual(sim1.statuses.injured, 0);
 
   const bad = MG.computeJobOutcome('scrap', { collected: 6, hazardsHit: 1, score: 72 });
