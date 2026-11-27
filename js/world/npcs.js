@@ -117,8 +117,52 @@
     }
   };
 
+  const AMBIENT_LOCALS = {
+    alley: [
+      { id: 'amb_alley_1', sheet: 'crowd', spriteIdx: 1, x: 215, facing: 1, line: 'Sáng sớm chịu khó ra bến xe hay bãi xe là có khách ngay đấy.' },
+      { id: 'amb_alley_2', sheet: 'crowd', spriteIdx: 3, x: 1095, facing: -1, line: 'Xóm trọ nhỏ nhưng tối về có chỗ ngả lưng là quý lắm rồi.' }
+    ],
+    street: [
+      { id: 'amb_street_1', sheet: 'crowd', spriteIdx: 2, x: 220, facing: 1, line: 'Làm cốc trà đá vỉa hè cho tỉnh táo rồi cày tiếp chú em!' },
+      { id: 'amb_street_2', sheet: 'crowd', spriteIdx: 0, x: 830, facing: -1, patrolMin: 745, patrolMax: 910, speed: 34, line: 'Xôi sáng bánh khúc đây! Ăn no mới có sức bưng bê khuân vác chứ.' },
+      { id: 'amb_street_3', sheet: 'crowd', spriteIdx: 3, x: 1155, facing: -1, line: 'Phố cổ sáng nào cũng tấp nập, chịu khó thì không sợ thiếu việc.' }
+    ],
+    food_street: [
+      { id: 'amb_food_1', sheet: 'crowd', spriteIdx: 1, x: 145, facing: 1, line: 'Quán phở chị Hoa đông khách nhất vào buổi trưa, làm bưng bê quen tay lương khá lắm.' },
+      { id: 'amb_food_2', sheet: 'crowd', spriteIdx: 0, x: 545, facing: 1, patrolMin: 500, patrolMax: 605, speed: 28, line: 'Bánh mì nóng giòn 20 nghìn một ổ, ăn vội chạy ca chiều rất tiện.' },
+      { id: 'amb_food_3', sheet: 'crowd', spriteIdx: 3, x: 845, facing: 1, line: 'Tiệm trà sữa bên này toàn các bạn trẻ ghé mua, nhớ mặc đồ sạch sẽ vào xin làm nhé.' }
+    ],
+    parking_office: [
+      { id: 'amb_park_1', sheet: 'crowd', spriteIdx: 2, x: 185, facing: 1, line: 'Gửi xe cẩn thận, nhớ nhìn đúng biển số là không bao giờ lo đền.' },
+      { id: 'amb_park_2', sheet: 'crowd', spriteIdx: 1, x: 725, facing: 1, patrolMin: 665, patrolMax: 815, speed: 38, line: 'Dân văn phòng giờ nghỉ trưa xuống đông lắm, phát tờ rơi nhớ né ông bảo vệ ra!' },
+      { id: 'amb_park_3', sheet: 'crowd', spriteIdx: 3, x: 1110, facing: -1, line: 'Mỗi ngày một cố gắng, ở Hà Nội ai cũng phải bươn chải cả.' }
+    ],
+    construction: [
+      { id: 'amb_const_1', sheet: 'crowd', spriteIdx: 2, x: 205, facing: 1, line: 'Làm phụ hồ nặng nhọc nhưng tiền công tươi rói, nhớ ăn cơm đầy đủ kẻo tụt sức.' },
+      { id: 'amb_const_2', sheet: 'crowd', spriteIdx: 0, x: 825, facing: -1, line: 'Bìa carton với lon nhôm dạo này thu mua được giá phết đấy.' }
+    ],
+    market: [
+      { id: 'amb_mkt_1', sheet: 'crowd', spriteIdx: 0, x: 365, facing: 1, line: 'Chợ Hôm cái gì cũng có, từ quần áo mới tới thuốc thang.' },
+      { id: 'amb_mkt_2', sheet: 'crowd', spriteIdx: 3, x: 660, facing: -1, patrolMin: 635, patrolMax: 705, speed: 26, line: 'Sạp Cô Lan bán đồ vừa túi tiền mà mặc đi làm dịch vụ nhìn sáng sủa hẳn.' },
+      { id: 'amb_mkt_3', sheet: 'crowd', spriteIdx: 1, x: 920, facing: -1, line: 'Chạy Shipper quanh 36 phố phường quen đường rồi kiếm tiền nhanh lắm.' }
+    ],
+    park: [
+      { id: 'amb_pk_1', sheet: 'crowd', spriteIdx: 3, x: 105, facing: 1, line: 'Gió hồ thổi mát rượi, căng thẳng quá cứ ra đây ngồi hít thở một lát.' },
+      { id: 'amb_pk_2', sheet: 'crowd', spriteIdx: 1, x: 645, facing: 1, patrolMin: 590, patrolMax: 745, speed: 35, line: 'Chiều nào các cụ cũng ra đây đánh cờ tướng, ngồi xem học lỏm được khối nước hay.' },
+      { id: 'amb_pk_3', sheet: 'crowd', spriteIdx: 2, x: 995, facing: -1, line: 'Sạp ném vòng với sới bầu cua chỉ nên giải trí vui thôi, đừng sa đà quá kẻo mất vốn!' }
+    ],
+    night_alley: [
+      { id: 'amb_night_1', sheet: 'crowd', spriteIdx: 2, x: 205, facing: 1, line: 'Tối muộn mới lên đèn, ban ngày con ngõ này đóng cửa im ỉm.' },
+      { id: 'amb_night_2', sheet: 'crowd', spriteIdx: 1, x: 790, facing: -1, line: 'Đêm phố cổ yên tĩnh hơn hẳn, đi thư giãn xong nhớ về trọ ngủ giữ sức mai cày tiếp.' }
+    ]
+  };
+
   function getZoneNpcs(zoneId) {
     return Object.values(NAMED_NPCS).filter((n) => n.zoneId === zoneId);
+  }
+
+  function getZoneAmbientLocals(zoneId) {
+    return AMBIENT_LOCALS[zoneId] || [];
   }
 
   /**
@@ -168,7 +212,9 @@
 
   global.HanoiNpcs = {
     NAMED_NPCS,
+    AMBIENT_LOCALS,
     getZoneNpcs,
+    getZoneAmbientLocals,
     buildContextualAdvice
   };
 })(typeof window !== 'undefined' ? window : globalThis);

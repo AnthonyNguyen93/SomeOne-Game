@@ -4,6 +4,7 @@
   const Sim = global.NobodySim;
   const fmt = global.NobodyFormatVND;
   const CFG = global.NobodyConfig;
+  const Story = global.HanoiStory || null;
   const Zones = global.HanoiZones;
   const World = global.HanoiWorld;
   const Npcs = global.HanoiNpcs;
@@ -43,6 +44,8 @@
       this.elModalBody = document.getElementById('modal-body');
       this.elMapModal = document.getElementById('map-modal');
       this.elMapGrid = document.getElementById('map-grid');
+      this.elStoryChapter = document.getElementById('story-chapter');
+      this.elStoryObjective = document.getElementById('story-objective');
 
       const canvas = document.getElementById('world-canvas');
       this.world = new World({
@@ -61,6 +64,7 @@
           };
         },
         onStepAudio: () => this.sound?.playSfx('step'),
+        onAmbientClickAudio: () => this.sound?.playSfx('click'),
         onZoneChange: (z) => {
           this.sound?.setContext({ zoneId: z.id, hour: this.sim.hour, mood: this.sim.mood });
           this.sound?.playSfx('transition');
@@ -96,6 +100,12 @@
         };
         window.addEventListener('pointerdown', unlockOnce, { once: true });
         window.addEventListener('keydown', unlockOnce, { once: true });
+        document.addEventListener('pointerdown', (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest('button:not(:disabled)') : null;
+          if (btn) {
+            this.sound.playSfx('click');
+          }
+        });
       }
 
       const audioBtn = document.getElementById('btn-audio');
@@ -131,8 +141,11 @@
       });
 
       document.getElementById('btn-quests')?.addEventListener('click', () => {
-        this.sound?.playSfx('click');
         this.openQuestsModal();
+      });
+
+      document.getElementById('btn-story')?.addEventListener('click', () => {
+        this.openStoryGuideModal();
       });
 
       document.querySelectorAll('[data-zone-jump]').forEach((btn) => {
@@ -189,12 +202,14 @@
 
       document.getElementById('btn-reset')?.addEventListener('click', () => {
         this._pendingLodgingOpen = false;
+        this._lastWarnKey = null;
         this.sim.reset();
         this.sim.saveToStorage();
         this.world.moveToZone('alley', 360, { instant: true });
         this.closeModal();
         this.closeMapModal();
         this.refreshAll();
+        if (Story) this.openOpeningStoryModal();
       });
 
       document.getElementById('modal-close')?.addEventListener('click', () => this.closeModal());
@@ -203,6 +218,9 @@
       });
 
       this.refreshAll();
+      if (Story && !this.sim.hasSeenStory('intro_done') && !this.sim.isGameOver()) {
+        this.openOpeningStoryModal();
+      }
     }
 
     travelToZone(targetId, mode = this.travelMode, freeQuick = false) {
@@ -315,13 +333,53 @@
       }
     }
 
+    _isModalOpen() {
+      return Boolean(
+        (this.elModal && !this.elModal.classList.contains('hidden')) ||
+        (this.elMapModal && !this.elMapModal.classList.contains('hidden'))
+      );
+    }
+
     refreshAll() {
       this.renderHUD();
+      this.renderStoryBanner();
       this.renderPortrait();
       this.renderLogs();
       this.sim.saveToStorage();
       if (this.sim.isGameOver()) {
         this.openEndingModal();
+        return;
+      }
+      if (!this._isModalOpen()) {
+        this._maybeShowPendingAlertsOrBeats();
+      }
+    }
+
+    renderStoryBanner() {
+      if (!Story) return;
+      const st = Story.getStoryState(this.sim);
+      if (this.elStoryChapter) this.elStoryChapter.textContent = st.chapter;
+      if (this.elStoryObjective) this.elStoryObjective.textContent = st.objective;
+    }
+
+    _maybeShowPendingAlertsOrBeats() {
+      if (this.sim.isGameOver() || this._isModalOpen()) return;
+      // 1. Trigger milestone story beats when reached
+      const beat = Story ? Story.checkPendingStoryBeat(this.sim) : null;
+      if (beat) {
+        this.sim.markStorySeen(beat.id);
+        this.sim.saveToStorage();
+        this.openStoryBeatModal(beat);
+        return;
+      }
+      // 2. Proactively alert player if any vital drops dangerously low (prevents surprise collapse)
+      const gate = this.sim.checkVitalGate('job', null);
+      if (!gate.ok) {
+        const key = `${this.sim.day}_${this.sim.hour}_${gate.code}`;
+        if (this._lastWarnKey !== key) {
+          this._lastWarnKey = key;
+          this._openVitalWarningModal(gate, true);
+        }
       }
     }
 
@@ -498,6 +556,9 @@
         this.elModal.classList.add('hidden');
       }
       if (this.world) this.world.paused = false;
+      if (!this.sim.isGameOver() && !this._isModalOpen()) {
+        this._maybeShowPendingAlertsOrBeats();
+      }
     }
 
     openSpotInteraction(spot) {
@@ -671,8 +732,12 @@
           }));
         } else if (spot.id === 'park_workout') {
           actions.appendChild(this._makeBtn('💪 Tập xà đơn thể lực (0đ • +2 Thể chất, +3 Sức khỏe • 1h)', 'primary', () => {
+            const gate = this.sim.checkVitalGate('workout');
+            if (!gate.ok) {
+              this._openVitalWarningModal(gate);
+              return;
+            }
             this.sim.relaxAtPark('workout');
-            this.sound?.playSfx('click');
             this.closeModal();
             this.refreshAll();
           }));
@@ -683,21 +748,29 @@
             this.refreshAll();
           }));
         } else if (spot.id === 'ring_toss') {
-          if (ParkGambling) {
+          const gate = this.sim.checkVitalGate('game');
+          if (!gate.ok) {
+            this._renderVitalBlockInsideModal(body, actions, gate);
+          } else if (ParkGambling) {
             this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
             this._modalCleanup = ParkGambling.mountRingToss(body, {
               sim: this.sim,
               sound: this.sound,
-              onAfterAction: () => this.refreshAll()
+              onAfterAction: () => this.refreshAll(),
+              onVitalBlocked: (g) => this._openVitalWarningModal(g)
             });
           }
         } else if (spot.id === 'bau_cua') {
-          if (ParkGambling) {
+          const gate = this.sim.checkVitalGate('game');
+          if (!gate.ok) {
+            this._renderVitalBlockInsideModal(body, actions, gate);
+          } else if (ParkGambling) {
             this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
             this._modalCleanup = ParkGambling.mountBauCuaTaiXiu(body, {
               sim: this.sim,
               sound: this.sound,
-              onAfterAction: () => this.refreshAll()
+              onAfterAction: () => this.refreshAll(),
+              onVitalBlocked: (g) => this._openVitalWarningModal(g)
             });
           }
         } else if (spot.id === 'massage_parlor' || spot.id === 'karaoke_bar') {
@@ -724,6 +797,7 @@
           const jobId = spot.jobId;
           const job = CFG.JOB_DEFS[jobId];
           const check = this.sim.canDoJob(jobId);
+          const vitalGate = this.sim.checkVitalGate('job', jobId);
           const runner = (Tier1Minigames && Tier1Minigames.isTier1Job(jobId))
             ? Tier1Minigames
             : ((Tier23Minigames && Tier23Minigames.isTier23Job(jobId)) ? Tier23Minigames : null);
@@ -733,20 +807,21 @@
             warn.className = 'modal-note warn';
             warn.textContent = `Chưa đủ điều kiện: ${check.reasons.join(' • ')}`;
             body.appendChild(warn);
+          } else if (!vitalGate.ok) {
+            this.sound?.playSfx('warn');
+            this._renderVitalBlockInsideModal(body, actions, vitalGate);
           } else if (runner) {
             const note = document.createElement('p');
             note.className = 'modal-note';
             note.textContent = `Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Tiêu hao ${job.staminaCost} Thể lực, ${job.hungerCost} Độ no • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
 
-            if (this.sim.stamina < job.staminaCost) {
-              const lowStam = document.createElement('p');
-              lowStam.className = 'modal-note warn';
-              lowStam.textContent = `⚠️ Thể lực hiện tại (${this.sim.stamina}/100) thấp hơn mức cần (${job.staminaCost}) — làm cố sẽ ngất xỉu tốn 180.000đ trạm xá!`;
-              body.appendChild(lowStam);
-            }
-
             actions.appendChild(this._makeBtn(`🎮 Bắt đầu ca ${job.name} (${job.hours}h)`, 'primary', () => {
+              const liveGate = this.sim.checkVitalGate('job', jobId);
+              if (!liveGate.ok) {
+                this._openVitalWarningModal(liveGate);
+                return;
+              }
               this._launchJobMinigame(runner, jobId, job);
             }));
           } else {
@@ -755,6 +830,11 @@
             note.textContent = `Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
             actions.appendChild(this._makeBtn(`💼 Nhận ca ${job.name} (${job.hours}h)`, 'primary', () => {
+              const liveGate = this.sim.checkVitalGate('job', jobId);
+              if (!liveGate.ok) {
+                this._openVitalWarningModal(liveGate);
+                return;
+              }
               const riskHit = Math.random() < 0.14;
               this.sim.resolveJobShift(jobId, 0.95 + Math.random() * 0.2, riskHit);
               this.closeModal();
@@ -1156,6 +1236,166 @@
         body.appendChild(this._makeBtn('↻ Chơi Lại Từ Ngày 1', 'primary', () => {
           document.getElementById('btn-reset')?.click();
         }));
+      });
+    }
+
+    _appendRecoveryShortcuts(actions, suggestions = ['home', 'eat']) {
+      if (suggestions.includes('home')) {
+        actions.appendChild(this._makeBtn('🏠 Về Ngõ Trọ nghỉ ngơi / ngủ qua đêm', 'primary', () => {
+          this.closeModal();
+          this._pendingLodgingOpen = true;
+          if (this.world.zoneId === 'alley') {
+            this._pendingLodgingOpen = false;
+            const lodgingSpot = Zones.getZone('alley').spots.find((s) => s.id === 'lodging');
+            if (lodgingSpot) this.openSpotInteraction(lodgingSpot);
+          } else {
+            this.world.moveToZone('alley', 360, { travelHint: '🏠 Đang về Ngõ Trọ nghỉ ngơi...' });
+          }
+        }));
+      }
+      if (suggestions.includes('eat')) {
+        actions.appendChild(this._makeBtn('🍚 Sang Khu 2 ăn Cơm Bình Dân (35k) hoặc Bánh Mì', 'primary', () => {
+          this.closeModal();
+          this.travelToZone('street', 'walk', true);
+        }));
+      }
+      if (suggestions.includes('park')) {
+        actions.appendChild(this._makeBtn('🌿 Ra Công Viên Bờ Hồ hóng gió (0đ • +7 Tinh thần)', 'primary', () => {
+          this.closeModal();
+          this.travelToZone('park', 'walk', true);
+        }));
+      }
+      if (suggestions.includes('clinic')) {
+        actions.appendChild(this._makeBtn('💊 Sang Nhà Thuốc Chợ Hôm (Khu 6) mua thuốc', 'primary', () => {
+          this.closeModal();
+          this.travelToZone('market', 'walk', true);
+        }));
+      }
+    }
+
+    _renderVitalBlockInsideModal(body, actions, gate) {
+      const box = document.createElement('div');
+      box.className = 'mg-vital-alert';
+      box.innerHTML = `<strong>${gate.title}</strong><p style="margin-top:6px">${gate.message}</p>`;
+      body.appendChild(box);
+      this._appendRecoveryShortcuts(actions, gate.suggestions);
+    }
+
+    _openVitalWarningModal(gate, isProactive = false) {
+      if (!gate) return;
+      this.sound?.playSfx('warn');
+      this.openModal(isProactive ? '⚠️ Nhắc Nhở Thể Trạng' : '⛔ Chưa Thể Làm / Chơi Lúc Này', (body) => {
+        const box = document.createElement('div');
+        box.className = 'mg-vital-alert';
+        box.innerHTML = `<strong>${gate.title}</strong><p style="margin-top:8px">${gate.message}</p>`;
+        body.appendChild(box);
+
+        const actions = document.createElement('div');
+        actions.className = 'modal-actions';
+        this._appendRecoveryShortcuts(actions, gate.suggestions);
+        actions.appendChild(this._makeBtn('✓ Đã hiểu', '', () => this.closeModal()));
+        body.appendChild(actions);
+      });
+    }
+
+    openOpeningStoryModal() {
+      if (!Story || !Story.OPENING_SLIDES?.length) return;
+      let idx = 0;
+      const slides = Story.OPENING_SLIDES;
+
+      this.openModal('📖 Vô Danh — Đời Phố Cổ', (body) => {
+        const renderSlide = () => {
+          body.innerHTML = '';
+          const s = slides[idx];
+          const card = document.createElement('div');
+          card.className = 'story-intro-card';
+          card.innerHTML = `
+            <span class="story-intro-tag">${s.tag} (${idx + 1}/${slides.length})</span>
+            <h3 class="story-intro-title">${s.title}</h3>
+            <p class="story-intro-body">${s.body}</p>
+          `;
+          body.appendChild(card);
+
+          const actions = document.createElement('div');
+          actions.className = 'mg-actions';
+          if (idx > 0) {
+            actions.appendChild(this._makeBtn('◀ Quay lại', '', () => {
+              idx--;
+              renderSlide();
+            }));
+          }
+          if (idx < slides.length - 1) {
+            actions.appendChild(this._makeBtn('Tiếp tục ▶', 'primary', () => {
+              idx++;
+              renderSlide();
+            }));
+            actions.appendChild(this._makeBtn('Bỏ qua vào ngõ', '', () => {
+              this.sim.markStorySeen('intro_done');
+              this.sim.saveToStorage();
+              this.closeModal();
+            }));
+          } else {
+            actions.appendChild(this._makeBtn('🚶 Bắt đầu mưu sinh tại Ngõ Trọ', 'primary', () => {
+              this.sim.markStorySeen('intro_done');
+              this.sim.saveToStorage();
+              this.closeModal();
+            }));
+          }
+          body.appendChild(actions);
+        };
+        renderSlide();
+      });
+    }
+
+    openStoryBeatModal(beat) {
+      if (!beat) return;
+      this.sound?.playSfx('popup');
+      this.openModal(`📖 ${beat.chapter}`, (body) => {
+        const card = document.createElement('div');
+        card.className = 'story-intro-card';
+        card.innerHTML = `
+          <span class="story-intro-tag">${beat.chapter}</span>
+          <h3 class="story-intro-title">${beat.title}</h3>
+          <p class="story-intro-body">${beat.body}</p>
+        `;
+        body.appendChild(card);
+
+        const actions = document.createElement('div');
+        actions.className = 'modal-actions';
+        actions.appendChild(this._makeBtn('✓ Ghi nhớ & Tiếp tục', 'primary', () => this.closeModal()));
+        body.appendChild(actions);
+      });
+    }
+
+    openStoryGuideModal() {
+      const st = Story ? Story.getStoryState(this.sim) : { chapter: 'Chương 1', objective: '', zoneHint: 'alley' };
+      this.openModal('📖 Dẫn Dắt Cốt Truyện & Lộ Trình', (body) => {
+        const card = document.createElement('div');
+        card.className = 'story-intro-card';
+        card.innerHTML = `
+          <span class="story-intro-tag">${st.chapter} • Ngày ${this.sim.day}/30</span>
+          <h3 class="story-intro-title">Việc Cần Làm Lúc Này</h3>
+          <p class="story-intro-body">${st.objective}</p>
+        `;
+        body.appendChild(card);
+
+        const tips = document.createElement('div');
+        tips.className = 'modal-note';
+        tips.innerHTML = `
+          <strong>🗺️ Lộ trình 30 ngày trả nợ 15.000.000đ:</strong><br>
+          1. <b>Khởi đầu (Ngày 1–4):</b> Hỏi Bà Tâm / Chú Hùng → Làm Trông xe (Khu 4), Phát tờ rơi (Khu 4) hoặc Ve chai / Phụ hồ (Khu 5).<br>
+          2. <b>Lên tay nghề (Ngày 5–14):</b> Tắm sạch ở Ngõ Trọ, ghé Chợ Cô Lan (Khu 6) mua đồ gọn gàng, học chứng chỉ Pha chế (150k) hoặc Shipper (200k + thuê xe) / Sửa xe (400k).<br>
+          3. <b>Cân bằng sống còn:</b> Luôn giữ Thể lực, Độ no > 20, Tinh thần > 15 và Sạch sẽ >= 55. Hết lực thì về Ngõ Trọ nghỉ hoặc ăn Cơm Bình Dân trước khi làm tiếp!
+        `;
+        body.appendChild(tips);
+
+        const actions = document.createElement('div');
+        actions.className = 'modal-actions';
+        actions.appendChild(this._makeBtn('🎬 Xem lại mở đầu cốt truyện', '', () => {
+          this.openOpeningStoryModal();
+        }));
+        actions.appendChild(this._makeBtn('✓ Đóng', 'primary', () => this.closeModal()));
+        body.appendChild(actions);
       });
     }
 

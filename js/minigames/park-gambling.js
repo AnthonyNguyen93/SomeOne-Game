@@ -14,7 +14,7 @@
   /**
    * 1. SẠP NÉM VÒNG HỘI CHỢ (15.000đ / lượt, 3 vòng)
    */
-  function mountRingToss(container, { sim, sound, onAfterAction }) {
+  function mountRingToss(container, { sim, sound, onAfterAction, onVitalBlocked }) {
     container.innerHTML = '';
     const dexBonus = sim.getRingTossDexterityBonus ? sim.getRingTossDexterityBonus() : 0;
     const zoneHalf = Math.round(13 + dexBonus * 18); // wider target with high dexterity
@@ -118,6 +118,13 @@
     window.addEventListener('keydown', onKeyDown);
 
     startBtn.addEventListener('click', () => {
+      if (sim.checkVitalGate) {
+        const gate = sim.checkVitalGate('game');
+        if (!gate.ok) {
+          onVitalBlocked?.(gate);
+          return;
+        }
+      }
       if (!sim.canAfford(CFG.RING_TOSS_COST)) {
         sound?.playSfx('error');
         feedback.className = 'mg-feedback danger';
@@ -151,7 +158,7 @@
   /**
    * 2. SỚI BẦU CUA TÔM CÁ & TÀI XỈU VỈA HÈ
    */
-  function mountBauCuaTaiXiu(container, { sim, sound, onAfterAction }) {
+  function mountBauCuaTaiXiu(container, { sim, sound, onAfterAction, onVitalBlocked }) {
     container.innerHTML = '';
     let activeTab = 'baucua'; // 'baucua' | 'taixiu'
     let stakePerPick = 20000;
@@ -229,6 +236,13 @@
         const rollBtn = el('button', 'btn primary', `🥣 Lắc Bát Bầu Cua (Tổng cược ${fmt(totalStake)} • 1h)`);
         rollBtn.type = 'button';
         rollBtn.addEventListener('click', () => {
+          if (sim.checkVitalGate) {
+            const gate = sim.checkVitalGate('game');
+            if (!gate.ok) {
+              onVitalBlocked?.(gate);
+              return;
+            }
+          }
           const bets = {};
           for (const m of selectedMascots) bets[m] = stakePerPick;
           const res = sim.playBauCua(bets);
@@ -265,6 +279,13 @@
         const rollBtn = el('button', 'btn primary', `🥣 Xóc Đĩa Tài Xỉu (${txSide === 'tai' ? 'Tài' : 'Xỉu'} ${fmt(stakePerPick)} • 1h)`);
         rollBtn.type = 'button';
         rollBtn.addEventListener('click', () => {
+          if (sim.checkVitalGate) {
+            const gate = sim.checkVitalGate('game');
+            if (!gate.ok) {
+              onVitalBlocked?.(gate);
+              return;
+            }
+          }
           const res = sim.playTaiXiu(txSide, stakePerPick);
           if (!res.ok) {
             sound?.playSfx('error');

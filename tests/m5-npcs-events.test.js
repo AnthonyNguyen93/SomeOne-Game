@@ -4,11 +4,13 @@ const assert = require('node:assert');
 const test = require('node:test');
 
 require('../js/core/config.js');
+require('../js/core/story.js');
 require('../js/core/sim.js');
 require('../js/world/zones.js');
 require('../js/world/npcs.js');
 
 const CFG = globalThis.NobodyConfig;
+const Story = globalThis.HanoiStory;
 const NobodySim = globalThis.NobodySim;
 const Zones = globalThis.HanoiZones;
 const Npcs = globalThis.HanoiNpcs;
@@ -76,4 +78,51 @@ test('M5: Jobs take varied realistic durations (2h-5h) and lodging supports dayt
   assert.strictEqual(sim.hour, 8);
   assert.ok(sim.stamina > 40);
   assert.ok(sim.mood > 50);
+});
+
+test('M6-UX: Ambient painted locals populate all 8 zones and vital safety gates block low vitals', () => {
+  for (const zId of Object.keys(Zones.ZONES)) {
+    const locals = Npcs.getZoneAmbientLocals(zId);
+    assert.ok(locals.length >= 2, `Zone ${zId} should have at least 2 calm painted locals`);
+    for (const loc of locals) {
+      assert.ok(typeof loc.line === 'string' && loc.line.length > 5);
+    }
+  }
+
+  const sim = new NobodySim();
+  assert.strictEqual(sim.checkVitalGate('job', 'mason').ok, true);
+
+  sim.stamina = 10;
+  const gStam = sim.checkVitalGate('job', 'mason');
+  assert.strictEqual(gStam.ok, false);
+  assert.strictEqual(gStam.code, 'LOW_STAMINA');
+
+  sim.stamina = 90;
+  sim.hunger = 15;
+  const gHung = sim.checkVitalGate('game');
+  assert.strictEqual(gHung.ok, false);
+  assert.strictEqual(gHung.code, 'LOW_HUNGER');
+
+  sim.hunger = 80;
+  sim.mood = 10;
+  const gMood = sim.checkVitalGate('game');
+  assert.strictEqual(gMood.ok, false);
+  assert.strictEqual(gMood.code, 'LOW_MOOD');
+});
+
+test('M6-Story: Story beats, chapter progression, and seenStories persist across save/load', () => {
+  const sim = new NobodySim();
+  const s0 = Story.getStoryState(sim);
+  assert.ok(s0.chapter.includes('Chương 1'));
+
+  sim.stats.shiftsCompleted = 1;
+  const beat1 = Story.checkPendingStoryBeat(sim);
+  assert.ok(beat1 && beat1.id === 'after_first_shift');
+  sim.markStorySeen(beat1.id);
+  sim.markStorySeen('intro_done');
+
+  const reloaded = new NobodySim(sim.serialize());
+  assert.strictEqual(reloaded.hasSeenStory('intro_done'), true);
+  assert.strictEqual(reloaded.hasSeenStory('after_first_shift'), true);
+  assert.strictEqual(Story.checkPendingStoryBeat(reloaded), null);
 });

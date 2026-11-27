@@ -41,8 +41,18 @@
         <button class="zone-btn" data-zone-jump="park" type="button">7. Công Viên</button>
         <button class="zone-btn" data-zone-jump="night_alley" type="button">8. Đèn Mờ</button>
       </div>
-      <span class="controls-tip">Đi: <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> • Tương tác: <kbd>E</kbd> • Hỏi đường: Click vào người • Map: <kbd>M</kbd></span>
+      <span class="controls-tip">Đi: <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> • Tương tác: <kbd>E</kbd> • Hỏi đường: Click người • Map: <kbd>M</kbd></span>
     </nav>
+
+    <section class="story-banner" aria-label="Dẫn dắt cốt truyện">
+      <div class="story-banner-left">
+        <span class="story-chapter-pill" id="story-chapter">Chương 1 • Ngày Đầu</span>
+        <span class="story-objective-text" id="story-objective">Gặp Bà Tâm hỏi đường, sau đó làm ca đầu tiên ở Khu 4 hoặc Khu 5.</span>
+      </div>
+      <div class="story-banner-actions">
+        <button id="btn-story" class="btn story-btn" type="button">📖 Cốt truyện & Hướng đi</button>
+      </div>
+    </section>
 
     <div class="main-grid">
       <main class="stage-wrap">
@@ -134,6 +144,7 @@
   </div>
 
   <script defer src="js/core/config.js"></script>
+  <script defer src="js/core/story.js"></script>
   <script defer src="js/core/sim.js"></script>
   <script defer src="js/world/zones.js"></script>
   <script defer src="js/world/npcs.js"></script>

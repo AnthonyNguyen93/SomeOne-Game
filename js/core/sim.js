@@ -87,6 +87,7 @@
         nightlifeVisits: 0,
         outfitWishlist: null,
         completedSideStories: [],
+        seenStories: [],
         ending: null
       };
 
@@ -526,6 +527,65 @@
     getRingTossDexterityBonus() {
       const dex = this.skills?.dexterity || 5;
       return Math.max(0, Math.min(0.45, (dex - 5) * 0.025));
+    }
+
+    // ==================== VITAL SAFETY GATES (NO BLIND COLLAPSE) ====================
+    checkVitalGate(kind = 'job', jobId = null) {
+      if (this.isGameOver()) {
+        return { ok: false, code: 'GAME_OVER', title: 'Đã kết thúc', message: 'Hành trình 30 ngày đã khép lại.' };
+      }
+      const job = jobId ? CFG.JOB_DEFS[jobId] : null;
+      const reqStam = kind === 'job' && job ? job.staminaCost : (kind === 'workout' ? 12 : 10);
+
+      if (this.stamina < reqStam || this.stamina <= 12) {
+        return {
+          ok: false,
+          code: 'LOW_STAMINA',
+          title: '⚡ Thể lực đã cạn, không thể cố thêm!',
+          message: `Thể lực hiện tại (${this.stamina}/100) quá thấp${job ? ` so với mức cần (${job.staminaCost}) của nghề ${job.name}` : ''}. Làm cố sẽ ngất xỉu tốn tiền trạm xá! Hãy về Ngõ Trọ chợp mắt hoặc ngủ qua đêm trước.`,
+          suggestions: ['home', 'eat']
+        };
+      }
+      if (this.hunger <= 20) {
+        return {
+          ok: false,
+          code: 'LOW_HUNGER',
+          title: '🍚 Bụng đói cồn cào, hoa mắt rồi!',
+          message: `Độ no chỉ còn ${this.hunger}/100. Không thể ${kind === 'game' ? 'ngồi sới' : 'lao động'} khi bụng rỗng tuếch — hãy ghé Quán Cơm Bình Dân (Khu 2) hoặc Xe Bánh Mì (Khu 3) ăn lót dạ ngay!`,
+          suggestions: ['eat', 'home']
+        };
+      }
+      if (this.health <= 25) {
+        return {
+          ok: false,
+          code: 'LOW_HEALTH',
+          title: '❤️ Sức khỏe suy nhược nguy hiểm!',
+          message: `Sức khỏe chỉ còn ${this.health}/100. Hãy sang Nhà Thuốc Chợ Hôm (Khu 6) mua thuốc bổ / băng bó hoặc về phòng trọ nghỉ ngơi hồi sức.`,
+          suggestions: ['clinic', 'home']
+        };
+      }
+      if (this.mood <= 15) {
+        return {
+          ok: false,
+          code: 'LOW_MOOD',
+          title: '😞 Tinh thần quá căng thẳng & mệt mỏi!',
+          message: `Tinh thần chỉ còn ${this.mood}/100. Minh cần giải tỏa đầu óc trước: ngồi Ghế Đá Công Viên (Khu 7 miễn phí), uống Trà Đá (Khu 2), nói chuyện với mọi người hoặc về nghỉ ngơi.`,
+          suggestions: ['park', 'home']
+        };
+      }
+      return { ok: true };
+    }
+
+    markStorySeen(storyId) {
+      if (!storyId) return;
+      if (!Array.isArray(this.flags.seenStories)) this.flags.seenStories = [];
+      if (!this.flags.seenStories.includes(storyId)) {
+        this.flags.seenStories.push(storyId);
+      }
+    }
+
+    hasSeenStory(storyId) {
+      return Array.isArray(this.flags.seenStories) && this.flags.seenStories.includes(storyId);
     }
 
     // ==================== M1.5: 8 JOBS ELIGIBILITY & RISK ====================
@@ -1127,7 +1187,8 @@
         quests: { ...(this.quests || {}) },
         flags: {
           ...this.flags,
-          completedSideStories: [...(this.flags.completedSideStories || [])]
+          completedSideStories: [...(this.flags.completedSideStories || [])],
+          seenStories: [...(this.flags.seenStories || [])]
         },
         logs: this.logs.slice(0, 40)
       });
@@ -1175,6 +1236,7 @@
       if (data.statuses) Object.assign(this.statuses, data.statuses);
       if (data.flags) Object.assign(this.flags, data.flags);
       if (!Array.isArray(this.flags.completedSideStories)) this.flags.completedSideStories = [];
+      if (!Array.isArray(this.flags.seenStories)) this.flags.seenStories = [];
       if (Array.isArray(data.logs)) this.logs = data.logs;
     }
 

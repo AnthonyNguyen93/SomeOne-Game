@@ -26,6 +26,7 @@
         tint: null
       }));
       this.onStepAudio = opts.onStepAudio || null;
+      this.onAmbientClickAudio = opts.onAmbientClickAudio || null;
 
       this.zoneId = 'street';
       this.playerX = 520;
@@ -46,6 +47,9 @@
       this.imageCache = {};
       this.walkFrames = [];
       this.npcFrames = [];
+      this.crowdFrames = [];
+      this.ambientState = {};
+      this.ambientBubble = null;
       this.npcTintCache = {};
       this.outfitWalkCache = {};
       this.portraits = [];
@@ -92,6 +96,12 @@
         this.npcFrames = Loader.extractFramesFromImage(npcImg, 4);
       };
       npcImg.src = 'assets/hanoi_npcs.jpg';
+
+      const crowdImg = new Image();
+      crowdImg.onload = () => {
+        this.crowdFrames = Loader.extractFramesFromImage(crowdImg, 4);
+      };
+      crowdImg.src = 'assets/hanoi_crowd.jpg';
 
       const sheetImg = new Image();
       sheetImg.onload = () => {
@@ -192,6 +202,22 @@
             return;
           }
 
+          // Check click on ambient street citizen for atmospheric Hanoi chatter
+          const clickedAmbient = this._findAmbientAt(wx, sy);
+          if (clickedAmbient) {
+            const st = this.ambientState[clickedAmbient.id] || clickedAmbient;
+            this.ambientBubble = {
+              id: clickedAmbient.id,
+              text: clickedAmbient.line,
+              x: st.x,
+              until: performance.now() + 4500
+            };
+            if (typeof this.onAmbientClickAudio === 'function') {
+              this.onAmbientClickAudio();
+            }
+            return;
+          }
+
           const clickedSpot = Zones.findNearbySpot(this.zoneId, wx);
           if (clickedSpot) {
             if (Math.abs(this.playerX - clickedSpot.x) <= 36) {
@@ -216,6 +242,15 @@
         } else {
           if (sy >= 455 && sy <= 675 && Math.abs(wx - npc.x) <= 34) return npc;
         }
+      }
+      return null;
+    }
+
+    _findAmbientAt(wx, sy) {
+      if (!Npcs || !Npcs.getZoneAmbientLocals || sy < 465 || sy > 670) return null;
+      for (const loc of Npcs.getZoneAmbientLocals(this.zoneId)) {
+        const st = this.ambientState[loc.id] || loc;
+        if (Math.abs(wx - st.x) <= 30) return loc;
       }
       return null;
     }
@@ -369,6 +404,33 @@
         if (d.x > z.width) d.x = 0;
       }
 
+      // Gentle ambient painted locals stepping along background sidewalks
+      if (Npcs && Npcs.getZoneAmbientLocals) {
+        for (const loc of Npcs.getZoneAmbientLocals(this.zoneId)) {
+          let st = this.ambientState[loc.id];
+          if (!st) {
+            st = { x: loc.x, facing: loc.facing || 1, pause: 0 };
+            this.ambientState[loc.id] = st;
+          }
+          if (loc.patrolMin !== undefined && loc.patrolMax !== undefined && loc.speed) {
+            if (st.pause > 0) {
+              st.pause -= dt;
+            } else {
+              st.x += st.facing * loc.speed * dt;
+              if (st.x >= loc.patrolMax) {
+                st.x = loc.patrolMax;
+                st.facing = -1;
+                st.pause = 1.4;
+              } else if (st.x <= loc.patrolMin) {
+                st.x = loc.patrolMin;
+                st.facing = 1;
+                st.pause = 1.4;
+              }
+            }
+          }
+        }
+      }
+
       if (this.getWeather() === 'rain') {
         for (const r of this.rain) {
           r.y += r.vy * dt;
@@ -439,6 +501,13 @@
         this._drawSpotMarker(ctx, sp, isNear, now);
       }
 
+      // Calm hand-painted ambient locals in background sidewalk layer
+      if (Npcs && Npcs.getZoneAmbientLocals && this.crowdFrames.length) {
+        for (const loc of Npcs.getZoneAmbientLocals(this.zoneId)) {
+          this._drawAmbientLocal(ctx, loc, now);
+        }
+      }
+
       // Named stationary hand-painted NPC (matching Minh's art style)
       if (Npcs) {
         for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
@@ -448,6 +517,15 @@
 
       // Draw protagonist Minh
       this._drawPlayer(ctx, now);
+
+      // Ambient citizen speech bubble (if recently clicked)
+      if (this.ambientBubble) {
+        if (now <= this.ambientBubble.until) {
+          this._drawAmbientBubble(ctx, this.ambientBubble);
+        } else {
+          this.ambientBubble = null;
+        }
+      }
 
       ctx.restore();
 
@@ -730,27 +808,27 @@
       ctx.save();
       if (isNear) {
         const text = `[E] ${sp.label}`;
-        ctx.font = 'bold 14px system-ui, sans-serif';
-        const tw = ctx.measureText(text).width + 24;
-        ctx.fillStyle = 'rgba(16, 18, 25, 0.92)';
+        ctx.font = 'bold 16px system-ui, sans-serif';
+        const tw = ctx.measureText(text).width + 28;
+        ctx.fillStyle = 'rgba(14, 16, 22, 0.94)';
         ctx.strokeStyle = '#e5b869';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.roundRect(mx - tw / 2, 412 + bob, tw, 30, 6);
+        ctx.roundRect(mx - tw / 2, 408 + bob, tw, 36, 7);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#ffe5a8';
+        ctx.fillStyle = '#ffe9b2';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(text, mx, 427 + bob);
+        ctx.fillText(text, mx, 426 + bob);
       } else {
-        ctx.fillStyle = 'rgba(229, 184, 105, 0.78)';
+        ctx.fillStyle = 'rgba(229, 184, 105, 0.84)';
         ctx.beginPath();
-        ctx.arc(mx, my - 10, 5.5, 0, Math.PI * 2);
+        ctx.arc(mx, my - 10, 6.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(18, 20, 26, 0.9)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(18, 20, 26, 0.95)';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
       }
       ctx.restore();
@@ -758,22 +836,22 @@
 
     _drawExitBadge(ctx, edgeX, label, alignRight) {
       ctx.save();
-      ctx.font = 'bold 13px system-ui, sans-serif';
-      const w = ctx.measureText(label).width + 22;
+      ctx.font = 'bold 14.5px system-ui, sans-serif';
+      const w = ctx.measureText(label).width + 26;
       const bx = alignRight ? edgeX - w : edgeX;
-      const by = 528;
-      ctx.fillStyle = 'rgba(16, 18, 25, 0.86)';
-      ctx.strokeStyle = 'rgba(229, 184, 105, 0.58)';
-      ctx.lineWidth = 1.2;
+      const by = 524;
+      ctx.fillStyle = 'rgba(16, 18, 25, 0.88)';
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.65)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(bx, by, w, 28, 6);
+      ctx.roundRect(bx, by, w, 32, 6);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#f2dec0';
+      ctx.fillStyle = '#f4e2c6';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, bx + w / 2, by + 14);
+      ctx.fillText(label, bx + w / 2, by + 16);
       ctx.restore();
     }
 
@@ -826,23 +904,78 @@
 
       // Subtle name & speech prompt tag above NPC
       ctx.save();
-      ctx.font = isHighlighted ? 'bold 12.5px system-ui, sans-serif' : '600 11.5px system-ui, sans-serif';
+      ctx.font = isHighlighted ? 'bold 14.5px system-ui, sans-serif' : '600 13.5px system-ui, sans-serif';
       const label = `💬 ${npc.name}`;
-      const tw = ctx.measureText(label).width + 14;
+      const tw = ctx.measureText(label).width + 18;
       // For background figures painted higher on doorway steps, place tag directly above their head
-      const by = npc.useBackgroundFigure ? 296 : footY - 196;
-      ctx.fillStyle = isHighlighted ? 'rgba(28, 24, 16, 0.92)' : 'rgba(16, 18, 25, 0.72)';
-      ctx.strokeStyle = isHighlighted ? '#f3c86b' : 'rgba(229, 184, 105, 0.42)';
-      ctx.lineWidth = 1.2;
+      const by = npc.useBackgroundFigure ? 292 : footY - 204;
+      ctx.fillStyle = isHighlighted ? 'rgba(28, 24, 16, 0.94)' : 'rgba(16, 18, 25, 0.8)';
+      ctx.strokeStyle = isHighlighted ? '#f3c86b' : 'rgba(229, 184, 105, 0.5)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(nx - tw / 2, by, tw, 22, 5);
+      ctx.roundRect(nx - tw / 2, by, tw, 26, 6);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isHighlighted ? '#ffe7a8' : '#e6dcc8';
+      ctx.fillStyle = isHighlighted ? '#ffe9b2' : '#eee4d0';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, nx, by + 11);
+      ctx.fillText(label, nx, by + 13);
+      ctx.restore();
+    }
+
+    _drawAmbientLocal(ctx, loc, now) {
+      const frames = loc.sheet === 'npc' ? this.npcFrames : this.crowdFrames;
+      const spr = frames[loc.spriteIdx] || frames[0];
+      if (!spr) return;
+
+      const st = this.ambientState[loc.id] || loc;
+      const footY = Zones.SIDEWALK_Y + 14;
+      const lx = Math.round(st.x);
+      const facing = st.facing || loc.facing || 1;
+      const isWalking = loc.patrolMin !== undefined && loc.speed && (!st.pause || st.pause <= 0);
+      const bob = isWalking ? Math.abs(Math.sin(now * 0.008 + lx * 0.04)) * -2.2 : Math.sin(now * 0.0022 + lx) * 0.7;
+
+      const targetH = 166;
+      const scale = targetH / spr.height;
+      const drawW = Math.round(spr.width * scale);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(lx, footY, 21, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.94;
+      ctx.translate(lx, footY + bob);
+      ctx.scale(facing, 1);
+      ctx.drawImage(spr, -drawW / 2, -targetH, drawW, targetH);
+      ctx.restore();
+    }
+
+    _drawAmbientBubble(ctx, bubble) {
+      const st = this.ambientState[bubble.id];
+      const bx = Math.round(st ? st.x : bubble.x);
+      const text = bubble.text || '';
+      ctx.save();
+      ctx.font = '600 13.5px system-ui, sans-serif';
+      const maxW = 280;
+      const tw = Math.min(maxW + 22, ctx.measureText(text).width + 24);
+      const clampedX = Math.max(tw / 2 + 12, Math.min(1280 - tw / 2 - 12, bx));
+      const by = Zones.SIDEWALK_Y - 196;
+
+      ctx.fillStyle = 'rgba(18, 22, 30, 0.94)';
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(clampedX - tw / 2, by, tw, 30, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f2eadb';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, clampedX, by + 15, maxW);
       ctx.restore();
     }
 
