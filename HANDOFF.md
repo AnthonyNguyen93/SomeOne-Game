@@ -20,32 +20,32 @@ node server.js
 
 ---
 
-## 2. Trạng thái hiện tại (Tính tới sau M4 + Âm thanh & Ngoại hình/Trang phục)
+## 2. Trạng thái hiện tại (Tính tới sau M5 — Hoàn thiện Core Gameplay Loop)
 
 ### Đã hoàn thành ✅
 - **M0 — Art Benchmark:** Phong cách tranh sơn dầu / màu nước 2D u ám kiểu *Nobody: The Turnaround* bối cảnh Phố cổ Hà Nội, nhân vật **Nguyễn Văn Minh** (`assets/minh_walk.jpg`, `assets/benchmark_protagonist.jpg`).
 - **M1 & M1.5 — `js/core/config.js` & `js/core/sim.js`:**
   - Đồng hồ Ngày/Giờ (`06:00–24:00`), `30` ngày, nợ `15.000.000đ`, chốt hạn tuần (Ngày `7 / 14 / 21 / 30`).
   - Chỉ số sinh tồn (`stamina`, `mood`, `hunger`, `health`, `hygiene` Sạch sẽ), 6 kỹ năng/thuộc tính (`physical`, `social`, `craft`, `logistics`, `dexterity` Khéo léo, `intelligence` Thông minh), chấn thương, trạng thái tâm lý (*Say máu đỏ đen*), chứng chỉ nghề, thuê/mua xe máy, **4 bộ trang phục (`OUTFIT_DEFS`)** + nhánh truyện phụ ngắm/mua đồ (`outfitWishlist`).
-  - **Cơ chế cân bằng mới:** Vệ sinh `hygiene >= 55` bắt buộc cho nghề dịch vụ (`waiter`, `barista`); `Khéo léo` tăng lương thủ công & mở rộng vùng trúng *Ném vòng*; `Thông minh` tăng lương phân tích, mở khóa *Soi Cầu Lô Đề* & tăng nhẹ tỷ lệ đọc vị *Bầu Cua / Tài Xỉu*.
 - **M2 & M2.5 — `js/world/` & UI (`index.html`, `styles.css`, `js/app.js`):**
   - **8 khu vực Phố cổ Hà Nội** nối 2 chiều với đầy đủ **8 bức tranh nền 2D đồng bộ** + hiệu ứng chuyển cảnh + Bản Đồ `[M]` + giao diện **tràn toàn màn hình (`100vw × 100dvh`)** & nút Fullscreen.
-  - **Ngoại hình & Vầng sáng động:** Sprite đi bộ & chân dung tự đổi màu áo theo `outfit` (`tintOutfitCanvas`), kèm vầng sáng vàng ấm / hạt sáng khi Tinh thần cao (`>= 75`), sương xám u ám khi Tinh thần thấp (`< 40`), vết bụi khi Sạch sẽ thấp (`< 45`).
+  - **Ngoại hình & Vầng sáng động:** Sprite đi bộ & chân dung tự đổi màu áo theo `outfit`, kèm vầng sáng vàng ấm / hạt sáng khi Tinh thần cao (`>= 75`), sương xám u ám khi Tinh thần thấp (`< 40`), vết bụi khi Sạch sẽ thấp (`< 45`).
 - **M3-A & M3-B — 8 Minigame Nghề Nghiệp Tương Tác (`js/minigames/tier1-jobs.js`, `tier23-jobs.js`):**
-  - Bậc 1 (`scrap`, `flyer`, `parking`, `mason`) + Bậc 2–3 (`waiter`, `barista`, `shipper`, `mechanic`) với thử thách thật & rủi ro thật.
+  - Đủ 8 nghề Bậc 1–3 với thử thách & rủi ro thật.
 - **M4 — Công Viên, Trò Chơi Dân Gian, Lô Đề & Shop Quần Áo (`js/minigames/park-gambling.js`):**
-  - **Ném vòng Hội Chợ** (thanh lực 3 vòng, hưởng lợi từ *Khéo léo*), **Bầu Cua & Tài Xỉu** (hưởng lợi từ *Thông minh*), **Ghi Lô Đề 19h** có *Soi Cầu*, **Sạp Quần Áo & May Mặc Cô Lan** (ngắm đồ -> ghim mục tiêu -> mua đồ hoàn thành truyện phụ), **Tắm rửa/Giặt đồ**, **Đánh cờ tướng** (`+2 Thông minh`), nâng cấp trọ, mua đứt xe Wave (`3.500.000đ`), trả nợ tùy chọn.
+  - **Ném vòng**, **Bầu Cua & Tài Xỉu**, **Lô Đề 19h (có Soi Cầu)**, **Sạp Quần Áo Cô Lan**, **Tắm rửa/Giặt đồ**, **Đánh cờ tướng**, nâng cấp trọ, mua xe Wave, trả nợ tùy chọn.
+- **M5 — Phố Sống Động, NPC & Biến Cố (`js/world/npcs.js`):**
+  - **8 NPC định danh** phân bố khắp 8 khu (*Bà Tâm*, *Chú Hùng*, *Chị Hoa*, *Anh Tuấn*, *Bác Ba*, *Cô Lan*, *Cụ Kính*, *Bé Linh*): Click trực tiếp vào NPC trên phố để nói chuyện (`+2 Tinh thần`/ngày), xem **Chỉ dẫn thông minh theo trạng thái hiện tại của Minh** & hỏi 3 chủ đề (*Việc làm*, *Ăn ở*, *Chuyện phố cổ*).
+  - **Người đi bộ vãng lai** (click hiện bong bóng thoại ngắn), **xe cộ qua lại** dưới lòng đường, **thời tiết 3 trạng thái** (Nắng nhẹ, Gió mát, Mưa phùn Hà Nội) & **biến cố ngẫu nhiên đầu ngày**.
 - **M6 (Audio) — `js/audio/soundscape.js`:**
-  - Nhạc nền ngũ cung Hà Nội theo khu vực/tâm trạng, âm thanh môi trường phố/công viên/công trường & đầy đủ SFX bước chân, nhận tiền, xóc đĩa, tắm rửa, chuyển cảnh + nút bật/tắt `🔊 Âm thanh`.
-- **Kiểm thử hiện có:** `node --test tests/*.test.js` -> **28/28** pass.
+  - Nhạc nền ngũ cung Hà Nội theo khu vực/tâm trạng, âm thanh môi trường & đầy đủ SFX + nút `🔊 Âm thanh`.
+- **Kiểm thử hiện có:** `node --test tests/*.test.js` -> **31/31** pass.
 
 ---
 
-## 3. Việc CẦN LÀM TIẾP THEO (Theo thứ tự ưu tiên)
-
-### Bước tiếp theo — M5: Phố Sống Động, NPC, Biến Cố 30 Ngày & Đa Kết Cục
-- NPC đi lại trên phố, xe cộ/thời tiết (mưa phùn Hà Nội), lịch trình & hội thoại NPC phố cổ (Chú Hùng, Cô Lan, Cai thầu).
-- Biến cố ngẫu nhiên trong 30 ngày & mở rộng đa kết cục + playtest tổng 30 ngày.
+## 3. Việc có thể mở rộng tiếp (Playtest & Polish nâng cao)
+- Playtest cân bằng toàn bộ 30 ngày qua nhiều lối chơi (cày công nhân lương thiện vs vay mượn/cờ bạc/nâng cấp Vest & Wave).
+- Thêm các tuyến nhiệm vụ NPC nhiều ngày nối tiếp (VD: giúp Chị Hoa / Anh Tuấn / Cô Lan mở thêm phần thưởng uy tín hoặc giảm giá).
 
 ---
 

@@ -3,6 +3,7 @@
 
   const Zones = global.HanoiZones;
   const Loader = global.HanoiSpriteLoader;
+  const Npcs = global.HanoiNpcs;
 
   const WALK_SPEED = 290;
   const WALK_CYCLE = [1, 2, 3, 2];
@@ -13,7 +14,9 @@
       this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
       this.onZoneChange = opts.onZoneChange || null;
       this.onInteractSpot = opts.onInteractSpot || null;
+      this.onInteractNpc = opts.onInteractNpc || null;
       this.getHour = opts.getHour || (() => 8);
+      this.getWeather = opts.getWeather || (() => 'clear');
       this.getAppearance = opts.getAppearance || (() => ({
         mood: 65,
         hygiene: 85,
@@ -30,6 +33,8 @@
       this.facing = 1;
       this.targetX = null;
       this.pendingSpot = null;
+      this.pendingNpc = null;
+      this.hoveredNpcId = null;
       this.walkAnim = 0;
       this._lastWalkStep = -1;
       this.isMoving = false;
@@ -42,6 +47,7 @@
       this.walkFrames = [];
       this.outfitWalkCache = {};
       this.portraits = [];
+      this.zonePops = {};
 
       this._rafId = null;
       this._lastTime = 0;
@@ -52,6 +58,12 @@
         vy: -6 - Math.random() * 10,
         r: 1 + Math.random() * 1.8,
         a: 0.2 + Math.random() * 0.45
+      }));
+      this.rain = Array.from({ length: 65 }, () => ({
+        x: Math.random() * Zones.VIEW_W,
+        y: Math.random() * Zones.WORLD_H,
+        len: 10 + Math.random() * 12,
+        vy: 460 + Math.random() * 180
       }));
     }
 
@@ -133,6 +145,16 @@
       });
 
       if (this.canvas) {
+        this.canvas.addEventListener('mousemove', (e) => {
+          if (this.paused || !Npcs) return;
+          const rect = this.canvas.getBoundingClientRect();
+          const sx = ((e.clientX - rect.left) / rect.width) * Zones.VIEW_W;
+          const sy = ((e.clientY - rect.top) / rect.height) * Zones.WORLD_H;
+          const wx = sx + this.cameraX;
+          const hovered = this._findNpcAt(wx, sy);
+          this.hoveredNpcId = hovered ? hovered.id : null;
+        });
+
         this.canvas.addEventListener('click', (e) => {
           if (this.paused) return;
           const rect = this.canvas.getBoundingClientRect();
@@ -147,6 +169,29 @@
           }
           if (z.rightExit && sx > Zones.VIEW_W - 130 && sy > 480 && sy < 580) {
             this.walkTo(z.width - 16, null);
+            return;
+          }
+
+          // Check click on Named NPC for dialogue/guidance
+          const clickedNpc = this._findNpcAt(wx, sy);
+          if (clickedNpc) {
+            const npcX = typeof clickedNpc._x === 'number' ? clickedNpc._x : clickedNpc.x;
+            if (Math.abs(this.playerX - npcX) <= 95) {
+              if (typeof this.onInteractNpc === 'function') {
+                this.onInteractNpc(clickedNpc);
+              }
+            } else {
+              this.walkTo(npcX, null, clickedNpc);
+            }
+            return;
+          }
+
+          // Check click on passing ambient pedestrian for quick street chatter
+          const clickedWalker = this._findWalkerAt(wx, sy);
+          if (clickedWalker && Npcs) {
+            const lines = Npcs.AMBIENT_LINES;
+            clickedWalker.bubbleText = lines[Math.floor(Math.random() * lines.length)];
+            clickedWalker.bubbleTimer = 3.2;
             return;
           }
 
@@ -166,10 +211,38 @@
       }
     }
 
-    walkTo(x, spot = null) {
+    _getZonePopulation(zoneId) {
+      if (!Npcs) return null;
+      if (!this.zonePops[zoneId]) {
+        const z = Zones.getZone(zoneId);
+        this.zonePops[zoneId] = Npcs.createZonePopulation(z.width);
+      }
+      return this.zonePops[zoneId];
+    }
+
+    _findNpcAt(wx, sy) {
+      if (!Npcs || sy < 455 || sy > 675) return null;
+      for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
+        const nx = typeof npc._x === 'number' ? npc._x : npc.x;
+        if (Math.abs(wx - nx) <= 34) return npc;
+      }
+      return null;
+    }
+
+    _findWalkerAt(wx, sy) {
+      if (!Npcs || sy < 465 || sy > 670) return null;
+      const pop = this._getZonePopulation(this.zoneId);
+      for (const w of pop?.walkers || []) {
+        if (Math.abs(wx - w.x) <= 28) return w;
+      }
+      return null;
+    }
+
+    walkTo(x, spot = null, npc = null) {
       const z = Zones.getZone(this.zoneId);
       this.targetX = Math.max(12, Math.min(z.width - 12, x));
       this.pendingSpot = spot;
+      this.pendingNpc = npc;
     }
 
     moveToZone(zoneId, spawnX, opts = {}) {
@@ -259,7 +332,11 @@
           this.playerX = this.targetX;
           this.targetX = null;
           this.isMoving = false;
-          if (this.pendingSpot && typeof this.onInteractSpot === 'function') {
+          if (this.pendingNpc && typeof this.onInteractNpc === 'function') {
+            const npc = this.pendingNpc;
+            this.pendingNpc = null;
+            this.onInteractNpc(npc);
+          } else if (this.pendingSpot && typeof this.onInteractSpot === 'function') {
             const spot = this.pendingSpot;
             this.pendingSpot = null;
             this.onInteractSpot(spot);
@@ -308,6 +385,22 @@
         }
         if (d.x < 0) d.x = z.width;
         if (d.x > z.width) d.x = 0;
+      }
+
+      if (Npcs) {
+        const pop = this._getZonePopulation(this.zoneId);
+        Npcs.stepZonePopulation(pop, Npcs.getZoneNpcs(this.zoneId), z.width, dt);
+      }
+
+      if (this.getWeather() === 'rain') {
+        for (const r of this.rain) {
+          r.y += r.vy * dt;
+          r.x -= 65 * dt;
+          if (r.y > Zones.WORLD_H) {
+            r.y = -20;
+            r.x = Math.random() * (Zones.VIEW_W + 120);
+          }
+        }
       }
     }
 
@@ -369,10 +462,66 @@
         this._drawSpotMarker(ctx, sp, isNear, now);
       }
 
+      // Ambient pedestrians & named interactive Hanoi NPCs
+      if (Npcs) {
+        const pop = this._getZonePopulation(this.zoneId);
+        for (const w of pop?.walkers || []) {
+          Npcs.drawPainterlyPerson(ctx, w.x, Zones.SIDEWALK_Y + 21, {
+            colors: w.palette,
+            facing: w.dir,
+            anim: w.anim,
+            moving: true,
+            scale: 0.86,
+            hat: w.hasConicalHat ? 'conical' : null
+          });
+          if (w.bubbleText) {
+            Npcs.drawSpeechBubble(ctx, w.x, Zones.SIDEWALK_Y - 122, w.bubbleText);
+          }
+        }
+
+        for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
+          const nx = typeof npc._x === 'number' ? npc._x : npc.x;
+          const isNearNpc = Math.abs(this.playerX - nx) <= 95 || this.hoveredNpcId === npc.id;
+          Npcs.drawPainterlyPerson(ctx, nx, Zones.SIDEWALK_Y + 24, {
+            colors: npc.colors,
+            facing: this.playerX < nx ? -1 : 1,
+            anim: npc._anim || 0,
+            moving: (npc._pause || 0) <= 0,
+            scale: 0.93,
+            hat: npc.colors.hat,
+            isNamed: true,
+            highlighted: isNearNpc,
+            name: npc.name
+          });
+        }
+      }
+
       // Draw protagonist Minh
       this._drawPlayer(ctx, now);
 
+      // Foreground street traffic (motorbikes & bicycles)
+      if (Npcs) {
+        const pop = this._getZonePopulation(this.zoneId);
+        for (const t of pop?.traffic || []) {
+          Npcs.drawTrafficVehicle(ctx, t, Zones.SIDEWALK_Y + 26);
+        }
+      }
+
       ctx.restore();
+
+      // Hanoi drizzle rain overlay
+      if (this.getWeather() === 'rain') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(190, 212, 240, 0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (const r of this.rain) {
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - 4, r.y + r.len);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Time-of-day Hanoi atmospheric grading (screen space)
       const hour = this.getHour();

@@ -6,6 +6,7 @@
   const CFG = global.NobodyConfig;
   const Zones = global.HanoiZones;
   const World = global.HanoiWorld;
+  const Npcs = global.HanoiNpcs;
   const Loader = global.HanoiSpriteLoader;
   const Soundscape = global.HanoiSoundscape;
   const Tier1Minigames = global.NobodyTier1Minigames;
@@ -26,6 +27,7 @@
     init() {
       this.elDay = document.getElementById('hud-day');
       this.elClock = document.getElementById('hud-clock');
+      this.elWeather = document.getElementById('hud-weather');
       this.elZone = document.getElementById('hud-zone');
       this.elMoney = document.getElementById('hud-money');
       this.elDebt = document.getElementById('hud-debt');
@@ -46,6 +48,7 @@
       this.world = new World({
         canvas,
         getHour: () => this.sim.hour,
+        getWeather: () => this.sim.weather || 'clear',
         getAppearance: () => {
           const def = CFG.OUTFIT_DEFS?.[this.sim.outfit];
           return {
@@ -68,6 +71,10 @@
         onInteractSpot: (spot) => {
           this.sound?.playSfx('click');
           this.openSpotInteraction(spot);
+        },
+        onInteractNpc: (npc) => {
+          this.sound?.playSfx('click');
+          this.openNpcDialogue(npc);
         }
       });
 
@@ -292,6 +299,7 @@
 
       if (this.elDay) this.elDay.textContent = `Ngày ${this.sim.day}/${CFG.MAX_DAYS}`;
       if (this.elClock) this.elClock.textContent = this.sim.getFormattedClock();
+      if (this.elWeather && this.sim.getWeatherLabel) this.elWeather.textContent = this.sim.getWeatherLabel();
       if (this.elZone) this.elZone.textContent = z.name;
       if (this.elMoney) this.elMoney.textContent = fmt(this.sim.money);
       if (this.elDebt) this.elDebt.textContent = fmt(this.sim.debt);
@@ -929,6 +937,56 @@
       this.elModalBody.appendChild(actions);
     }
 
+    openNpcDialogue(npc) {
+      if (!npc || !Npcs) return;
+      const talkRes = this.sim.talkToNpc(npc.id, npc.name);
+      this.refreshAll();
+
+      this.openModal(`💬 ${npc.name}`, (body) => {
+        const role = document.createElement('p');
+        role.className = 'modal-note';
+        role.textContent = `${npc.role}${talkRes.firstToday ? ' • (+2 Tinh thần lần đầu trò chuyện hôm nay)' : ''}`;
+        body.appendChild(role);
+
+        const adviceList = Npcs.buildContextualAdvice(npc, this.sim, CFG);
+        const adviceBox = document.createElement('div');
+        adviceBox.className = 'mg-summary-box good';
+        adviceBox.innerHTML = `<strong>🧭 Chỉ dẫn cho Minh lúc này:</strong><p>${adviceList[0]}</p>`;
+        if (adviceList.length > 1) {
+          const extra = document.createElement('p');
+          extra.style.color = '#d4ccb8';
+          extra.textContent = adviceList[1];
+          adviceBox.appendChild(extra);
+        }
+        body.appendChild(adviceBox);
+
+        const replyBox = document.createElement('div');
+        replyBox.className = 'mg-feedback';
+        replyBox.textContent = npc.topics.work;
+        body.appendChild(replyBox);
+
+        const topics = document.createElement('div');
+        topics.className = 'mg-actions';
+        topics.appendChild(this._makeBtn('💼 Hỏi việc làm & kiếm tiền', 'primary', () => {
+          this.sound?.playSfx('click');
+          replyBox.textContent = npc.topics.work;
+        }));
+        topics.appendChild(this._makeBtn('🏠 Hỏi ăn ở & sinh tồn', '', () => {
+          this.sound?.playSfx('click');
+          replyBox.textContent = npc.topics.life;
+        }));
+        topics.appendChild(this._makeBtn('🗣️ Nghe chuyện phố cổ', '', () => {
+          this.sound?.playSfx('click');
+          replyBox.textContent = npc.topics.story;
+        }));
+        topics.appendChild(this._makeBtn('🗺️ Mở Bản Đồ [M]', '', () => {
+          this.closeModal();
+          this.openMapModal();
+        }));
+        body.appendChild(topics);
+      });
+    }
+
     openEndingModal() {
       const titles = {
         TURNAROUND_KING: 'ĐỔI ĐỜI GIỮA LÒNG HÀ NỘI!',
@@ -939,11 +997,18 @@
         TIME_UP_DEBT: 'HẾT HẠN 30 NGÀY'
       };
       const endKey = this.sim.flags.ending;
+      const oDef = CFG.OUTFIT_DEFS?.[this.sim.outfit];
+      const vDef = CFG.VEHICLE_DEFS?.[this.sim.vehicle];
       this.openModal(titles[endKey] || 'KẾT THÚC', (body) => {
-        const p = document.createElement('p');
-        p.className = 'modal-desc';
-        p.textContent = `Tổng kết Ngày ${this.sim.day}: Tiền mặt ${fmt(this.sim.money)} | Nợ còn lại ${fmt(this.sim.debt)}.`;
-        body.appendChild(p);
+        const box = document.createElement('div');
+        box.className = `mg-summary-box ${this.sim.isVictory() ? 'good' : 'danger'}`;
+        box.innerHTML = `
+          <strong>Tổng kết Ngày ${this.sim.day}/${CFG.MAX_DAYS}</strong>
+          <p>Tiền mặt: ${fmt(this.sim.money)} • Đã trả nợ: ${fmt(this.sim.totalDebtPaid)} • Nợ còn: ${fmt(this.sim.debt)}</p>
+          <p>Trang phục: ${oDef?.name || 'Mặc định'} • Xe: ${vDef?.name || 'Đi bộ'}</p>
+          <p>Chỉ số: Thể chất ${this.sim.skills.physical} | Giao tiếp ${this.sim.skills.social} | Kỹ thuật ${this.sim.skills.craft} | Vận hành ${this.sim.skills.logistics} | Khéo léo ${this.sim.skills.dexterity} | Thông minh ${this.sim.skills.intelligence}</p>
+        `;
+        body.appendChild(box);
         body.appendChild(this._makeBtn('↻ Chơi Lại Từ Ngày 1', 'primary', () => {
           document.getElementById('btn-reset')?.click();
         }));

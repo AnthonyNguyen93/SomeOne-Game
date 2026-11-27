@@ -70,6 +70,9 @@
       this.gambledToday = false;
       this.gambleStreak = 0;
       this.lastLotteryResult = null;
+      this.weather = 'clear'; // 'clear' | 'breeze' | 'rain'
+      this.dailyEvent = null;
+      this.talkedNpcsToday = [];
 
       this.flags = {
         overdueStrikes: 0,
@@ -386,6 +389,47 @@
       }
       this._checkVitalCollapse();
       return { ok: true, fulfilledWishlist };
+    }
+
+    getWeatherLabel() {
+      if (this.weather === 'rain') return '🌧️ Mưa phùn Hà Nội';
+      if (this.weather === 'breeze') return '🍃 Gió mát Bờ Hồ';
+      return '☀️ Nắng nhẹ phố cổ';
+    }
+
+    talkToNpc(npcId, npcName) {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      if (!Array.isArray(this.talkedNpcsToday)) this.talkedNpcsToday = [];
+      const firstToday = !this.talkedNpcsToday.includes(npcId);
+      if (firstToday) {
+        this.talkedNpcsToday.push(npcId);
+        this.mood = clamp(this.mood + 2);
+        this.addLog(`Trò chuyện hỏi thăm ${npcName || npcId}, nghe nhiều chỉ dẫn hữu ích (+2 Tinh thần).`, 'info');
+      }
+      return { ok: true, firstToday };
+    }
+
+    rollDailyWeatherAndEvent(rng = Math.random) {
+      const wr = rng();
+      this.weather = wr < 0.28 ? 'rain' : (wr < 0.65 ? 'breeze' : 'clear');
+      this.dailyEvent = null;
+
+      const er = rng();
+      if (er < 0.12) {
+        this.money += 50000;
+        this.mood = clamp(this.mood + 4);
+        this.dailyEvent = 'Nhặt được 50.000đ ai đánh rơi đầu ngõ (+4 Tinh thần).';
+        this.addLog(`Biến cố sáng sớm: ${this.dailyEvent}`, 'good');
+      } else if (er < 0.24) {
+        this.mood = clamp(this.mood + 8);
+        this.dailyEvent = 'Mẹ ở quê gọi điện hỏi thăm dặn giữ gìn sức khỏe (+8 Tinh thần).';
+        this.addLog(`Biến cố sáng sớm: ${this.dailyEvent}`, 'good');
+      } else if (er < 0.34 && this.weather === 'rain') {
+        this.mood = clamp(this.mood - 4);
+        this.dailyEvent = 'Trời mưa phùn ẩm ướt phố cổ, đi lại ngoài đường hơi uể oải (-4 Tinh thần).';
+        this.addLog(`Thời tiết: ${this.dailyEvent}`, 'warn');
+      }
+      return { weather: this.weather, event: this.dailyEvent };
     }
 
     equipOutfit(outfitId) {
@@ -948,7 +992,9 @@
       this.hour = CFG.START_HOUR;
       this.lotteryDrawnToday = false;
       this.gambledToday = false;
-      this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội.`, 'info');
+      this.talkedNpcsToday = [];
+      this.rollDailyWeatherAndEvent();
+      this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội (${this.getWeatherLabel()}).`, 'info');
       return { ok: true, ended: false };
     }
 
@@ -979,6 +1025,9 @@
         gambledToday: this.gambledToday,
         gambleStreak: this.gambleStreak,
         lastLotteryResult: this.lastLotteryResult,
+        weather: this.weather,
+        dailyEvent: this.dailyEvent,
+        talkedNpcsToday: [...(this.talkedNpcsToday || [])],
         flags: {
           ...this.flags,
           completedSideStories: [...(this.flags.completedSideStories || [])]
@@ -1002,6 +1051,9 @@
         }
       }
       if (typeof data.vehicle === 'string') this.vehicle = data.vehicle;
+      if (typeof data.weather === 'string') this.weather = data.weather;
+      if (typeof data.dailyEvent === 'string' || data.dailyEvent === null) this.dailyEvent = data.dailyEvent;
+      if (Array.isArray(data.talkedNpcsToday)) this.talkedNpcsToday = data.talkedNpcsToday;
       if (typeof data.outfit === 'string' && CFG.OUTFIT_DEFS?.[data.outfit]) this.outfit = data.outfit;
       if (Array.isArray(data.ownedOutfits)) {
         const valid = data.ownedOutfits.filter((id) => Boolean(CFG.OUTFIT_DEFS?.[id]));
