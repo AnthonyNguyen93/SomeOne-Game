@@ -66,7 +66,18 @@
           this.sound?.playSfx('transition');
           this.renderHUD();
           this.sim.addLog(`Đi tới khu vực: ${z.name}.`, 'info');
+          if (z.id === 'night_alley' && this.sim.hour < 18) {
+            this.sim.addLog('Ngõ Đèn Mờ ban ngày đang đóng cửa (chỉ mở từ 18:00–24:00).', 'warn');
+          }
           this.renderLogs();
+          // Auto-open lodging when arriving home via 🏠 Về Trọ button
+          if (this._pendingLodgingOpen && z.id === 'alley') {
+            this._pendingLodgingOpen = false;
+            requestAnimationFrame(() => {
+              const lodgingSpot = Zones.getZone('alley').spots.find((s) => s.id === 'lodging');
+              if (lodgingSpot) this.openSpotInteraction(lodgingSpot);
+            });
+          }
         },
         onInteractSpot: (spot) => {
           this.sound?.playSfx('click');
@@ -114,6 +125,7 @@
           const lodgingSpot = Zones.getZone('alley').spots.find((s) => s.id === 'lodging');
           if (lodgingSpot) this.openSpotInteraction(lodgingSpot);
         } else {
+          this._pendingLodgingOpen = true;
           this.world.moveToZone('alley', 360, { travelHint: '🏠 Đang về Ngõ Trọ nghỉ ngơi...' });
         }
       });
@@ -176,6 +188,7 @@
       });
 
       document.getElementById('btn-reset')?.addEventListener('click', () => {
+        this._pendingLodgingOpen = false;
         this.sim.reset();
         this.sim.saveToStorage();
         this.world.moveToZone('alley', 360, { instant: true });
@@ -194,6 +207,7 @@
 
     travelToZone(targetId, mode = this.travelMode, freeQuick = false) {
       if (this.sim.isGameOver()) return;
+      this._pendingLodgingOpen = false;
       if (freeQuick) {
         this.world.moveToZone(targetId, 420, { travelHint: '🚶 Đang đi bộ sang...' });
         this.closeMapModal();
@@ -507,7 +521,9 @@
           info.className = 'modal-note';
           info.textContent = `Chỗ ở hiện tại: ${tier.name} (${fmt(tier.rentPerNight)}/đêm) • Sạch sẽ: ${this.sim.hygiene}/100.`;
           body.appendChild(info);
-          actions.appendChild(this._makeBtn('💤 Chợp mắt nghỉ lấy sức (0đ • +24 Thể lực • 2h)', '', () => {
+          const napStam = 18 + (tier.id * 6);
+          const napMood = 4 + (tier.id * 2);
+          actions.appendChild(this._makeBtn(`💤 Chợp mắt nghỉ lấy sức (0đ • +${napStam} Thể lực, +${napMood} Tinh thần • 2h)`, '', () => {
             this.sim.restAtLodging();
             this.sound?.playSfx('click');
             this.closeModal();
@@ -798,10 +814,27 @@
               this.refreshAll();
             }));
           }
+        } else if (spot.id === 'home_gate') {
+          const note = document.createElement('p');
+          note.className = 'modal-note';
+          note.textContent = 'Trước hiên ngôi nhà gạch cũ rêu phong, hàng xóm phố cổ hay ngồi hóng mát trò chuyện, bàn tán chuyện làm ăn và giá cả chợ búa.';
+          body.appendChild(note);
+
+          actions.appendChild(this._makeBtn('👂 Hỏi thăm tin tức phố cổ (+2 Tinh thần lần đầu/ngày với Chú Hùng)', 'primary', () => {
+            this.closeModal();
+            const chuHung = Npcs?.NAMED_NPCS?.chu_hung;
+            if (chuHung) {
+              this.openNpcDialogue(chuHung);
+            }
+          }));
+          actions.appendChild(this._makeBtn('📜 Xem Bảng Nhiệm Vụ & Mục Tiêu', '', () => {
+            this.closeModal();
+            this.openQuestsModal();
+          }));
         } else {
           const note = document.createElement('p');
           note.className = 'modal-note';
-          note.textContent = 'Khu vực cốt truyện & NPC sẽ mở rộng đầy đủ ở Module M5.';
+          note.textContent = spot.desc || 'Không có hoạt động đặc biệt tại đây.';
           body.appendChild(note);
         }
 

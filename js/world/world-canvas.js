@@ -209,9 +209,13 @@
     }
 
     _findNpcAt(wx, sy) {
-      if (!Npcs || sy < 455 || sy > 675) return null;
+      if (!Npcs) return null;
       for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
-        if (Math.abs(wx - npc.x) <= 34) return npc;
+        if (npc.useBackgroundFigure) {
+          if (sy >= 285 && sy <= 610 && Math.abs(wx - npc.x) <= 50) return npc;
+        } else {
+          if (sy >= 455 && sy <= 675 && Math.abs(wx - npc.x) <= 34) return npc;
+        }
       }
       return null;
     }
@@ -825,7 +829,8 @@
       ctx.font = isHighlighted ? 'bold 12.5px system-ui, sans-serif' : '600 11.5px system-ui, sans-serif';
       const label = `💬 ${npc.name}`;
       const tw = ctx.measureText(label).width + 14;
-      const by = footY - 196;
+      // For background figures painted higher on doorway steps, place tag directly above their head
+      const by = npc.useBackgroundFigure ? 296 : footY - 196;
       ctx.fillStyle = isHighlighted ? 'rgba(28, 24, 16, 0.92)' : 'rgba(16, 18, 25, 0.72)';
       ctx.strokeStyle = isHighlighted ? '#f3c86b' : 'rgba(229, 184, 105, 0.42)';
       ctx.lineWidth = 1.2;

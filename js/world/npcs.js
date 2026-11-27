@@ -7,7 +7,7 @@
       zoneId: 'alley',
       name: 'Bà Tâm (Chủ trọ)',
       role: 'Chủ xóm trọ ngõ sâu',
-      x: 825,
+      x: 785,
       spriteIdx: 1,
       tint: { r: 78, g: 82, b: 98, strength: 0.55 },
       topics: {
