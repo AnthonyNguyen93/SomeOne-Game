@@ -3,85 +3,84 @@
 ## 1. Objective
 Build a grounded, atmospheric 2D side-scrolling life-survival & narrative RPG inspired by *Nobody: The Turnaround* (大多數), localized authentically to **Hanoi Old Quarter (Phố cổ Hà Nội)**.
 
-The player steps into the shoes of **Nguyễn Văn Minh** (22 years old), a young man from the countryside arriving in Hanoi with minimal savings and a crushing **15,000,000 VNĐ** family debt that must be managed and repaid over a **30-day** first chapter while surviving daily expenses, physical fatigue, psychological stress, and moral dilemmas.
-
-### Target Experience & Quality Bar
-- **Visual Style:** Gritty, grounded 2D hand-painted realism with nostalgic Hanoi Old Quarter urban atmosphere (weathered yellow lime walls, moss-tiled tube-house roofs, tangled overhead power lines, green wooden shutters, narrow *ngõ nhỏ*, sidewalk iced-tea stalls).
-- **Gameplay Loop:** Time-slotted days (Sáng / Trưa / Chiều / Tối / Đêm), 2D street walking with interactive shops/job sites, skill-based job minigames, survival stats balance, NPC storylines, random city events, and multiple endings.
-- **Modular Quality Control:** Every module (`M0` → `M6`) has independent automated unit tests and a browser/visual verification gate before progressing.
+The player plays as **Nguyễn Văn Minh** (22 years old), a young man from the countryside arriving in Hanoi with minimal savings (`350,000đ`) and a **15,000,000 VNĐ** family debt to repay over **30 days** in Chapter 1, while managing physical health, psychological mood, hunger, injuries, lodging, vocational skills, and street temptations.
 
 ---
 
-## 2. Locked Assumptions
-1. **Runtime:** Web application (`HTML5 + CSS + Vanilla JS + Canvas`), running smoothly at 60 FPS in desktop browsers and directly testable locally (`node server.js` or `index.html`).
-2. **Perspective:** 2D side-scrolling street map divided into connected Hanoi Old Quarter zones (`Ngõ Trọ` → `Mặt Phố Cổ & Trà Đá` → `Công Trường` → `Chợ Đồng Xuân / Bến Xe`).
-3. **Scope (Chapter 1 — "Vòng Xoáy Nợ Nần", 30 Days):** Complete 30-day survival & debt-repayment campaign with weekly debt installments, progression from manual labor to skilled work, and 4 distinct endings.
-4. **Language:** Vietnamese UI, authentic northern Vietnamese street dialogue, VNĐ currency (`k` / `tr`).
+## 2. Core Design Pillars (Updated Per User Direction)
+1. **Long Flexible Scrolling Streets + Overview Map (`[M]`):**
+   - Each Hanoi zone supports arbitrary horizontal length (`2400px–3200px`) with smooth camera tracking following Minh along the sidewalk, driven purely by modular segment/spot data (`zones.js`).
+   - A dedicated **Hanoi Old Quarter Overview Map (`[M]`)** shows all 6 interconnected districts, active jobs/requirements, entertainment park, and lets players travel via **Walking** (free, costs time + slight stamina), **City Bus** (`7,000đ`, medium speed), or **Xe Ôm** (`20,000đ`, instant).
+2. **8 Distinct Hanoi Jobs With Real Skill & Risk/Reward Challenges:**
+   - Every job uses an interactive minigame with explicit entry requirements, performance-based pay, and realistic failure/injury risks.
+3. **Park, Folk Fair Games & Northern Lottery (Giải trí – Giết thời gian – Cá độ):**
+   - **Vườn Hoa & Bờ Hồ Công Viên** provides free/cheap stress relief plus fairground mini-gambling (**Ném vòng**, **Bầu Cua Tôm Cá**), and sidewalk **Ghi Lô Đề** settles daily at `19:00` with authentic Northern payout odds and psychological *win/loss* consequences.
 
 ---
 
-## 3. Capability Map & Build Order
+## 3. Expanded 6-Zone Hanoi Map Layout
 
-| Module ID | Responsibility | Depends On | Quality Gate (Verify Before Next) |
+| Zone ID | Name | Length | Key Locations & Activities |
 |---|---|---|---|
-| `M0-benchmark` | `SPEC.md`, Hanoi Old Quarter street benchmark art, Protagonist character sheet | — | Visual review of street mood + character authenticity |
-| `M1-core-sim` | Day/Time clock, player stats (`money`, `stamina`, `mood`, `hunger`, `health`, `debt`, `skills`), weekly debt checks, Save/Load (`localStorage`) | `M0-benchmark` | Node unit tests passing for stat clamping, fatigue/depression game-over, weekly debt math, save/load roundtrip |
-| `M2-hanoi-world` | 4 connected Hanoi street zones with painted 2D parallax layers, protagonist walk/idle animation, building entrances & map transitions | `M1-core-sim` | Browser verification: 60 FPS smooth walking left/right across all 4 zones, zero clipping, crisp art alignment |
-| `M3-jobs-minigames` | 5 tiered jobs (`Nhặt ve chai`, `Phát tờ rơi`, `Phụ hồ công trường`, `Chạy Shipper`, `Thợ sửa xe`) + interactive minigames | `M1-core-sim` | Unit tests + browser playtest of each minigame (scoring, stamina cost, skill XP, no softlocks) |
-| `M4-life-economy` | Street meals (`Cơm bình dân`, `Bánh mì`, `Trà đá`), lodging tiers (`Giường tầng ổ chuột` → `Phòng trọ khép kín`), clinic/pharmacy, vocational training | `M1-core-sim` | Simulation balance test proving a careful player can survive & clear 15M debt in 30 days without exploits |
-| `M5-story-npcs` | Core NPCs (`Bà Lan Chủ Trọ`, `Chú Hùng Trà Đá`, `Cai Thầu Tuấn`, `Tay Đòi Nợ`, `Em Gái Mai`), 30-day story beats, random events, 4 endings | `M1-core-sim`, `M2-hanoi-world` | Automated branching tests + browser verification of dialog choices and ending screens |
-| `M6-audio-polish` | Ambient Hanoi street soundscape (cicadas, distant motorbikes, street vendors, acoustic guitar/bamboo flute), UX polish, full QA | All modules | End-to-end multi-day browser playthrough, 0 console errors, responsive UI |
-
-**Build Order:** `M0-benchmark` → `M1-core-sim` → `M2-hanoi-world` → `M3-jobs-minigames` & `M4-life-economy` → `M5-story-npcs` → `M6-audio-polish`
+| `alley` | **Ngõ Trọ Bình Dân** | `1920px` | Phòng trọ (ngủ/nâng cấp), Bể nước chung, Bảng tin & Sổ trả nợ / Gọi về quê |
+| `street` | **Mặt Phố Cổ & Ẩm Thực** | `2880px` | Quán Trà Đá Chú Hùng (+ Ghi Lô Đề), Cơm Bình Dân, Quán Phở/Bún Chả (**Bưng bê**), Tiệm Cafe – Trà Sữa (**Pha chế**) |
+| `parking_office` | **Phố Văn Phòng & Bãi Xe** | `2560px` | Bãi **Trông xe máy**, Ngã tư **Phát tờ rơi**, Tiệm bánh mì / Đồ uống nhanh |
+| `construction` | **Công Trường & Phế Liệu** | `2560px` | Công trường **Phụ hồ**, Bãi **Thu mua ve chai**, Điểm nghỉ công nhân |
+| `market` | **Chợ, Tiệm Sửa Xe & Bến Xe** | `2880px` | Tiệm **Sửa xe & Học nghề**, Trạm **Shipper Phố Cổ**, Nhà thuốc (chữa chấn thương), Sạp đồ dùng |
+| `park` | **Công Viên & Bờ Hồ** | `2560px` | Ghế đá hóng gió, Xà đơn tập thể lực, Sạp **Ném vòng**, Sới **Bầu Cua Tôm Cá** |
 
 ---
 
-## 4. Core Simulation Design (`M1` Preview)
-- **Daily Clock:** Each day runs from `06:00` to `24:00` (`4` main 4-hour blocks + evening rest). Working consumes `1` time block + Stamina + Hunger.
-- **Primary Stats (`0–100` except Money/Debt):**
-  - **Tiền mặt (`money`):** Starts at `350,000đ`.
-  - **Nợ gia đình (`debt`):** Starts at `15,000,000đ` (weekly minimum interest/installment due every Day 7, 14, 21, and full payoff check on Day 30).
-  - **Thể lực (`stamina`):** Depleted by manual work; restored by sleep & food. Hitting `0` risks fainting (hospital fee + lost day).
-  - **Tinh thần (`mood`):** Drops from harsh rejections, low-tier slums, debt threats, or skipping relaxation; hitting `0` triggers severe burnout/depression ending.
-  - **Sức khỏe (`health`):** Drops if working while exhausted/hungry or sleeping outdoors; healed at *Trạm Xá / Nhà Thuốc*.
-  - **Độ no (`hunger`):** Drops across time blocks; eating *Cơm bụi / Bánh mì* restores it.
-- **Skills (`0–100`):** `Thể chất` (Physical), `Giao tiếp` (Social), `Kỹ thuật` (Craft/Repair), `Vận hành` (Driving/Logistics). Higher levels unlock better-paying jobs and lower injury risk.
+## 4. Job Roster, Requirements & Challenge/Risk Matrix (8 Jobs)
+
+| Tier | Job | Entry Requirement | Minigame Challenge | Success Pay (4h) | Failure / Risk Consequence |
+|---|---|---|---|---|---|
+| **1** | **Nhặt ve chai** | None | Sort valuable recyclables quickly, avoid broken glass/needles | `150k–260k` + Craft XP | Touching glass causes **Đứt tay** (`-8 Health`, `-6 Mood`) |
+| **1** | **Phát tờ rơi** | None | Target receptive pedestrians, avoid busy guards/angry commuters | `190k–300k` + Social XP | Caught by security: flyers confiscated (`-50%` pay, `-10 Mood`) |
+| **1** | **Trông xe máy** | None | Issue matching numbered chalk/paper tickets & return exact bike during rush | `220k–340k` + Social/Log XP | Wrong bike/scratched mirror penalty (`-80k` to `-150k`, `-12 Mood`) |
+| **1** | **Phụ hồ công trường** | `Physical >= 5`, `Health >= 40` | Timing & balance meter carrying bricks/mortar without dropping | `300k–460k` + Physical XP | Dropped stack: pay docked `-60k`, risk **Đau lưng** (`-12 Health`) |
+| **2** | **Bưng bê quán ăn** | `Social >= 12` | Memorize multi-table orders (`Phở, Bún chả, Trà đá`) & deliver fast | `340k–520k` + Social XP | Wrong table / spilled bowl: pay docked, `-10 Mood`, `-3 Rep` |
+| **2** | **Pha chế Trà sữa – Cafe** | `Craft >= 12` or `Barista Cert (150k)` | Build drink recipes in exact order under queue timer | `380k–580k` + Craft XP | Ruined drink deducted (`-30k` ingredient penalty) |
+| **3** | **Chạy Shipper Phố Cổ** | `Logistics >= 15`, Bike (`60k/day` rent or `3.5M` buy), `Delivery Cert` | Route across 36-street mini-map avoiding roadblocks/jams before timer ends | `480k–750k` + Logistics XP | Late/cancelled order penalty (`-50k`, `-4 Rep`, `-8 Mood`) |
+| **3** | **Thợ sửa xe máy** | `Craft >= 22`, `Repair Cert (400k)` | Diagnose symptom + apply 3-step repair tools in proper sequence | `550k–850k` + Craft XP | Wrong diagnosis wastes parts (`-70k` shop deduction) |
 
 ---
 
-## 5. Hanoi Old Quarter Art Style Bible
-- **Color Palette:**
-  - Sun-bleached & rain-stained mustard yellow walls (`#b8934b`, `#7d6131`)
-  - Mossy dark terracotta roof tiles (`#5a3126`, `#4a5a3a`)
-  - Oxidized teal-green wooden shutters (`#2b5446`)
-  - Warm tungsten bulb / neon glow against twilight slate-blue sky (`#1b2333` → `#3a3240`)
-- **Signature Props:** Concrete utility poles wrapped in tangled black cables, hand-painted signage (`TRÀ ĐÁ`, `CƠM BÌNH DÂN`, `SỬA XE`), blue plastic stools, cracked concrete sidewalks, battered *Wave/Dream*-style motorbikes, metal roll-up doors.
-- **Protagonist Silhouette:** Lean 22-year-old Vietnamese youth, tired yet determined eyes, messy dark hair, faded olive/grey utility jacket over plain undershirt, dark work trousers, dusty canvas shoes.
+## 5. Entertainment, Risk & Northern Lottery Mechanics (`M4` + `M1.5`)
+1. **Free / Low-Cost Park Recovery:**
+   - **Ngồi ghế đá công viên (1h, 0đ):** `+6 Mood`, `+4 Stamina`.
+   - **Tập xà đơn / Chạy bộ (1h, 0đ):** `+2 Physical`, `+3 Health`, `-10 Stamina`, `-6 Hunger`.
+   - **Ngồi xem các cụ đánh cờ (1h, 0đ):** `+1 Social`, `+5 Mood`.
+2. **Sạp Ném Vòng Hội Chợ (15.000đ/lượt, 1h):**
+   - Skill-based aim & power bar minigame (`3` rings/turn).
+   - Small bottle hit: `+30.000đ`, `+3 Mood`; Medium prize: `+70.000đ`, `+6 Mood`; Grand bottle jackpot: `+180.000đ`, `+12 Mood`; Miss all: lose `15.000đ`, `-3 Mood`.
+3. **Sới Bầu Cua Tôm Cá (Cược 10k / 20k / 50k / 100k, 1h):**
+   - Choose 1–3 symbols (`Bầu, Cua, Tôm, Cá, Gà, Nai`) and shake 3 dice.
+   - Match 1/2/3 dice = win `1x / 2x / 3x` stake + original stake back (`+5` to `+12 Mood`). Lose = forfeit stake (`-5 Mood`).
+4. **Ghi Lô Đề Vỉa Hè (Mua ban ngày `06:00–18:00`, Quay số lúc `19:00`):**
+   - **Đánh Đề (2 số cuối Giải ĐB):** Chọn 1 số `00–99`, cược `10k–200k`. Trúng (`1/100`) ăn **70x** (`+25 Mood`, hiệu ứng *Hưng phấn* hoặc *Say máu đỏ đen* nếu chơi liên tiếp). Trượt mất cược (`-6 Mood`).
+   - **Đánh Lô (Chuẩn miền Bắc):** `1 điểm = 23.000đ` (tối đa `10 điểm/ngày` trong Chương 1). Quay 27 giải (`00–99`); mỗi nháy trùng 2 số cuối ăn **80.000đ/điểm** (`+10 Mood`). Trượt mất tiền (`-6 Mood`).
+   - **Rủi ro nghiện cờ bạc (Consequence):** Đánh bạc/lô đề thắng lớn hoặc thua quá `3` lần liên tiếp gắn trạng thái **Say máu đỏ đen** (`-8 Mood` mỗi ngày không đánh, giảm nhẹ hiệu suất tập trung khi học/làm cho đến khi nghỉ ngơi giải tỏa ở công viên).
 
 ---
 
-## 6. Project Structure & Commands
-```text
-nobody-hanoi/
-  SPEC.md               # Source-of-truth specification
-  index.html            # Main game shell
-  styles.css            # Gritty realistic UI theme
-  server.js             # Local static test server (port 4175)
-  assets/               # Hand-painted Hanoi scenes & character art
-  js/
-    core/               # M1 simulation state, clock, economy, save/load
-    world/              # M2 street renderer, camera, character movement
-    jobs/               # M3 minigames
-    story/              # M5 events, NPCs, dialogues, endings
-    audio.js            # M6 Web Audio ambient & SFX
-  tests/                # Automated Node unit & balance tests
-```
-- **Test Command:** `node --test "C:\Users\ADMIN\.gemini\antigravity\scratch\nobody-hanoi\tests\*.test.js"`
-- **Local Server:** `node "C:\Users\ADMIN\.gemini\antigravity\scratch\nobody-hanoi\server.js"` (`http://127.0.0.1:4175`)
+## 6. Revised Step-by-Step Build Roadmap (Quality-Gated)
+
+| Step / Module | Scope | Depends On | Quality Gate |
+|---|---|---|---|
+| **M0** | Initial Spec & Hanoi Art Benchmarks | — | ✅ Approved |
+| **M1** | Core Sim v1 (Clock, Vitals, Debt, Save/Load) | M0 | ✅ 5/5 tests |
+| **M2** | World v1 (4 `1280px` scenes + Walk Sprites + HUD) | M1 | ✅ 8/8 tests & Browser QA |
+| **M1.5** | **Core Sim v2:** Status effects (`injured`, `gamblerRush`), Bike rental/ownership, Daily 19:00 Lottery engine, Job risk hooks | M1 | Unit + 30-day balance tests (both honest grind & risky gamble paths) |
+| **M2.5** | **World v2:** Long scrolling street camera (`2560px+` per zone), new **Park** & **Parking/Office** art, **Hanoi Overview Map (`[M]`)** with Walk/Bus/Xe Ôm | M1.5, M2 | Browser QA: smooth camera scroll across 6 zones + fast-travel Map |
+| **M3-A** | **4 Tier-1 Jobs Minigames:** Ve chai, Phát tờ rơi, Trông xe máy, Phụ hồ (with real injury/penalty risks) | M1.5, M2.5 | Unit + Browser playtest of all 4 minigames |
+| **M3-B** | **4 Tier-2 & 3 Jobs Minigames:** Bưng bê quán ăn, Pha chế Trà sữa/Cafe, Shipper mini-map, Thợ sửa xe | M3-A | Unit + Browser playtest of all 4 minigames |
+| **M4** | **Park, Folk Games, Lottery & Economy:** Ném vòng, Bầu Cua, Lô Đề 19h draw, Vocational school, Clinic, Lodging upgrades | M1.5, M2.5 | Balance test & Browser QA of gambling/economy edge cases |
+| **M5** | **Living Streets, NPCs & 30-Day Story:** Ambient pedestrians/traffic/weather, NPC schedules & dialogues, random city events, 4+ endings | M3-B, M4 | Full branching & ending test suite |
+| **M6** | **Hanoi Soundscape & Final Polish:** Ambient street audio, SFX, full 30-day playthrough QA | M5 | End-to-end playthrough & zero console errors |
 
 ---
 
-## 7. Boundaries
-- **Always do:** Run automated tests after every module change; visually verify new scenes/art with `read_file` and browser QA before advancing to the next module.
-- **Ask first:** Changing core scope beyond 30-day Chapter 1 or adding external third-party backend dependencies.
-- **Never do:** Skip quality gates between modules, invent unverified assets, or leave blocking softlocks in economy/story loops.
+## 7. Commands
+- **Run all tests:** `node --test "C:\Users\ADMIN\.gemini\antigravity\scratch\nobody-hanoi\tests\*.test.js"`
+- **Start local server:** `node "C:\Users\ADMIN\.gemini\antigravity\scratch\nobody-hanoi\server.js"` (`http://127.0.0.1:4175`)

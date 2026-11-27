@@ -2,28 +2,28 @@
 
 Tựa game mô phỏng sinh tồn đô thị & cốt truyện 2D phong cách **Nobody: The Turnaround**, lấy bối cảnh **Phố cổ Hà Nội**.
 
-Bạn vào vai **Minh** (22 tuổi), thanh niên từ quê lên Hà Nội mang theo khoản nợ gia đình **15.000.000đ**, phải tự lực mưu sinh qua từng ngày, giữ gìn thể lực – tinh thần và tìm đường đổi đời trong **30 ngày** của Chương 1.
+Bạn vào vai **Minh** (22 tuổi), thanh niên từ quê lên Hà Nội mang theo khoản nợ gia đình **15.000.000đ**, phải tự lực mưu sinh qua từng ngày, giữ gìn thể lực – tinh thần, né cạm bẫy đỏ đen và tìm đường đổi đời trong **30 ngày** của Chương 1.
 
-## Lộ Trình Phát Triển Theo Module
+## Lộ Trình Phát Triển Theo Bước (Quality-Gated)
 
-| Module | Trạng thái | Nội dung |
+| Bước / Module | Trạng thái | Nội dung |
 |---|---|---|
-| **M0 — Spec & Art Benchmark** | ✅ Hoàn thành | [SPEC.md](SPEC.md), tranh mẫu Phố cổ Hà Nội & thiết kế nhân vật Minh |
-| **M1 — `core-sim`** | ✅ Hoàn thành | Đồng hồ Ngày/Giờ, chỉ số sinh tồn, cơ chế nợ 30 ngày, Save/Load, test cân bằng |
-| **M2 — `hanoi-world`** | ✅ Hoàn thành | Bản đồ 4 khu Phố cổ Hà Nội, tách nền sprite, di chuyển 2D 60 FPS & HUD sống |
-| **M3 — `jobs-minigames`** | ⏳ Chờ | 5 nghề từ phụ hồ, ve chai, phát tờ rơi tới Shipper, thợ sửa xe |
-| **M4 — `life-economy`** | ⏳ Chờ | Cơm bình dân, trà đá vỉa hè, nâng cấp phòng trọ, học nghề |
-| **M5 — `story-npcs`** | ⏳ Chờ | NPC Phố cổ, sự kiện ngẫu nhiên hàng ngày & 4 cái kết |
-| **M6 — `audio-polish`** | ⏳ Chờ | Âm thanh đường phố Hà Nội, nhạc nền mộc & playtest tổng |
+| **M0 — Art Benchmark** | ✅ Hoàn thành | Phong cách tranh Phố cổ Hà Nội & thiết kế nhân vật Minh |
+| **M1 — `core-sim` v1** | ✅ Hoàn thành | Đồng hồ Ngày/Giờ, chỉ số sinh tồn, cơ chế nợ 30 ngày, Save/Load |
+| **M2 — `hanoi-world` v1** | ✅ Hoàn thành | 4 khu Phố cổ, tách nền sprite đi bộ 60 FPS & HUD cơ bản |
+| **M1.5 — `core-sim` v2** | ⏳ Tiếp theo | Chấn thương, hiệu ứng tâm lý, thuê/mua xe máy, quay số Lô Đề 19h, luật rủi ro 8 nghề |
+| **M2.5 — `hanoi-world` v2** | ⏳ Chờ | Phố dài cuộn camera (6 khu gồm cả **Công Viên Bờ Hồ** & **Phố Bãi Xe**), **Bản đồ `[M]`** (Đi bộ/Xe buýt/Xe ôm) |
+| **M3-A — 4 Nghề Bậc 1** | ⏳ Chờ | Minigame & rủi ro thật: *Ve chai, Phát tờ rơi, Trông xe máy, Phụ hồ* |
+| **M3-B — 4 Nghề Bậc 2–3** | ⏳ Chờ | Minigame & rủi ro thật: *Bưng bê quán ăn, Pha chế Trà sữa–Cafe, Shipper, Sửa xe* |
+| **M4 — Công viên, Lô đề & Kinh tế** | ⏳ Chờ | *Ném vòng, Bầu Cua Tôm Cá, Lô Đề 19h*, học nghề, nhà thuốc, nâng cấp trọ |
+| **M5 — NPC & Cốt truyện** | ⏳ Chờ | NPC sống động trên phố, xe cộ/thời tiết, biến cố 30 ngày & đa kết cục |
+| **M6 — Âm thanh & Tổng duyệt** | ⏳ Chờ | Âm thanh đường phố Hà Nội, nhạc nền mộc & playtest tổng |
 
-## Chạy Kiểm Thử & Xem Mẫu Tại Nhà
-
-Yêu cầu cài sẵn **Node.js (>= 20)**:
+## Chạy Kiểm Thử & Xem Trên Máy Nhà
 
 ```bash
-# Chạy toàn bộ unit test cho các module đã hoàn thành
+git pull
 node --test tests/*.test.js
-
-# Chạy server xem tranh mẫu / chạy game trên trình duyệt (http://127.0.0.1:4175)
 node server.js
 ```
+Mở trình duyệt vào `http://127.0.0.1:4175`.
