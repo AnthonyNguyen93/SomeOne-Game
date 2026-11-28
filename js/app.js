@@ -48,6 +48,10 @@
       this.elStoryObjective = document.getElementById('story-objective');
       this.elPinBadge = document.getElementById('pin-badge');
       this.elUnpinBtn = document.getElementById('btn-unpin');
+      this.elTopHud = document.querySelector('.top-hud');
+      this.elHudUtils = document.getElementById('hud-utils');
+      this.elMobileToolsBtn = document.getElementById('btn-hud-tools');
+      this.elMobileZoneSelect = document.getElementById('mobile-zone-select');
 
       const canvas = document.getElementById('world-canvas');
       this.world = new World({
@@ -177,6 +181,21 @@
           this.travelToZone(zid, this.travelMode);
           btn.blur();
         });
+      });
+
+      this.elMobileZoneSelect?.addEventListener('change', (e) => {
+        const zid = e.target.value;
+        if (zid && this.world && zid !== this.world.zoneId) {
+          this.travelToZone(zid, this.travelMode);
+        }
+        e.target.blur();
+      });
+
+      this.elMobileToolsBtn?.addEventListener('click', () => {
+        if (!this.elHudUtils) return;
+        const open = this.elHudUtils.classList.toggle('open');
+        this.elMobileToolsBtn.setAttribute('aria-expanded', String(open));
+        this.elMobileToolsBtn.classList.toggle('active', open);
       });
 
       document.getElementById('btn-map')?.addEventListener('click', () => this.openMapModal());
@@ -573,6 +592,14 @@
       this._setText('skill-intelligence', sk.intelligence ?? 5);
 
       this.sound?.setContext({ zoneId: z.id, hour: this.sim.hour, mood: this.sim.mood });
+
+      if (this.elTopHud && typeof this.sim.getDayPhase === 'function') {
+        const dp = this.sim.getDayPhase();
+        this.elTopHud.setAttribute('data-day-phase', dp.isLateNight ? 'late' : dp.id);
+      }
+      if (this.elMobileZoneSelect && this.elMobileZoneSelect.value !== z.id) {
+        this.elMobileZoneSelect.value = z.id;
+      }
 
       document.querySelectorAll('[data-zone-jump]').forEach((btn) => {
         btn.classList.toggle('active', btn.getAttribute('data-zone-jump') === z.id);

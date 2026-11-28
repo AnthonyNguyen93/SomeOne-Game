@@ -41,6 +41,75 @@ html, body {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 8px;
+  transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.top-hud[data-day-phase="morning"] {
+  background: linear-gradient(120deg, rgba(31, 46, 66, 0.42), var(--bg-card) 58%);
+  border-color: rgba(124, 178, 232, 0.5);
+}
+.top-hud[data-day-phase="morning"] .badge-clock:not(.badge-weather) {
+  background: rgba(82, 152, 230, 0.16);
+  border: 1px solid rgba(124, 178, 232, 0.48);
+  color: #e4f2ff;
+}
+
+.top-hud[data-day-phase="noon"] {
+  background: linear-gradient(120deg, rgba(66, 56, 30, 0.42), var(--bg-card) 58%);
+  border-color: rgba(235, 200, 110, 0.56);
+}
+.top-hud[data-day-phase="noon"] .badge-clock:not(.badge-weather) {
+  background: rgba(235, 200, 110, 0.18);
+  border: 1px solid rgba(235, 200, 110, 0.55);
+  color: #fff5d6;
+}
+
+.top-hud[data-day-phase="afternoon"] {
+  background: linear-gradient(120deg, rgba(78, 46, 24, 0.48), var(--bg-card) 58%);
+  border-color: rgba(232, 148, 76, 0.58);
+}
+.top-hud[data-day-phase="afternoon"] .badge-clock:not(.badge-weather) {
+  background: rgba(232, 148, 76, 0.2);
+  border: 1px solid rgba(232, 148, 76, 0.56);
+  color: #ffe7ce;
+}
+
+.top-hud[data-day-phase="evening"],
+.top-hud[data-day-phase="late"] {
+  background: linear-gradient(120deg, rgba(20, 26, 52, 0.72), #151822 60%);
+  border-color: rgba(114, 134, 212, 0.56);
+  box-shadow: inset 0 1px 0 rgba(164, 186, 255, 0.12);
+}
+.top-hud[data-day-phase="evening"] .badge-clock:not(.badge-weather),
+.top-hud[data-day-phase="late"] .badge-clock:not(.badge-weather) {
+  background: rgba(74, 92, 168, 0.28);
+  border: 1px solid rgba(144, 166, 242, 0.52);
+  color: #e6ecff;
+}
+
+.hud-utils {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-tools-btn,
+.mobile-shortcuts-note,
+.mobile-zone-row {
+  display: none;
+}
+
+.mobile-zone-select {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1px solid rgba(229, 184, 105, 0.5);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .hud-left, .hud-center, .hud-actions {
@@ -264,15 +333,172 @@ kbd {
   .side-panel { height: auto; }
 }
 
+@media (max-width: 760px) {
+  .shell { padding: 4px 6px; gap: 4px; }
+  .top-hud { padding: 5px 7px; gap: 4px; }
+  .hud-left {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .badge-day, .badge-clock {
+    padding: 2px 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .badge-weather {
+    font-size: 11.5px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+  }
+  .badge-zone { display: none; }
+
+  .hud-center {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px;
+    align-items: stretch;
+  }
+  .money-pill, .debt-pill {
+    padding: 3px 7px;
+    font-size: 12px;
+    line-height: 1.25;
+    min-width: 0;
+  }
+  .money-pill { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .debt-pill small {
+    display: block;
+    margin-left: 0;
+    margin-top: 1px;
+    font-size: 11px;
+    color: #dbe2f0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .hud-actions > .btn {
+    padding: 5px 2px;
+    font-size: 11px;
+    min-height: 30px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kb-hint { display: none; }
+  .mobile-tools-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hud-utils {
+    display: none;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 7px;
+    background: #12151e;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+  }
+  .hud-utils.open { display: grid; }
+  .mobile-shortcuts-note {
+    display: block;
+    grid-column: 1 / -1;
+    font-size: 11.5px;
+    color: #c7cedc;
+    text-align: center;
+  }
+
+  .zone-bar { padding: 4px 7px; gap: 4px; }
+  .zone-pills, .controls-tip { display: none; }
+  .mobile-zone-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .mobile-zone-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .mobile-zone-select {
+    padding: 4px 6px;
+    font-size: 12.5px;
+    min-height: 28px;
+  }
+
+  .story-banner {
+    padding: 4px 7px;
+    gap: 4px;
+  }
+  .story-banner-left {
+    width: 100%;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+  }
+  .story-chapter-pill {
+    font-size: 11px;
+    padding: 2px 6px;
+    flex-shrink: 0;
+  }
+  .story-objective-text {
+    font-size: 12px;
+    line-height: 1.28;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .story-banner-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .pin-badge {
+    font-size: 11.5px;
+    padding: 2px 6px;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #btn-unpin, #btn-story {
+    padding: 3px 8px;
+    font-size: 11.5px;
+    min-height: 26px;
+  }
+}
+
 @media (max-width: 540px) {
-  .shell { padding: 6px 8px; gap: 6px; }
-  .top-hud, .zone-bar, .story-banner { padding: 7px 9px; gap: 6px; }
   .modal-backdrop { padding: 8px; }
   .modal-card { padding: 13px 14px; max-height: 92vh; }
   .mg-parking-grid, .mg-settle-grid { grid-template-columns: 1fr; }
   .mg-bike-plate { font-size: 15px; word-break: break-word; }
   .mg-scrap-grid, .mg-flyer-lanes, .mg-waiter-orders, .mg-kitchen-grid, .mg-ing-grid, .mg-mascot-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 

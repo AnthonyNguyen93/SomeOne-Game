@@ -60,7 +60,7 @@ Trần chỉ tác động bậc 3 ở tay nghề cao; không hạ lương nền 
 - `styles.css` giữ nguyên. `gameplay.css` chỉ phục vụ ca/nút mobile, không tạo layout HUD mới. Rà cascade `.mg-actions`, `.mg-parking-grid`, `.mg-map-cell` lúc ghép.
 - `js/world/zones.js`: thêm đúng điểm hẹn `chi_hoa`, cùng tọa độ NPC; không đổi ảnh hay vị trí NPC. `npcs.js` chỉ đổi phản ứng gameplay.
 - Các file luật `sim.js`, `config.js`, `story.js` và minigame đều có thay đổi liên quan, tránh ghi đè bằng bản cũ từ nhánh hình ảnh.
-- Chưa được cung cấp nhánh HUD/hình ảnh mới của Anti nên **chưa kiểm tra bản ghép**. Trước khi vào main: ghép trên nhánh thử, chạy lại test, dùng HUD mới trên mobile vào ca trông xe, kết thúc ca qua đổi buổi rồi reload; so phiếu/HUD/nhật ký và điểm ghim.
+- **Cập nhật tích hợp:** đã nhận ZIP của Anti và ghép trên `codex/integrated-playtest`; đã kiểm tra HUD mobile → ca trông xe qua đổi buổi → lưu/reload cùng bốn buổi và mưa đêm sau polish. Xem `HANDOFF_INTEGRATION.md` để biết kết quả và giới hạn hiện tại. Chưa merge vào main.
 
 ## Playtest người thật còn cần
 

@@ -17,6 +17,15 @@
     return String(Math.max(0, Math.min(99, Math.floor(num)))).padStart(2, '0');
   }
 
+  function getDayPhase(hour) {
+    const h = Number.isFinite(hour) ? hour : 6;
+    if (h < 11) return { id: 'morning', label: 'Sáng', icon: '🌅', isLateNight: false };
+    if (h < 14) return { id: 'noon', label: 'Trưa', icon: '☀️', isLateNight: false };
+    if (h < 18) return { id: 'afternoon', label: 'Chiều', icon: '🌇', isLateNight: false };
+    if (h < 22) return { id: 'evening', label: 'Tối', icon: '🌙', isLateNight: false };
+    return { id: 'evening', label: 'Đêm khuya', icon: '🌃', isLateNight: true };
+  }
+
   class NobodySim {
     constructor(initialState = null) {
       if (initialState) {
@@ -146,16 +155,17 @@
       }
     }
 
+    getDayPhase() {
+      return getDayPhase(this.hour);
+    }
+
     getTimeSlotLabel() {
-      if (this.hour < 11) return 'Sáng';
-      if (this.hour < 14) return 'Trưa';
-      if (this.hour < 18) return 'Chiều';
-      if (this.hour < 22) return 'Tối';
-      return 'Đêm khuya';
+      return getDayPhase(this.hour).label;
     }
 
     getFormattedClock() {
-      return `${String(this.hour).padStart(2, '0')}:00 (${this.getTimeSlotLabel()})`;
+      const p = getDayPhase(this.hour);
+      return `${p.icon} ${String(this.hour).padStart(2, '0')}:00 (${p.label})`;
     }
 
     getNextDebtDeadline() {
@@ -1669,4 +1679,5 @@
 
   global.NobodySim = NobodySim;
   global.NobodyFormatVND = formatVND;
+  global.NobodyGetDayPhase = getDayPhase;
 })(typeof window !== 'undefined' ? window : globalThis);

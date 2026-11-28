@@ -59,6 +59,7 @@
 
       this._rafId = null;
       this._lastTime = 0;
+      this._light = this._getTargetLightWeights(this.getHour());
       this.dust = Array.from({ length: 28 }, () => ({
         x: Math.random() * 2560,
         y: 80 + Math.random() * 540,
@@ -251,7 +252,7 @@
 
     _findAmbientAt(wx, sy) {
       if (!Npcs || !Npcs.getZoneAmbientLocals || sy < 465 || sy > 670) return null;
-      for (const loc of Npcs.getZoneAmbientLocals(this.zoneId)) {
+      for (const loc of Npcs.getZoneAmbientLocals(this.zoneId, this.getHour())) {
         const st = this.ambientState[loc.id] || loc;
         if (Math.abs(wx - st.x) <= 30) return loc;
       }
@@ -418,9 +419,20 @@
         if (d.x > z.width) d.x = 0;
       }
 
+      // Smooth time-of-day light transition (instant when prefers-reduced-motion is set)
+      const targetLight = this._getTargetLightWeights(this.getHour());
+      if (this._prefersReducedMotion()) {
+        this._light = targetLight;
+      } else {
+        const blend = Math.min(1, dt * 5.2);
+        for (const k of ['m', 'n', 'a', 'e', 'late', 'sunX', 'shadowScale']) {
+          this._light[k] += (targetLight[k] - this._light[k]) * blend;
+        }
+      }
+
       // Gentle ambient painted locals stepping along background sidewalks
       if (Npcs && Npcs.getZoneAmbientLocals) {
-        for (const loc of Npcs.getZoneAmbientLocals(this.zoneId)) {
+        for (const loc of Npcs.getZoneAmbientLocals(this.zoneId, this.getHour())) {
           let st = this.ambientState[loc.id];
           if (!st) {
             st = { x: loc.x, facing: loc.facing || 1, pause: 0 };
@@ -500,10 +512,18 @@
         }
       }
 
-      // Dust motes
+      const hour = this.getHour();
+      const light = this._light || this._getTargetLightWeights(hour);
+      const phase = this._getDayPhase(hour);
+
+      // World-space daylight beams, shadows, and time-specific street props
+      this._drawZonePhaseBackdropProps(ctx, z, light, phase, hour, now);
+
+      // Dust motes (visible mostly in morning/afternoon sunbeams)
+      const dustAlpha = 0.35 + light.m * 0.55 + light.a * 0.65;
       for (const d of this.dust) {
         if (d.x < camX - 20 || d.x > camX + Zones.VIEW_W + 20) continue;
-        ctx.fillStyle = `rgba(245, 224, 180, ${d.a})`;
+        ctx.fillStyle = `rgba(248, 226, 178, ${(d.a * dustAlpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
         ctx.fill();
@@ -519,20 +539,20 @@
 
       // Calm hand-painted ambient locals in background sidewalk layer
       if (Npcs && Npcs.getZoneAmbientLocals && this.crowdFrames.length) {
-        for (const loc of Npcs.getZoneAmbientLocals(this.zoneId)) {
-          this._drawAmbientLocal(ctx, loc, now);
+        for (const loc of Npcs.getZoneAmbientLocals(this.zoneId, hour)) {
+          this._drawAmbientLocal(ctx, loc, now, light);
         }
       }
 
       // Named stationary hand-painted NPC (matching Minh's art style)
       if (Npcs) {
         for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
-          this._drawNpc(ctx, npc, now);
+          this._drawNpc(ctx, npc, now, light);
         }
       }
 
       // Draw protagonist Minh
-      this._drawPlayer(ctx, now);
+      this._drawPlayer(ctx, now, light);
 
       // Ambient citizen speech bubble (if recently clicked)
       if (this.ambientBubble) {
@@ -545,34 +565,12 @@
 
       ctx.restore();
 
-      // Hanoi drizzle rain overlay
-      if (this.getWeather() === 'rain') {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(190, 212, 240, 0.28)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        for (const r of this.rain) {
-          ctx.moveTo(r.x, r.y);
-          ctx.lineTo(r.x - 4, r.y + r.len);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
+      // Time-of-day Hanoi atmospheric grading + evening light blooms (screen space)
+      this._drawPhaseAtmosphere(ctx, z, camX, light, phase);
 
-      // Time-of-day Hanoi atmospheric grading (screen space)
-      const hour = this.getHour();
-      if (z.id === 'night_alley') {
-        ctx.fillStyle = 'rgba(18, 8, 28, 0.24)';
-        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
-      } else if (hour < 9) {
-        ctx.fillStyle = 'rgba(110, 155, 210, 0.08)';
-        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
-      } else if (hour >= 17 && hour < 20) {
-        ctx.fillStyle = 'rgba(210, 115, 45, 0.09)';
-        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
-      } else if (hour >= 20) {
-        ctx.fillStyle = 'rgba(10, 16, 36, 0.34)';
-        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+      // Hanoi drizzle rain overlay (independent layer so rainy noon stays distinct from rainy night)
+      if (this.getWeather() === 'rain') {
+        this._drawRainWeatherOverlay(ctx, light);
       }
 
       // Screen-edge navigation signs + scroll indicator
@@ -893,18 +891,521 @@
       return this.npcTintCache[npc.id];
     }
 
-    _drawNpc(ctx, npc, now) {
+    _prefersReducedMotion() {
+      return typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    _getDayPhase(hour) {
+      if (typeof global.NobodyGetDayPhase === 'function') {
+        return global.NobodyGetDayPhase(hour);
+      }
+      const h = Number.isFinite(hour) ? Math.floor(hour) : 6;
+      if (h < 11) return { id: 'morning', label: 'Sáng', icon: '🌅', isLateNight: false };
+      if (h < 14) return { id: 'noon', label: 'Trưa', icon: '☀️', isLateNight: false };
+      if (h < 18) return { id: 'afternoon', label: 'Chiều', icon: '🌇', isLateNight: false };
+      if (h >= 22) return { id: 'evening', label: 'Đêm khuya', icon: '🌃', isLateNight: true };
+      return { id: 'evening', label: 'Tối', icon: '🌙', isLateNight: false };
+    }
+
+    _getTargetLightWeights(hour) {
+      const p = this._getDayPhase(hour);
+      return {
+        m: p.id === 'morning' ? 1 : 0,
+        n: p.id === 'noon' ? 1 : 0,
+        a: p.id === 'afternoon' ? 1 : 0,
+        e: p.id === 'evening' ? 1 : 0,
+        late: p.isLateNight ? 1 : 0,
+        sunX: p.id === 'morning' ? -0.85 : (p.id === 'noon' ? -0.05 : (p.id === 'afternoon' ? 0.88 : 0)),
+        shadowScale: p.id === 'morning' ? 1.65 : (p.id === 'noon' ? 0.44 : (p.id === 'afternoon' ? 1.55 : 0.72))
+      };
+    }
+
+    syncLighting(instant = true) {
+      if (instant || this._prefersReducedMotion()) {
+        this._light = this._getTargetLightWeights(this.getHour());
+      }
+    }
+
+    _drawCastShadow(ctx, x, footY, baseRx, light) {
+      const l = light || this._getTargetLightWeights(this.getHour());
+      ctx.save();
+      // Ground contact shadow right beneath feet
+      ctx.fillStyle = `rgba(0, 0, 0, ${(0.34 + (l.n || 0) * 0.14).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(x, footY, baseRx, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Directional sun cast shadow across Hanoi pavement
+      const daylight = 1 - (l.e || 0) * 0.88;
+      const sunX = l.sunX || 0;
+      const sc = l.shadowScale || 0.7;
+      if (daylight > 0.08 && Math.abs(sunX) > 0.04) {
+        const dx = sunX * 36 * sc;
+        const rx = baseRx * (0.85 + sc * 0.95);
+        const ry = 5 + sc * 2.2;
+        const alpha = (0.28 * daylight).toFixed(3);
+        ctx.fillStyle = (l.a || 0) > 0.4
+          ? `rgba(42, 18, 12, ${alpha})`
+          : `rgba(10, 18, 34, ${alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(x + dx * 0.55, footY + 3, rx * 0.92, ry, sunX * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x + dx, footY + 5, rx * 0.65, ry * 0.72, sunX * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawZonePhaseBackdropProps(ctx, z, light, phase, hour, now) {
+      const reduced = this._prefersReducedMotion();
+      const l = light;
+      const eveVis = Math.max(0, l.e - l.late * 0.25);
+
+      ctx.save();
+
+      // 1. Directional sunbeams / midday glare across rooftops (world-space)
+      if (l.m > 0.03) {
+        for (let i = 0; i < 3; i++) {
+          const sx = 240 + i * 380;
+          const beam = ctx.createLinearGradient(sx + 210, 20, sx - 160, Zones.SIDEWALK_Y + 30);
+          beam.addColorStop(0, `rgba(214, 240, 255, ${(0.18 * l.m).toFixed(3)})`);
+          beam.addColorStop(0.6, `rgba(255, 244, 210, ${(0.09 * l.m).toFixed(3)})`);
+          beam.addColorStop(1, 'rgba(214, 240, 255, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(sx + 130, 0);
+          ctx.lineTo(sx + 320, 0);
+          ctx.lineTo(sx + 20, Zones.SIDEWALK_Y + 45);
+          ctx.lineTo(sx - 180, Zones.SIDEWALK_Y + 45);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Subtle morning mist near alley/street ground
+        const mist = ctx.createLinearGradient(0, 500, 0, Zones.WORLD_H);
+        mist.addColorStop(0, 'rgba(204, 226, 248, 0)');
+        mist.addColorStop(1, `rgba(204, 226, 248, ${(0.14 * l.m).toFixed(3)})`);
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, 500, z.width, Zones.WORLD_H - 500);
+      }
+
+      if (l.n > 0.03) {
+        // High noon sunlit asphalt strip & upper facade brightness
+        const glare = ctx.createLinearGradient(0, 520, 0, Zones.WORLD_H);
+        glare.addColorStop(0, 'rgba(255, 252, 228, 0)');
+        glare.addColorStop(0.45, `rgba(255, 250, 224, ${(0.22 * l.n).toFixed(3)})`);
+        glare.addColorStop(1, `rgba(255, 244, 210, ${(0.16 * l.n).toFixed(3)})`);
+        ctx.fillStyle = glare;
+        ctx.fillRect(0, 520, z.width, Zones.WORLD_H - 520);
+      }
+
+      if (l.a > 0.03) {
+        // Golden-orange afternoon beams sweeping west-to-east (opposite morning slant)
+        for (let i = 0; i < 3; i++) {
+          const sx = 120 + i * 380;
+          const beam = ctx.createLinearGradient(sx - 120, 25, sx + 230, Zones.SIDEWALK_Y + 35);
+          beam.addColorStop(0, `rgba(255, 198, 108, ${(0.24 * l.a).toFixed(3)})`);
+          beam.addColorStop(0.65, `rgba(246, 152, 68, ${(0.14 * l.a).toFixed(3)})`);
+          beam.addColorStop(1, 'rgba(246, 152, 68, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(sx - 110, 0);
+          ctx.lineTo(sx + 80, 0);
+          ctx.lineTo(sx + 340, Zones.SIDEWALK_Y + 45);
+          ctx.lineTo(sx + 130, Zones.SIDEWALK_Y + 45);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // 2. Showcase Zone & District Specific Props per Time of Day
+      if (z.id === 'alley') {
+        if (l.m > 0.05) {
+          // Morning puddle reflection beside Bể Nước
+          ctx.fillStyle = `rgba(176, 218, 248, ${(0.28 * l.m).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(640, 650, 52, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (l.n > 0.05) {
+          // Smooth noon eave shade under corrugated roof + bright sunlit center alley lane
+          const eaveShade = ctx.createLinearGradient(0, 315, 0, 645);
+          eaveShade.addColorStop(0, `rgba(10, 16, 30, ${(0.34 * l.n).toFixed(3)})`);
+          eaveShade.addColorStop(0.7, `rgba(10, 16, 30, ${(0.22 * l.n).toFixed(3)})`);
+          eaveShade.addColorStop(1, 'rgba(10, 16, 30, 0)');
+          ctx.fillStyle = eaveShade;
+          ctx.beginPath();
+          ctx.moveTo(115, 315);
+          ctx.lineTo(435, 315);
+          ctx.lineTo(410, 645);
+          ctx.lineTo(95, 645);
+          ctx.closePath();
+          ctx.fill();
+
+          const noonSunStrip = ctx.createLinearGradient(0, 380, 0, Zones.WORLD_H);
+          noonSunStrip.addColorStop(0, `rgba(255, 252, 224, ${(0.12 * l.n).toFixed(3)})`);
+          noonSunStrip.addColorStop(1, `rgba(255, 250, 222, ${(0.22 * l.n).toFixed(3)})`);
+          ctx.fillStyle = noonSunStrip;
+          ctx.beginPath();
+          ctx.moveTo(475, 360);
+          ctx.lineTo(845, 360);
+          ctx.lineTo(935, Zones.WORLD_H);
+          ctx.lineTo(440, Zones.WORLD_H);
+          ctx.closePath();
+          ctx.fill();
+        }
+        if (l.a > 0.05) {
+          // Afternoon warm plaster glow & bike cast shadow right
+          const wallWash = ctx.createLinearGradient(580, 120, 1220, 560);
+          wallWash.addColorStop(0, `rgba(255, 178, 86, ${(0.24 * l.a).toFixed(3)})`);
+          wallWash.addColorStop(1, 'rgba(255, 178, 86, 0)');
+          ctx.fillStyle = wallWash;
+          ctx.fillRect(580, 110, 660, 480);
+          ctx.fillStyle = `rgba(38, 18, 12, ${(0.34 * l.a).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(980, 646, 74, 11, 0.08, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (l.e > 0.05) {
+          // Soft doorway spill from interior bulb + subtle shutter crack warm glow + alley lamp pools (no flat boxy rects)
+          const doorSpill = ctx.createLinearGradient(340, 385, 340, 650);
+          doorSpill.addColorStop(0, `rgba(255, 212, 132, ${(0.44 * l.e).toFixed(3)})`);
+          doorSpill.addColorStop(1, 'rgba(255, 186, 92, 0)');
+          ctx.fillStyle = doorSpill;
+          ctx.beginPath();
+          ctx.moveTo(312, 415);
+          ctx.lineTo(395, 415);
+          ctx.lineTo(445, 650);
+          ctx.lineTo(255, 650);
+          ctx.closePath();
+          ctx.fill();
+          // Subtle shutter crack glow on far left window before late-night
+          const crackAlpha = Math.max(0, l.e * (1 - l.late * 0.85)) * 0.45;
+          if (crackAlpha > 0.03) {
+            this._drawWarmPool(ctx, 22, 425, 58, crackAlpha);
+          }
+          this._drawWarmPool(ctx, 368, 290, 95, 0.34 * l.e);
+          this._drawWarmPool(ctx, 640, 340, 175, 0.34 * l.e);
+          this._drawWarmPool(ctx, 955, 415, 155, 0.36 * eveVis);
+        }
+      } else if (z.id === 'food_street') {
+        if (l.m > 0.05) {
+          // Morning Phở steam plumes & charcoal pot glow + closed Café dimness
+          ctx.fillStyle = `rgba(255, 128, 42, ${(0.34 * l.m).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(205, 515, 24, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          for (let i = 0; i < 4; i++) {
+            const prog = reduced ? (i * 0.25) : ((now * 0.00055 + i * 0.25) % 1);
+            const sx = 205 + Math.sin(prog * Math.PI * 2 + i) * 11;
+            const sy = 456 - prog * 110;
+            const sr = 12 + prog * 18;
+            ctx.fillStyle = `rgba(245, 248, 255, ${((1 - prog) * 0.38 * l.m).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, sr, sr * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Morning "PHỞ SÁNG" sign board
+          ctx.globalAlpha = l.m;
+          ctx.fillStyle = '#26201a';
+          ctx.strokeStyle = '#d9b266';
+          ctx.lineWidth = 2;
+          ctx.fillRect(118, 535, 62, 56);
+          ctx.strokeRect(118, 535, 62, 56);
+          ctx.fillStyle = '#ffdf9a';
+          ctx.font = 'bold 11px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PHỞ', 149, 557);
+          ctx.fillText('SÁNG', 149, 574);
+          // Trà Sữa shop soft shaded gradient in early morning
+          const cafeDim = ctx.createLinearGradient(835, 345, 835, 575);
+          cafeDim.addColorStop(0, 'rgba(18, 28, 46, 0.28)');
+          cafeDim.addColorStop(1, 'rgba(18, 28, 46, 0.08)');
+          ctx.fillStyle = cafeDim;
+          ctx.fillRect(835, 345, 275, 230);
+          ctx.globalAlpha = 1;
+        }
+        if (l.n > 0.05) {
+          // Soft noon canopy shadows under Phở & Bánh Mì awnings + plastic lunch stools
+          const phoShade = ctx.createLinearGradient(0, 360, 0, 625);
+          phoShade.addColorStop(0, `rgba(10, 14, 24, ${(0.34 * l.n).toFixed(3)})`);
+          phoShade.addColorStop(0.65, `rgba(10, 14, 24, ${(0.2 * l.n).toFixed(3)})`);
+          phoShade.addColorStop(1, 'rgba(10, 14, 24, 0)');
+          ctx.fillStyle = phoShade;
+          ctx.beginPath();
+          ctx.moveTo(85, 360);
+          ctx.lineTo(415, 360);
+          ctx.lineTo(400, 625);
+          ctx.lineTo(75, 625);
+          ctx.closePath();
+          ctx.fill();
+
+          const cartShade = ctx.createLinearGradient(0, 425, 0, 620);
+          cartShade.addColorStop(0, `rgba(10, 14, 24, ${(0.26 * l.n).toFixed(3)})`);
+          cartShade.addColorStop(1, 'rgba(10, 14, 24, 0)');
+          ctx.fillStyle = cartShade;
+          ctx.fillRect(585, 425, 165, 195);
+
+          ctx.globalAlpha = l.n;
+          const stools = [148, 196, 244];
+          for (const sx of stools) {
+            ctx.fillStyle = '#c83e3e';
+            ctx.fillRect(sx, 588, 26, 8);
+            ctx.fillStyle = '#8b2424';
+            ctx.fillRect(sx + 4, 596, 4, 16);
+            ctx.fillRect(sx + 18, 596, 4, 16);
+          }
+          ctx.globalAlpha = 1;
+        }
+        if (l.a > 0.05) {
+          // Afternoon warm radial glow on Trà Sữa awning + Phở afternoon break board
+          this._drawWarmPool(ctx, 965, 435, 185, 0.26 * l.a);
+          ctx.globalAlpha = l.a;
+          ctx.fillStyle = '#332419';
+          ctx.strokeStyle = '#e5b869';
+          ctx.lineWidth = 1.6;
+          ctx.fillRect(236, 444, 78, 30);
+          ctx.strokeRect(236, 444, 78, 30);
+          ctx.fillStyle = '#ffd999';
+          ctx.font = 'bold 10px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('MỞ LẠI 18H', 275, 463);
+          ctx.globalAlpha = 1;
+        }
+        if (l.e > 0.05) {
+          // Evening Trà Sữa string lights + glowing Bánh Mì showcase + Phở lantern
+          this._drawWarmPool(ctx, 250, 415, 195, 0.44 * l.e);
+          this._drawWarmPool(ctx, 675, 455, 150, 0.42 * l.e);
+          for (let i = 0; i < 6; i++) {
+            const bx = 848 + i * 48;
+            const by = 334 + Math.sin(i * 0.65) * 6;
+            this._drawWarmPool(ctx, bx, by, 58, 0.28 * eveVis);
+            ctx.fillStyle = `rgba(255, 224, 138, ${(0.9 * l.e).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(bx, by, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (z.id === 'parking_office') {
+        if (l.m > 0.05) {
+          // Morning commuter board & soft cyan-gold reflection aligned inside VĂN PHÒNG lobby glass
+          ctx.globalAlpha = l.m;
+          ctx.fillStyle = '#1e2c3e';
+          ctx.strokeStyle = '#7db8f0';
+          ctx.lineWidth = 2;
+          ctx.fillRect(508, 468, 64, 48);
+          ctx.strokeRect(508, 468, 64, 48);
+          ctx.fillStyle = '#e6f4ff';
+          ctx.font = 'bold 10.5px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('NHẬN XE', 540, 489);
+          ctx.fillText('SÁNG', 540, 504);
+          this._drawWarmPool(ctx, 885, 495, 135, 0.22 * l.m, 'rgba(176, 224, 255,');
+          ctx.globalAlpha = 1;
+        }
+        if (l.n > 0.05) {
+          // Smooth canopy shadow under corrugated shed vs bright open noon asphalt
+          const shedShade = ctx.createLinearGradient(0, 345, 0, 625);
+          shedShade.addColorStop(0, `rgba(10, 16, 28, ${(0.38 * l.n).toFixed(3)})`);
+          shedShade.addColorStop(0.75, `rgba(10, 16, 28, ${(0.22 * l.n).toFixed(3)})`);
+          shedShade.addColorStop(1, 'rgba(10, 16, 28, 0)');
+          ctx.fillStyle = shedShade;
+          ctx.fillRect(55, 345, 480, 280);
+          ctx.fillStyle = `rgba(255, 252, 222, ${(0.2 * l.n).toFixed(3)})`;
+          ctx.fillRect(560, 575, 690, 140);
+        }
+        if (l.a > 0.05) {
+          // Ground-perspective yellow chalk empty pickup bays beside desk (aligned onto pavement, not floating on bikes)
+          ctx.globalAlpha = l.a;
+          ctx.strokeStyle = 'rgba(255, 214, 102, 0.85)';
+          ctx.lineWidth = 2.2;
+          for (let b = 0; b < 2; b++) {
+            const bx = 435 + b * 66;
+            ctx.beginPath();
+            ctx.moveTo(bx + 8, 598);
+            ctx.lineTo(bx + 58, 598);
+            ctx.lineTo(bx + 48, 628);
+            ctx.lineTo(bx - 2, 628);
+            ctx.closePath();
+            ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(255, 226, 138, 0.92)';
+          ctx.font = 'bold 10px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('TRỐNG Ô', 492, 592);
+          this._drawWarmPool(ctx, 885, 490, 150, 0.25 * l.a, 'rgba(255, 178, 92,');
+          ctx.globalAlpha = 1;
+        }
+        if (l.e > 0.05) {
+          // Shed bulb, ticket desk lamp, tall central streetlight cone, and aligned radial lobby glass glow
+          this._drawWarmPool(ctx, 335, 365, 185, 0.42 * l.e);
+          this._drawWarmPool(ctx, 545, 475, 130, 0.4 * l.e);
+          const cone = ctx.createRadialGradient(790, 235, 14, 790, 520, 240);
+          cone.addColorStop(0, `rgba(255, 224, 152, ${(0.48 * l.e).toFixed(3)})`);
+          cone.addColorStop(1, 'rgba(255, 200, 110, 0)');
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(772, 220);
+          ctx.lineTo(808, 220);
+          ctx.lineTo(940, 665);
+          ctx.lineTo(640, 665);
+          ctx.closePath();
+          ctx.fill();
+          // Smooth interior lobby light aligned within VĂN PHÒNG doorway (no boxy squares outside glass)
+          this._drawWarmPool(ctx, 885, 495, 155, 0.38 * l.e, 'rgba(176, 226, 255,');
+          this._drawWarmPool(ctx, 885, 260, 120, Math.max(0.05, 0.3 * (1 - l.late * 0.85)) * l.e);
+        }
+      } else if (z.id === 'night_alley') {
+        // Closed cool daylight atmosphere before 18:00, neon glow from 18:00+
+        const dayVis = 1 - l.e;
+        if (dayVis > 0.05) {
+          ctx.fillStyle = `rgba(14, 20, 34, ${(0.32 * dayVis).toFixed(3)})`;
+          ctx.fillRect(0, 0, z.width, Zones.WORLD_H);
+          ctx.globalAlpha = dayVis;
+          ctx.fillStyle = 'rgba(20, 24, 34, 0.86)';
+          ctx.strokeStyle = 'rgba(180, 192, 218, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.fillRect(365, 342, 200, 30);
+          ctx.strokeRect(365, 342, 200, 30);
+          ctx.fillStyle = '#cfd8ea';
+          ctx.font = 'bold 12px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('MỞ CỬA TỪ 18:00', 465, 361);
+          ctx.globalAlpha = 1;
+        }
+        if (l.e > 0.05) {
+          this._drawWarmPool(ctx, 360, 390, 195, 0.45 * l.e, 'rgba(255, 118, 196,');
+          this._drawWarmPool(ctx, 565, 385, 205, 0.45 * l.e, 'rgba(255, 168, 92,');
+        }
+      } else {
+        // Shared 4-phase lighting cues across street, construction, market, park
+        if (l.n > 0.05) {
+          ctx.fillStyle = `rgba(10, 15, 28, ${(0.24 * l.n).toFixed(3)})`;
+          ctx.fillRect(140, 380, 360, 245);
+          ctx.fillRect(760, 380, 340, 245);
+        }
+        if (l.e > 0.05) {
+          for (const sp of z.spots) {
+            this._drawWarmPool(ctx, sp.x, 420, 175, 0.36 * eveVis);
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    _drawWarmPool(ctx, x, y, radius, alpha, prefix = 'rgba(255, 206, 122,') {
+      if (alpha <= 0.01) return;
+      const g = ctx.createRadialGradient(x, y, 8, x, y, radius);
+      g.addColorStop(0, `${prefix} ${Math.min(0.85, alpha).toFixed(3)})`);
+      g.addColorStop(0.55, `${prefix} ${(alpha * 0.42).toFixed(3)})`);
+      g.addColorStop(1, `${prefix} 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    _drawPhaseAtmosphere(ctx, z, camX, light, phase) {
+      const l = light;
+      ctx.save();
+
+      // 1. Unified 4-phase screen-space grading
+      if (l.m > 0.02) {
+        ctx.fillStyle = `rgba(104, 166, 234, ${(0.15 * l.m).toFixed(3)})`;
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+      }
+      if (l.n > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = `rgba(255, 250, 224, ${(0.16 * l.n).toFixed(3)})`;
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+        ctx.restore();
+      }
+      if (l.a > 0.02) {
+        const dusk = ctx.createLinearGradient(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+        dusk.addColorStop(0, `rgba(246, 146, 52, ${(0.26 * l.a).toFixed(3)})`);
+        dusk.addColorStop(1, `rgba(182, 86, 44, ${(0.15 * l.a).toFixed(3)})`);
+        ctx.fillStyle = dusk;
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+      }
+      if (l.e > 0.02) {
+        const isNightAlley = z.id === 'night_alley';
+        const baseNight = isNightAlley ? 0.36 : (0.48 + l.late * 0.12);
+        ctx.fillStyle = isNightAlley
+          ? `rgba(16, 8, 30, ${(baseNight * l.e).toFixed(3)})`
+          : `rgba(8, 14, 34, ${(baseNight * l.e).toFixed(3)})`;
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+
+        // Post-wash warm light blooms so streetlamps & characters near lamps stay clear and lively
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.translate(-camX, 0);
+        if (z.id === 'alley') {
+          this._drawWarmPool(ctx, 340, 495, 165, 0.36 * l.e);
+          this._drawWarmPool(ctx, 640, 420, 175, 0.34 * l.e);
+          this._drawWarmPool(ctx, 955, 455, 150, 0.32 * l.e);
+        } else if (z.id === 'food_street') {
+          this._drawWarmPool(ctx, 250, 470, 210, 0.42 * l.e);
+          this._drawWarmPool(ctx, 675, 480, 155, 0.38 * l.e);
+          this._drawWarmPool(ctx, 985, 450, 225, 0.42 * l.e);
+        } else if (z.id === 'parking_office') {
+          this._drawWarmPool(ctx, 335, 440, 195, 0.38 * l.e);
+          this._drawWarmPool(ctx, 545, 505, 130, 0.34 * l.e);
+          this._drawWarmPool(ctx, 790, 450, 210, 0.38 * l.e);
+          this._drawWarmPool(ctx, 1020, 490, 180, 0.3 * l.e, 'rgba(148, 212, 255,');
+        } else if (z.id === 'night_alley') {
+          this._drawWarmPool(ctx, 360, 450, 185, 0.44 * l.e, 'rgba(255, 118, 196,');
+          this._drawWarmPool(ctx, 565, 450, 185, 0.44 * l.e, 'rgba(255, 172, 92,');
+        } else {
+          for (const sp of z.spots) {
+            this._drawWarmPool(ctx, sp.x, 475, 170, 0.32 * l.e);
+          }
+        }
+        // Subtle lamp-spill lift near Minh so protagonist reads cleanly even in late night
+        this._drawWarmPool(ctx, this.playerX, Zones.SIDEWALK_Y - 70, 110, 0.18 * l.e);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    _drawRainWeatherOverlay(ctx, light) {
+      ctx.save();
+      // Independent cool overcast sheen so noon rain differs clearly from night rain
+      const overcastAlpha = 0.14 - (light.e || 0) * 0.06;
+      if (overcastAlpha > 0.02) {
+        ctx.fillStyle = `rgba(62, 82, 106, ${overcastAlpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, Zones.VIEW_W, Zones.WORLD_H);
+      }
+      // Subtle wet street sheen at bottom sidewalk
+      const sheen = ctx.createLinearGradient(0, Zones.SIDEWALK_Y, 0, Zones.WORLD_H);
+      sheen.addColorStop(0, 'rgba(130, 165, 210, 0)');
+      sheen.addColorStop(1, `rgba(145, 185, 232, ${(0.18 + (light.e || 0) * 0.1).toFixed(3)})`);
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, Zones.SIDEWALK_Y, Zones.VIEW_W, Zones.WORLD_H - Zones.SIDEWALK_Y);
+
+      ctx.strokeStyle = `rgba(196, 220, 248, ${(0.34 - (light.e || 0) * 0.05).toFixed(3)})`;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (const r of this.rain) {
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - 4, r.y + r.len);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawNpc(ctx, npc, now, light) {
       const footY = Zones.SIDEWALK_Y + 24;
       const nx = Math.round(npc.x);
       const isHighlighted = Math.abs(this.playerX - nx) <= 95 || this.hoveredNpcId === npc.id;
 
       if (!npc.useBackgroundFigure) {
+        this._drawCastShadow(ctx, nx, footY, 24, light);
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-        ctx.beginPath();
-        ctx.ellipse(nx, footY, 24, 6.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
         if (isHighlighted) {
           ctx.strokeStyle = 'rgba(243, 200, 107, 0.8)';
           ctx.lineWidth = 2;
@@ -952,7 +1453,7 @@
       ctx.restore();
     }
 
-    _drawAmbientLocal(ctx, loc, now) {
+    _drawAmbientLocal(ctx, loc, now, light) {
       const frames = loc.sheet === 'npc' ? this.npcFrames : this.crowdFrames;
       const spr = frames[loc.spriteIdx] || frames[0];
       if (!spr) return;
@@ -968,12 +1469,8 @@
       const scale = targetH / spr.height;
       const drawW = Math.round(spr.width * scale);
 
+      this._drawCastShadow(ctx, lx, footY, 21, light);
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
-      ctx.beginPath();
-      ctx.ellipse(lx, footY, 21, 5.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
       ctx.globalAlpha = 0.94;
       ctx.translate(lx, footY + bob);
       ctx.scale(facing, 1);
@@ -1017,7 +1514,7 @@
       return this.outfitWalkCache[outfitId];
     }
 
-    _drawPlayer(ctx, now) {
+    _drawPlayer(ctx, now, light) {
       const footY = Zones.SIDEWALK_Y + 26;
       const px = Math.round(this.playerX);
       const app = this.getAppearance();
@@ -1025,12 +1522,9 @@
       const hygiene = app.hygiene ?? 85;
       const injured = app.injured ?? 0;
 
-      // Ground shadow
+      // Ground & directional daylight shadow
+      this._drawCastShadow(ctx, px, footY, 26, light);
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-      ctx.beginPath();
-      ctx.ellipse(px, footY, 26, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
 
       // Mood & Status visual aura around Minh on the street
       if (mood >= 75) {

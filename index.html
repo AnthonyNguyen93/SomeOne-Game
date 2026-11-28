@@ -9,11 +9,11 @@
 </head>
 <body>
   <div class="shell">
-    <header class="top-hud">
+    <header class="top-hud" data-day-phase="morning">
       <div class="hud-left">
         <span class="badge-day" id="hud-day">Ngày 1/30</span>
-        <span class="badge-clock" id="hud-clock">06:00 (Sáng)</span>
-        <span class="badge-clock" id="hud-weather">☀️ Nắng nhẹ phố cổ</span>
+        <span class="badge-clock" id="hud-clock">🌅 06:00 (Sáng)</span>
+        <span class="badge-clock badge-weather" id="hud-weather">☀️ Nắng nhẹ phố cổ</span>
         <span class="badge-zone" id="hud-zone">Mặt Phố Cổ & Ẩm Thực</span>
       </div>
       <div class="hud-center">
@@ -23,15 +23,32 @@
       <div class="hud-actions">
         <button id="btn-home" class="btn" type="button" title="Về phòng trọ nghỉ ngơi">🏠 Về Trọ</button>
         <button id="btn-quests" class="btn" type="button" title="Xem nhiệm vụ & mục tiêu phố cổ">📜 Nhiệm Vụ</button>
-        <button id="btn-map" class="btn primary" type="button">🗺️ Bản Đồ [M]</button>
-        <button id="btn-audio" class="btn" type="button" title="Bật/tắt nhạc & âm thanh">🔊 Âm thanh</button>
-        <button id="btn-fullscreen" class="btn" type="button" title="Toàn màn hình">⛶ Toàn màn hình</button>
-        <button id="btn-save" class="btn" type="button">Lưu</button>
-        <button id="btn-reset" class="btn danger" type="button">Chơi lại</button>
+        <button id="btn-map" class="btn primary" type="button">🗺️ Bản Đồ<span class="kb-hint"> [M]</span></button>
+        <button id="btn-hud-tools" class="btn mobile-tools-btn" type="button" aria-expanded="false" aria-controls="hud-utils" title="Âm thanh, toàn màn hình, lưu & phím tắt">⚙️ Tiện ích</button>
+        <div id="hud-utils" class="hud-utils">
+          <button id="btn-audio" class="btn" type="button" title="Bật/tắt nhạc & âm thanh">🔊 Âm thanh</button>
+          <button id="btn-fullscreen" class="btn" type="button" title="Toàn màn hình">⛶ Toàn màn hình</button>
+          <button id="btn-save" class="btn" type="button">Lưu</button>
+          <button id="btn-reset" class="btn danger" type="button">Chơi lại</button>
+          <span class="mobile-shortcuts-note">Phím tắt: <kbd>A</kbd><kbd>D</kbd> Đi · <kbd>E</kbd> Tương tác · <kbd>M</kbd> Bản đồ</span>
+        </div>
       </div>
     </header>
 
     <nav class="zone-bar" aria-label="Thanh khu vực & trạng thái">
+      <div class="mobile-zone-row">
+        <label class="mobile-zone-label" for="mobile-zone-select">📍 Khu vực</label>
+        <select id="mobile-zone-select" class="mobile-zone-select" aria-label="Chọn nhanh 8 khu phố cổ">
+          <option value="alley">1. Ngõ Trọ Bình Dân</option>
+          <option value="street" selected>2. Mặt Phố Cổ & Trà Đá</option>
+          <option value="food_street">3. Phố Ẩm Thực & Trà Sữa</option>
+          <option value="parking_office">4. Phố Văn Phòng & Bãi Xe</option>
+          <option value="construction">5. Công Trường & Ve Chai</option>
+          <option value="market">6. Khu Chợ & Sửa Xe</option>
+          <option value="park">7. Công Viên Bờ Hồ</option>
+          <option value="night_alley">8. Ngõ Đèn Mờ (18h–24h)</option>
+        </select>
+      </div>
       <div class="zone-pills">
         <button class="zone-btn" data-zone-jump="alley" type="button">1. Ngõ Trọ</button>
         <button class="zone-btn active" data-zone-jump="street" type="button">2. Phố Cổ</button>
