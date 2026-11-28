@@ -14,7 +14,33 @@
   /**
    * 1. SẠP NÉM VÒNG HỘI CHỢ (15.000đ / lượt, 3 vòng)
    */
-  function mountRingToss(container, { sim, sound, onAfterAction, onVitalBlocked }) {
+  // Keep the current game intact while asking about a day-ending action.
+  function guardAdvance(button, container, sim, hours, onOpenDebt) {
+    let permitted = false;
+    button.addEventListener('click', (event) => {
+      if (permitted) { permitted = false; return; }
+      const warning = sim.getDebtRolloverWarning(hours);
+      if (!warning) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      const children = [...container.children];
+      const previousDisplay = children.map(n => n.style.display);
+      children.forEach(n => { n.style.display = 'none'; });
+      const panel = el('div', 'mg-summary-box danger');
+      panel.appendChild(el('p', '', warning.text));
+      const ledger = el('button', 'btn primary', 'Mở sổ nợ'); ledger.type = 'button';
+      ledger.onclick = () => onOpenDebt?.();
+      const proceed = el('button', 'btn danger', 'Vẫn làm và sang ngày'); proceed.type = 'button';
+      let resolved = false;
+      proceed.onclick = () => {
+        if (resolved) return; resolved = true;
+        panel.remove(); children.forEach((n,i) => { n.style.display = previousDisplay[i]; });
+        permitted = true; button.click();
+      };
+      panel.append(ledger, proceed); container.appendChild(panel);
+    }, true);
+  }
+
+  function mountRingToss(container, { sim, sound, onAfterAction, onVitalBlocked, onOpenDebt }) {
     container.innerHTML = '';
     const dexBonus = sim.getRingTossDexterityBonus ? sim.getRingTossDexterityBonus() : 0;
     const zoneHalf = Math.round(13 + dexBonus * 18); // wider target with high dexterity
@@ -117,6 +143,7 @@
 
     window.addEventListener('keydown', onKeyDown);
 
+    guardAdvance(startBtn, container, sim, 1, onOpenDebt);
     startBtn.addEventListener('click', () => {
       if (sim.checkVitalGate) {
         const gate = sim.checkVitalGate('game');
@@ -158,7 +185,7 @@
   /**
    * 2. SỚI BẦU CUA TÔM CÁ & TÀI XỈU VỈA HÈ
    */
-  function mountBauCuaTaiXiu(container, { sim, sound, onAfterAction, onVitalBlocked }) {
+  function mountBauCuaTaiXiu(container, { sim, sound, onAfterAction, onVitalBlocked, onOpenDebt }) {
     container.innerHTML = '';
     let activeTab = 'baucua'; // 'baucua' | 'taixiu'
     let stakePerPick = 20000;
@@ -235,7 +262,8 @@
         const totalStake = selectedMascots.size * stakePerPick;
         const rollBtn = el('button', 'btn primary', `🥣 Lắc Bát Bầu Cua (Tổng cược ${fmt(totalStake)} • 1h)`);
         rollBtn.type = 'button';
-        rollBtn.addEventListener('click', () => {
+        guardAdvance(rollBtn, container, sim, 1, onOpenDebt);
+    rollBtn.addEventListener('click', () => {
           if (sim.checkVitalGate) {
             const gate = sim.checkVitalGate('game');
             if (!gate.ok) {
@@ -278,7 +306,8 @@
 
         const rollBtn = el('button', 'btn primary', `🥣 Xóc Đĩa Tài Xỉu (${txSide === 'tai' ? 'Tài' : 'Xỉu'} ${fmt(stakePerPick)} • 1h)`);
         rollBtn.type = 'button';
-        rollBtn.addEventListener('click', () => {
+        guardAdvance(rollBtn, container, sim, 1, onOpenDebt);
+    rollBtn.addEventListener('click', () => {
           if (sim.checkVitalGate) {
             const gate = sim.checkVitalGate('game');
             if (!gate.ok) {
@@ -326,12 +355,13 @@
   /**
    * 3. QUÁN TRÀ ĐÁ CHÚ HÙNG & BẢNG GHI LÔ ĐỀ 19H
    */
-  function mountLotteryStall(container, { sim, sound, onAfterAction }) {
+  function mountLotteryStall(container, { sim, sound, onAfterAction, onOpenDebt }) {
     container.innerHTML = '';
     const wrap = el('div', 'mg-wrap');
 
     const teaBtn = el('button', 'btn primary', '🍵 Làm cốc trà đá (5.000đ • +12 Tinh thần • 1h)');
     teaBtn.type = 'button';
+    guardAdvance(teaBtn, container, sim, 1, onOpenDebt);
     teaBtn.addEventListener('click', () => {
       const res = sim.applyAction({
         hours: 1,

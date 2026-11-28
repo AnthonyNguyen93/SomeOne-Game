@@ -1,0 +1,36 @@
+/* Specialized shift controls only; shared HUD and world layout are owned by Anti. */
+.campaign-shift .mg-map-cell {
+  min-height: 44px;
+  min-width: 0;
+  touch-action: manipulation;
+}
+.campaign-shift .mg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.campaign-shift .mg-actions .btn {
+  min-height: 44px;
+  white-space: normal;
+}
+.mg-parking-prompt {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .campaign-shift .mg-shipper-grid {
+    gap: 4px;
+  }
+  .campaign-shift .mg-actions .btn {
+    flex: 1 1 44%;
+  }
+  .mg-parking-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mg-bike-card {
+    min-width: 0;
+  }
+  .mg-actions .btn {
+    white-space: normal;
+    min-height: 44px;
+  }
+}

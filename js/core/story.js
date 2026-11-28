@@ -98,6 +98,9 @@
     const dl = sim.getNextDebtDeadline ? sim.getNextDebtDeadline() : { dueDay: 7, remainingMin: 2000000 };
     const ke = sim.keyErrand || {};
 
+    if (sim.day === 15 && sim.campaign?.hotpot === 'none') return { chapter: 'Nồi lẩu xóm trọ', objective: 'Tối 18:00–20:00 gặp Chị Hoa: ở lại ăn lẩu hoặc nhận ca tối. Chưa có thưởng khi chỉ đọc lời mời.', zoneHint: 'food_street' };
+    if (sim.canStartFinale?.()) return { chapter: 'Tuần cuối • Một chỗ đứng', objective: 'Gặp Chị Hoa nhận chuyến giao bếp mở quán mới và trả dụng cụ Anh Tuấn trước hạn.', zoneHint: 'food_street' };
+    if (sim.campaign?.broth.repair === 'available' && sim.day > sim.campaign.broth.completedDay && sim.hour <= 10) return { chapter: 'Sửa lời hẹn lỡ', objective: 'Ghé Chị Hoa trước hoặc đúng 10:00, rửa nồi 1h giúp chị để hàn gắn chuyến giao lỡ.', zoneHint: 'food_street' };
     if (sim.debt <= 0) {
       return {
         chapter: 'Chương Cuối • Sạch Nợ',
@@ -178,11 +181,11 @@
     if (sim.day === 6 && sim.debt > 0 && sim.weeklyPaid < 2000000 && !seen.has('week1_reminder')) {
       return STORY_BEATS.week1_reminder;
     }
-    if (sim.day === 15 && !seen.has('day15_hotpot')) {
+    if (sim.day === 15 && sim.hour >= 18 && sim.hour <= 20 && sim.campaign?.hotpot === 'none' && !seen.has('day15_hotpot')) {
       return STORY_BEATS.day15_hotpot;
     }
-    if (sim.day === 25 && sim.debt > 0 && !seen.has('day25_sprint')) {
-      return STORY_BEATS.day25_sprint;
+    if (sim.day === 25 && !seen.has('day25_sprint')) {
+      return sim.debt > 0 ? STORY_BEATS.day25_sprint : { ...STORY_BEATS.day25_sprint, title: 'Sạch nợ, còn người để ghé thăm', body: 'Chị Hoa nhắn: Đã nhẹ gánh rồi thì ghé chị, quán mới còn thiếu chuyến giao bếp. Có tay lái và xe máy, mình làm cùng một việc trước ngày 30 nhé.' };
     }
     return null;
   }

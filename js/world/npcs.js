@@ -204,7 +204,43 @@
       return `Cháu chưa trả đồng nợ nào đâu đấy, mốc Ngày ${dl.dueDay} cần tối thiểu ${formatVND(dl.remainingMin)}. Muốn tra thêm đường làm ăn bấm nút Hỏi thêm ngay dưới!`;
     }
 
+    if (npcId === 'chi_hoa') {
+      const b = sim.campaign?.broth;
+      if (sim.campaign?.finale.status === 'completed') return 'Bếp quán mới đã lắp xong nhờ chuyến em giao. Mai ghé nhé, chị giữ một chỗ cho em.';
+      if (sim.campaign?.finale.status === 'missed') return 'Bếp tới chưa kịp nên chị phải lùi buổi mở quán. Chị vẫn nhớ em đã tới giúp.';
+      if (sim.day >= 16 && sim.campaign?.hotpot === 'stay') return 'Tối ngày 15 em ngồi cùng nồi lẩu, xóm trọ vui hẳn. Rảnh lại ghé chị trước ca sáng nhé.';
+      if (sim.day >= 16 && sim.campaign?.hotpot === 'work') return 'Hôm nồi lẩu em chọn đi làm, chị có để phần. Đừng để những ca kiếm sống làm mình quên ăn nhé.';
+      if (b?.repair === 'done') return 'Em đã quay lại rửa nồi một giờ dù không có công. Chuyện lỡ chuyến cũ, chị bỏ qua rồi.';
+      if (b?.status === 'ontime') return 'Nồi nước dùng em mang tới kịp, khách không phải chờ mở hàng. Lần sau chị còn nhờ em nữa.';
+      if (b?.status === 'late') return 'Nồi nước dùng có tới nhưng muộn, chị phải xin lỗi khách. Sáng hôm sau ghé trước 10:00 giúp chị rửa nồi một giờ nhé.';
+      if (b?.status === 'partial') return 'Còn một điểm chưa giao nên chị phải nhờ hàng bên. Sáng hôm sau ghé trước 10:00 rửa nồi giúp chị để mình làm lại nhé.';
+      if (b?.status === 'declined') return 'Em đã nói rõ không nhận chuyến, chị nhờ người khác rồi. Khi rảnh vẫn ghé quán nhé.';
+      if (sim.keyErrand?.status === 'completed_ontime') return 'Chùm chìa tới trước 10 giờ giúp chị mở ngăn tiền lẻ kịp. Chị vẫn nhớ việc ấy.';
+      if (sim.keyErrand?.status === 'completed_late') return 'Chìa tới muộn, chị đã xoay tiền lẻ hàng bên. Cảm ơn em vẫn quay lại trả nhé.';
+      if (sim.keyErrand?.status === 'missed') return 'Hôm hẹn chìa khóa chị đã đợi rồi phải nhờ người khác. Còn giữ thì mang trả giúp chị nhé.';
+      return 'Khi đủ bằng Shipper, Vận hành 15 và có xe, ghé chị xem chuyến nước dùng. Chưa nhận thì cứ làm ca quen cho vững đã.';
+    }
+
     if (npcId === 'anh_tuan') {
+      if (sim.stats?.lastShift?.jobId === 'parking' && sim.stats.lastShift.day === sim.day) {
+        const report = {
+          mistake: 'Ca vừa rồi có xe trầy do giao nhầm, tiền đền 90.000đ đã nằm trên phiếu.',
+          timeout: 'Ca vừa rồi khách bỏ lượt vì hết giờ: giảm công, không thiệt hại thì không đền.',
+          checked: 'Ca vừa rồi cậu tra sổ rồi trả đúng; lượt ấy không thưởng tốc độ nhưng an toàn.',
+          clean: 'Ca vừa rồi cậu trả xe đúng trực tiếp, khách rất hài lòng.'
+        }[sim.stats.lastParkingOutcome];
+        const career = sim.quests?.anh_tuan_wheel === 'claimed' ? 'Thưởng Tay Lái 300.000đ đã nhận, có Wave chính chủ thì thử đơn riêng nhé.' : sim.certificates?.delivery ? 'Cậu đã có bằng Shipper, đủ Vận hành 15 và có xe thì nhận chuyến, không đóng học phí lại.' : `Muốn lên Shipper thì học bằng ${formatVND(global.NobodyConfig.CERTIFICATES.delivery.cost)}, đủ Vận hành 15 và có xe; trước mắt mai có việc giao chìa nếu cậu rảnh.`;
+        if (report) return report + ' ' + career;
+      }
+
+      if (sim.quests?.anh_tuan_wheel === 'claimed') return 'Thưởng tay lái tôi đã gửi đủ 300.000đ rồi nhé. Có Wave chính chủ thì gặp tôi nhận chuyến riêng, thêm 50.000đ mỗi ngày.';
+      if ((sim.stats?.jobCounts?.shipper || 0) > 0) return 'Cậu đã giao được chuyến sạch rồi! Nhận nhiệm vụ Tay Lái và lĩnh thưởng một lần ở đây nhé.';
+      if (sim.certificates?.delivery) return `Đã có bằng rồi, không cần đóng học phí nữa. Vận hành ${sim.skills.logistics}/15; ${sim.hasBike() ? 'có xe rồi, đủ điều kiện thì nhận chuyến' : 'thuê hoặc mua xe ở trạm để nhận chuyến'}.`;
+      if (sim.keyErrand?.status === 'completed_ontime') return 'Chị Hoa bảo cậu giao chìa đúng hẹn. Tôi tin cậu giữ lời; khi đủ tay nghề thì thử chuyến Shipper.';
+      if (sim.keyErrand?.status === 'completed_late' || sim.keyErrand?.status === 'missed') return 'Lời hẹn chìa khóa hôm ấy lỡ rồi, nhớ ghé Chị Hoa trả lại. Ca mới vẫn có chỗ cho người chịu sửa sai.';
+      if (sim.stats?.lastParkingOutcome === 'timeout') return 'Khách vừa đợi hết giờ nên bỏ lượt: công giảm, không trầy xe thì không đền. Lần sau tra sổ sớm và đọc kỹ rồi trả nhé.';
+      if (sim.stats?.lastParkingOutcome === 'checked') return 'Ca vừa rồi cậu tra sổ rồi trả đúng, an toàn là được. Lượt tra sổ không có thưởng tốc độ, nhưng không phải đền.';
+
       if (sim.keyErrand?.status === 'declined' && sim.day > sim.keyErrand.declinedDay) {
         return 'Hôm qua tôi nhờ người khác chạy qua đưa chùm chìa cho chị Hoa rồi, cậu đừng ngại. Cứ lo cày cuốc ổn định, rảnh quay lại bãi xe phụ tôi tiếp!';
       }
@@ -212,7 +248,7 @@
         return 'Ca trông xe vừa rồi cậu nhầm vé làm trầy xe nên bị trừ tiền đền đấy, lần sau nhớ đọc kỹ số vé phấn nhé. Chăm chỉ sửa sai rồi anh em mình tính tiếp việc khác!';
       }
       if (sim.stats?.lastParkingOutcome === 'clean') {
-        return 'Hôm trước cậu trả xe đúng vé chuẩn từng chiếc một, khách bãi này ưng cái bụng lắm! Quen tay rồi thì cứ qua phụ tôi hoặc học thêm bằng Shipper nhé!';
+        return `Hôm trước cậu trả xe đúng vé chuẩn từng chiếc một, khách bãi này ưng cái bụng lắm! Quen tay rồi thì cứ qua phụ tôi hoặc học bằng Shipper ở trạm (${formatVND(global.NobodyConfig.CERTIFICATES.delivery.cost)}) nhé!`;
       }
       return 'Làm bãi xe văn phòng nhớ đọc đúng số vé phấn kẻo đền 90.000đ oan. Nếu chưa quen, vào bãi bấm tập thử 1 lượt miễn phí trước rồi hãy bấm ca thật!';
     }

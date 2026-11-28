@@ -49,6 +49,7 @@
       leftExit: { target: 'street', spawnX: 1140, label: '◀ Về Mặt Phố Cổ' },
       rightExit: { target: 'parking_office', spawnX: 110, label: 'Sang Phố Bãi Xe ▶' },
       spots: [
+        { id: 'chi_hoa', label: 'Chị Hoa — Lời Hẹn', x: 410, width: 70, kind: 'story', desc: 'Gặp Chị Hoa để giao chìa khóa, hỏi chuyến nước dùng và việc quán mới.' },
         { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 275, width: 195, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
         { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 675, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' },
         { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 1005, width: 205, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' }

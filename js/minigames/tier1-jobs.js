@@ -42,18 +42,19 @@
     }
 
     if (jobId === 'parking') {
-      const correct = Math.max(0, metrics.correct || 0);
+      const direct = Math.max(0, metrics.direct ?? metrics.correct ?? 0);
+      const checked = Math.max(0, metrics.checked || 0);
+      const timedOut = Math.max(0, metrics.timedOut || 0);
+      const damaged = Math.max(0, metrics.damaged ?? metrics.mistakes ?? 0);
+      const correct = direct + checked;
       const total = Math.max(1, metrics.total || 3);
-      const mistakes = Math.max(0, metrics.mistakes || 0);
-      const avgTimeLeft = Math.max(0, metrics.avgTimeLeft || 0);
-      const speedBonus = correct === total ? Math.min(0.18, avgTimeLeft * 0.03) : 0;
-      const ratio = clamp(0.7 + (correct / total) * 0.42 + speedBonus, 0.6, 1.3);
-      const triggeredRisk = mistakes > 0;
+      const speedBonus = Math.min(0.18, Math.max(0, metrics.avgTimeLeft || 0) * 0.03) * direct / total;
+      const ratio = clamp(0.55 + correct / total * 0.57 + speedBonus, 0.3, 1.3);
+      const parking = { direct, checked, timedOut, damaged, total };
       return {
-        performanceRatio: Number(ratio.toFixed(2)),
-        triggeredRisk,
-        gradeLabel: triggeredRisk ? 'Nhầm vé / trầy xe khách!' : 'Trả xe chuẩn xác 100%',
-        detail: `Trả đúng ${correct}/${total} lượt xe${mistakes > 0 ? `, sai sót ${mistakes} lượt phải đền` : ', khách rất hài lòng'}.`
+        performanceRatio: Number(ratio.toFixed(2)), triggeredRisk: damaged > 0, parking,
+        gradeLabel: damaged ? 'Giao nhầm làm trầy xe — có tiền đền' : (timedOut ? 'Khách bỏ lượt — giảm công, không đền xe' : 'Đối chiếu đủ, trả xe an toàn'),
+        detail: `Đúng trực tiếp ${direct} · Tra sổ rồi đúng ${checked} · Khách bỏ lượt ${timedOut} · Giao nhầm gây trầy xe ${damaged}. Tra sổ mất thưởng tốc độ lượt đó; chỉ thiệt hại thật mới đền ${global.NobodyConfig?.JOB_DEFS.parking.risk.fine || 90000}đ/ca.`
       };
     }
 
@@ -460,6 +461,7 @@
     }
 
     function launchReal() {
+      if (cleanupReal) return;
       if (callbacks.sim?.flags) {
         callbacks.sim.flags.parkingPracticeDone = true;
         if (typeof callbacks.sim.saveToStorage === 'function') {
@@ -527,6 +529,10 @@
     let timeLeft = 7.0;
     let correct = 0;
     let mistakes = 0;
+    let checked = 0;
+    let direct = 0;
+    let timedOut = 0;
+    let lookedUp = false;
     let timeLeftSum = 0;
     let ended = false;
 
@@ -543,7 +549,27 @@
     const actionRow = el('div', 'mg-actions');
     const readyBtn = el('button', 'btn primary', 'Đã nhớ xong — Mở cửa trả xe ▶');
     readyBtn.type = 'button';
-    actionRow.appendChild(readyBtn);
+    const lookupBtn = el('button', 'btn hidden', 'Tra sổ vé — khách đợi, mất thưởng tốc độ lượt này');
+    const peekBtn = el('button', 'btn hidden', 'Nhìn nhanh biển số — giữ thưởng, bắt đầu 12 giây');
+    lookupBtn.type = peekBtn.type = 'button';
+    actionRow.append(readyBtn, peekBtn, lookupBtn);
+    lookupBtn.addEventListener('click', () => {
+      if (ended || !['pickup', 'read'].includes(phase)) return;
+      lookedUp = true;
+      phase = 'read';
+      timerEl.textContent = '⏸ Đọc sổ — không đếm giờ';
+      renderGrid(false);
+      promptBox.textContent = `Sổ: Vé #${pickupQueue[roundIdx].ticket} — ${pickupQueue[roundIdx].plate}. Đọc xong bấm Tiếp tục; đồng hồ đang dừng.`;
+      peekBtn.textContent = 'Đã đối chiếu — Tiếp tục trả xe (12 giây, không thưởng tốc độ)';
+      peekBtn.classList.remove('hidden'); lookupBtn.classList.add('hidden');
+    });
+    peekBtn.addEventListener('click', () => {
+      if (ended || phase !== 'read') return;
+      phase = 'pickup'; timeLeft = 12; timerEl.textContent = '⏱ 12s';
+      peekBtn.classList.add('hidden'); lookupBtn.classList.remove('hidden');
+      promptBox.textContent = `Khách ${roundIdx + 1}/3: vé ${roundIdx === 1 ? 'mờ — biển ' + pickupQueue[roundIdx].plate : '#' + pickupQueue[roundIdx].ticket}`;
+      renderGrid( !lookedUp );
+    });
 
     wrap.append(head, promptBox, grid, feedback, actionRow);
     container.appendChild(wrap);
@@ -579,13 +605,23 @@
         endGame();
         return;
       }
-      timeLeft = 6.0;
+      phase = 'pickup';
+      timeLeft = 12.0;
+      lookedUp = false;
+      lookupBtn.classList.remove('hidden');
       const guest = pickupQueue[roundIdx];
       // Alternate asking by ticket number or by model+ticket so memory really matters!
       const askByTicketOnly = roundIdx % 2 === 0;
       promptBox.innerHTML = askByTicketOnly
         ? `Khách ${roundIdx + 1}/3 đưa thẻ: <strong>"Em ơi lấy giúp anh xe Vé phấn #${guest.ticket}!"</strong>`
         : `Khách ${roundIdx + 1}/3 hỏi: <strong>"Cho chị lấy xe Vé phấn #${guest.ticket} (${guest.model})!"</strong>`;
+      if (roundIdx === 1) {
+        phase = 'read';
+        timerEl.textContent = '⏸ Đọc vé mờ — không đếm giờ';
+        promptBox.textContent = `Vé phấn bị mưa nhòe. Khách nhớ đầy đủ biển ${guest.plate}. Đối chiếu biển trên xe; chưa đếm giờ để bạn đọc.`;
+        peekBtn.textContent = 'Nhìn nhanh biển số — giữ thưởng, bắt đầu 12 giây';
+        peekBtn.classList.remove('hidden');
+      }
       renderGrid(true);
     }
 
@@ -594,7 +630,8 @@
       const expected = pickupQueue[roundIdx];
       if (pickedBike.id === expected.id) {
         correct++;
-        timeLeftSum += timeLeft;
+        if (lookedUp) checked++;
+        else { direct++; timeLeftSum += Math.min(6, timeLeft / 2); }
         feedback.className = 'mg-feedback good';
         feedback.textContent = `Chuẩn! Đã trả đúng ${expected.model} (${expected.plate}) cho khách Vé #${expected.ticket}.`;
       } else {
@@ -614,16 +651,16 @@
 
     const tickMs = 200;
     const timerId = setInterval(() => {
-      if (ended) return;
+      if (ended || phase === 'read') return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
 
       if (phase === 'memorize' && timeLeft <= 0) {
         startPickupPhase();
       } else if (phase === 'pickup' && timeLeft <= 0) {
-        mistakes++;
-        feedback.className = 'mg-feedback danger';
-        feedback.textContent = 'Chậm quá, khách sốt ruột tự dắt làm đổ xước xe!';
+        timedOut++;
+        feedback.className = 'mg-feedback warn';
+        feedback.textContent = 'Khách đợi hết giờ, bỏ lượt. Giảm công lượt này, không có thiệt hại nên không đền xe.';
         roundIdx++;
         nextCustomer();
       }
@@ -636,7 +673,7 @@
       finish(computeJobOutcome('parking', {
         correct,
         total: pickupQueue.length,
-        mistakes,
+        mistakes, direct, checked, timedOut, damaged: mistakes,
         avgTimeLeft: correct > 0 ? timeLeftSum / correct : 0
       }));
     }

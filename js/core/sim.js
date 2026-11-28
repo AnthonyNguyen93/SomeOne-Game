@@ -96,6 +96,8 @@
         completedOnTime: null,
         rewardPaid: false
       };
+      this.activeShift = null;
+      this.campaign = { sequence: 0, receipts: [], memories: [], broth: { status: 'none', repair: 'none' }, hotpot: 'none', finale: { status: 'none' }, privateDay: null, goal: null, homeSupport: false };
       this.worldState = { zoneId: 'alley', playerX: 360 };
       this.pinnedDest = null;
 
@@ -511,6 +513,7 @@
     }
 
     acceptQuest(questId) {
+      if (this.isGameOver() || this.activeShift) return { ok: false, reason: 'BUSY' };
       if (!CFG.QUEST_DEFS?.[questId]) return { ok: false, reason: 'INVALID_QUEST' };
       if (this.quests[questId]) return { ok: false, reason: 'ALREADY_STARTED' };
       this.quests[questId] = 'active';
@@ -519,6 +522,7 @@
     }
 
     canClaimQuest(questId) {
+      if (this.isGameOver() || this.activeShift) return false;
       if (this.quests[questId] === 'claimed') return false;
       if (questId === 'chu_hung_trust') {
         return this.totalDebtPaid >= 1000000 && this.reputation >= 14;
@@ -550,6 +554,108 @@
       return { ok: true, def };
     }
 
+    // Campaign transactions: an accepted shift survives reload; each ID settles once.
+    beginShift(jobId, mode = 'regular') {
+      if (this.isGameOver() || this.activeShift) return { ok: false, reason: 'BUSY' };
+      if (!this.canDoJob(jobId).ok || !this.checkVitalGate('job', jobId).ok) return { ok: false, reason: 'REQUIREMENTS' };
+      if (mode === 'broth' && (jobId !== 'shipper' || this.campaign.broth.status !== 'none' || this.day >= 30 || this.hour > 18)) return { ok: false, reason: 'UNAVAILABLE' };
+      if (!['regular', 'compact', 'broth', 'finale', 'private', 'diagnostic'].includes(mode) || (mode === 'diagnostic' && jobId !== 'mechanic')) return { ok: false, reason: 'INVALID_MODE' };
+      if (mode === 'finale' && (jobId !== 'shipper' || !this.canStartFinale())) return { ok: false, reason: 'UNAVAILABLE' };
+      if (mode === 'private' && (jobId !== 'shipper' || this.vehicle !== 'owned_bike' || this.campaign.privateDay === this.day)) return { ok: false, reason: 'UNAVAILABLE' };
+      if (mode === 'compact' && (this.stats.jobCounts[jobId] || 0) < 3) return { ok: false, reason: 'NOT_FAMILIAR' };
+      const id = ++this.campaign.sequence;
+      this.activeShift = { id, jobId, mode, day: this.day, hour: this.hour };
+      if (mode === 'broth') this.campaign.broth = { status: 'accepted', day: this.day, dueHour: this.hour + CFG.JOB_DEFS.shipper.hours, result: null, repair: 'none' };
+      if (mode === 'finale') this.campaign.finale = { status: 'accepted', day: this.day, deadline: Math.min(30, this.day + 1) };
+      this.addLog(`Nhận ca ${CFG.JOB_DEFS[jobId].name} (${({regular:'ca thường',compact:'ca quen rút gọn',broth:'chuyến nước dùng',finale:'mở quán mới',private:'chuyến Wave chính chủ',diagnostic:'chẩn đoán theo nhu cầu khách'})[mode]}) — phiếu #${id}.`, 'info');
+      return { ok: true, shift: this.activeShift };
+    }
+
+    settleShift(id, outcome) {
+      const shift = this.activeShift;
+      if (!shift || shift.id !== id) return { ok: false, reason: 'ALREADY_SETTLED' };
+      // Remove token before time advancement, so callbacks cannot pay twice.
+      this.activeShift = null;
+      const result = this.resolveJobShift(shift.jobId, outcome.performanceRatio, outcome.triggeredRisk, { outcome, mode: shift.mode });
+      if (!result.ok) { this.activeShift = shift; return result; }
+      if (shift.mode === 'broth') {
+        const d = outcome.delivery || { onTime: 0, late: 0, undelivered: 2 };
+        const status = d.undelivered ? 'partial' : (d.late ? 'late' : 'ontime');
+        this.campaign.broth = { ...this.campaign.broth, status, result: d, completedDay: shift.day, repair: status === 'ontime' ? 'unneeded' : 'available' };
+        this.remember(status === 'ontime' ? 'Chị Hoa kịp mở hàng nhờ nồi nước dùng Minh giao.' : (status === 'partial' ? 'Minh còn thiếu một điểm giao; Chị Hoa phải nhờ hàng bên.' : 'Nước dùng tới muộn, Chị Hoa phải xin lỗi khách chờ.'));
+      }
+      if (shift.mode === 'finale') {
+        const success = outcome.delivery?.undelivered === 0 && outcome.delivery?.late === 0 && shift.day <= this.campaign.finale.deadline;
+        this.campaign.finale.status = success ? 'completed' : 'missed';
+        this.campaign.finale.result = outcome.delivery;
+        this.remember(success ? 'Bếp quán mới của Chị Hoa về kịp nhờ chuyến giao của Minh.' : 'Quán mới của Chị Hoa mở chậm; Minh đã đến giúp nhưng chưa kịp hẹn.');
+      }
+      if (shift.mode === 'private') this.campaign.privateDay = shift.day;
+      this.campaign.receipts.unshift({ id, ...shift, outcome, result });
+      this.campaign.receipts = this.campaign.receipts.slice(0, 12);
+      return result;
+    }
+
+    remember(text) {
+      if (!this.campaign.memories.includes(text)) this.campaign.memories.push(text);
+      this.campaign.memories = this.campaign.memories.slice(-12);
+      this.addLog(text, 'info');
+    }
+
+    declineBroth() {
+      if (this.campaign.broth.status !== 'none' || !this.canDoJob('shipper').ok || this.isGameOver()) return false;
+      this.campaign.broth = { status: 'declined', day: this.day, repair: 'none' };
+      this.remember('Minh từ chối chuyến nước dùng để giữ lịch ca quen; Chị Hoa nhờ người khác.');
+      return true;
+    }
+
+    repairHoaRelationship() {
+      const b = this.campaign.broth;
+      if (this.isGameOver() || this.activeShift || b.repair !== 'available' || this.day <= b.completedDay || this.hour > 10) return { ok: false };
+      b.repair = 'done';
+      this.remember('Sáng hôm sau, Minh rửa nồi một giờ giúp Chị Hoa sửa lời hẹn lỡ.');
+      return this.applyAction({ hours: 1, staminaDelta: -5, moodDelta: 5, reputationDelta: 2, logText: 'Chị Hoa: Cảm ơn em quay lại, chị nhớ việc em làm chứ không chỉ lời hứa.' });
+    }
+
+    canStartFinale() {
+      return !this.isGameOver() && this.day >= 25 && this.day < 30 && this.hour <= 17 && this.campaign.finale.status === 'none' && this.canDoJob('shipper').ok && (this.debt === 0 || this.campaign.broth.status === 'ontime' || this.campaign.broth.repair === 'done');
+    }
+
+    chooseHotpot(choice) {
+      if (this.isGameOver() || this.activeShift || this.day !== 15 || this.hour < 18 || this.hour > 20 || this.campaign.hotpot !== 'none') return { ok: false };
+      if (!['stay', 'work'].includes(choice)) return { ok: false };
+      if (choice === 'work' && (!this.canDoJob('parking').ok || !this.checkVitalGate('job', 'parking').ok)) return { ok: false };
+      this.campaign.hotpot = choice;
+      this.remember(choice === 'stay' ? 'Tối ngày 15 Minh ở lại nồi lẩu xóm trọ; Chị Hoa dành một bát nóng.' : 'Tối ngày 15 Minh chọn ca trông xe thay nồi lẩu; xóm trọ để phần cho sáng mai.');
+      if (choice === 'work') return { ok: true, jobId: 'parking' };
+      return this.applyAction({ hours: 3, moodDelta: 18, hungerDelta: 45, skillDelta: { social: 2 }, logText: 'Ở lại nồi lẩu 18:00–21:00: không nhận công ca tối, +18 Tinh thần, +45 Độ no.', tone: 'good' });
+    }
+
+    getDebtRolloverWarning(hours = null) {
+      if (this.isGameOver() || this.debt <= 0 || (hours !== null && this.hour + hours < CFG.END_HOUR)) return null;
+      const dl = this.getNextDebtDeadline();
+      if (this.day !== dl.dueDay || dl.remainingMin <= 0) return null;
+      const missing = Math.min(this.debt, dl.remainingMin);
+      const strike = this.flags.overdueStrikes + 1;
+      return { missing, cash: this.money, strike, final: dl.isFinal,
+        text: `Trong túi ${formatVND(this.money)} · Kỳ này chưa nộp ${formatVND(missing)}. Tiền trong túi chưa tự trả nợ. ${dl.isFinal ? 'Ngủ sẽ chốt ngày 30 và kết thúc vì còn nợ.' : `Lần trễ ${strike}/${CFG.MAX_OVERDUE_STRIKES}: thêm ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} nợ, -24 Tinh thần, -12 Sức khỏe${strike >= 2 ? ', bị siết nợ và kết thúc' : ''}.`} Mở sổ nợ để nộp trước khi sang ngày.` };
+    }
+
+    sendSupportHome() {
+      if (this.isGameOver() || this.activeShift || this.campaign.homeSupport || this.money < 1500000) return { ok: false };
+      this.campaign.homeSupport = true;
+      this.remember('Minh gửi 1.500.000đ về quê để mẹ khám bệnh, sau khi tự cân đối kỳ nợ.');
+      return this.applyAction({ hours: 0, moneyDelta: -1500000, moodDelta: 15, reputationDelta: 3, logText: 'Mẹ: Mẹ nhận được rồi. Con nhớ chừa tiền ăn ở, đừng làm quá sức.' });
+    }
+
+    getEndingReflection() {
+      const memories = this.campaign.memories.slice(-3);
+      if (!memories.length && this.stats.shiftsAttempted) memories.push(`Minh đã thử ${this.stats.shiftsAttempted} ca để trụ lại phố cổ.`);
+      if (memories.length < 3 && this.keyErrand.status === 'completed_ontime') memories.push('Chị Hoa còn nhớ chùm chìa khóa Minh mang tới trước 10:00.');
+      if (memories.length < 3 && this.vehicle === 'owned_bike') memories.push('Chiếc Wave chính chủ là tài sản Minh tự tay gây dựng.');
+      return { line: this.campaign.finale.status === 'completed' ? 'Chị Hoa: Mai ghé quán mới nhé, chị giữ chỗ cho em.' : (this.isVictory() ? 'Minh: Mình đã có một chỗ để quay về sau ca làm.' : 'Minh: Giá như hôm ấy mình dừng lại nhìn kỹ cuốn sổ nợ.'), memories: memories.slice(0, 3), alternative: this.campaign.hotpot === 'work' ? 'Lần sau, thử ở lại nồi lẩu để nghe chuyện Chị Hoa.' : 'Lần sau, thử giữ lời hẹn nước dùng và giúp mở quán mới.' };
+    }
+
     // ==================== PHASE 2: CHÌA KHÓA ĐỂ QUÊN (KEY ERRAND) ====================
     canOfferKeyErrand() {
       return (
@@ -574,7 +680,7 @@
       };
       this.setPinnedDest({
         zoneId: 'food_street',
-        spotId: 'waiter_job',
+        spotId: 'chi_hoa',
         label: 'Quán Phở Chị Hoa (Khu 3 · trước 10:00)'
       });
       this.addLog(
@@ -603,6 +709,7 @@
       const ke = this.keyErrand;
       if (!ke || ke.status === 'none' || ke.status === 'declined') return ke?.status || 'none';
       if (ke.status === 'completed_ontime' || ke.status === 'completed_late') return ke.status;
+      if (ke.status === 'missed') return 'late';
       if (this.day < ke.dueDay) return 'before_due';
       if (this.day === ke.dueDay && this.hour < 10) return 'ontime';
       return 'late';
@@ -622,6 +729,7 @@
         this.keyErrand.completedDay = this.day;
         this.keyErrand.completedOnTime = true;
         this.keyErrand.rewardPaid = true;
+        this.remember('Chị Hoa nhớ chùm chìa khóa Minh giao đúng hẹn trước 10:00.');
         this.money += 40000;
         this.mood = clamp(this.mood + 6);
         this.reputation = clamp(this.reputation + 2);
@@ -636,6 +744,7 @@
         return { ok: true, onTime: true, money: 40000 };
       }
 
+      this.remember('Minh quay lại trả chìa khóa dù đã lỡ hẹn; Chị Hoa cảm ơn nhưng không trả công.');
       this.keyErrand.status = 'completed_late';
       this.keyErrand.completedDay = this.day;
       this.keyErrand.completedOnTime = false;
@@ -657,14 +766,12 @@
       this.dailyEvent = null;
 
       if (this.day === 15) {
-        this.mood = clamp(this.mood + 8);
-        this.skills.social = clamp(this.skills.social + 2);
-        this.dailyEvent = 'Nửa chặng đường 15 ngày: Anh em cùng xóm trọ góp nồi lẩu nhỏ động viên nhau (+8 Tinh thần, +2 Giao tiếp).';
-        this.addLog(this.dailyEvent, 'good');
+        /* Choice rewards happen only at the evening gathering. */
+        this.dailyEvent = 'Tối nay 18:00–20:00: ghé Chị Hoa chọn nồi lẩu xóm trọ hoặc ca trông xe tối. Chưa cộng thưởng.';
         return { weather: this.weather, event: this.dailyEvent };
       }
       if (this.day === 25) {
-        this.dailyEvent = 'Chỉ còn 5 ngày cuối cùng tới hạn tổng kết nợ! Cố gắng tăng tốc chặng nước rút.';
+        this.dailyEvent = this.debt <= 0 ? 'Đã sạch nợ. Ghé Chị Hoa hỏi việc mở quán mới trong tuần cuối.' : 'Còn 5 ngày tới hạn chốt. Có quan hệ tốt với Chị Hoa, hãy hỏi việc mở quán mới; nhớ chừa giờ trả nợ.';
         this.addLog(this.dailyEvent, 'warn');
         return { weather: this.weather, event: this.dailyEvent };
       }
@@ -812,10 +919,7 @@
       return { ok: reasons.length === 0, reasons };
     }
 
-    resolveJobShift(jobId, performanceRatio = 1.0, triggeredRisk = false) {
-      const check = this.canDoJob(jobId);
-      if (!check.ok) return { ok: false, reason: 'REQUIREMENTS_NOT_MET', missing: check.reasons };
-
+    previewJobPay(jobId, performanceRatio = 1) {
       const job = CFG.JOB_DEFS[jobId];
       const skillVal = this.skills[job.skillKey] || 5;
       const skillBonus = 1 + Math.min(0.45, skillVal * 0.008);
@@ -834,7 +938,19 @@
       const gamblerPenalty = this.statuses.gamblerRush > 0 ? 0.92 : 1.0;
 
       const perf = Math.max(0.3, Math.min(1.3, performanceRatio));
-      let pay = Math.round((job.basePay * perf * (skillBonus + dexBonus + intBonus + outfitBonus) * injuredPenalty * gamblerPenalty) / 1000) * 1000;
+      const skillMult = Math.min(job.tier === 3 ? CFG.HIGH_TIER_PAY_MULT_CAP : Infinity, skillBonus + dexBonus + intBonus + outfitBonus);
+      const pay = Math.round((job.basePay * perf * skillMult * injuredPenalty * gamblerPenalty) / 1000) * 1000;
+      return { pay, job, perf, skillMult, conditionMult: injuredPenalty * gamblerPenalty, outfitDef };
+    }
+
+    resolveJobShift(jobId, performanceRatio = 1.0, triggeredRisk = false, context = {}) {
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      const check = this.canDoJob(jobId);
+      if (!check.ok) return { ok: false, reason: 'REQUIREMENTS_NOT_MET', missing: check.reasons };
+
+      const { pay: quotedPay, job, perf, skillMult, conditionMult, outfitDef } = this.previewJobPay(jobId, performanceRatio);
+      let pay = quotedPay;
+      const grossBeforeRisk = pay;
       let fine = 0;
       let healthDelta = 0;
       let moodDelta = -3;
@@ -855,7 +971,19 @@
         logText = `Sự cố khi ${job.name}: ${job.risk.label}! Công còn ${formatVND(pay)}${fine ? `, đền ${formatVND(fine)}` : ''}.`;
       }
 
+      // A missed delivery costs commission, never invented property damage.
+      if (context.outcome?.delivery) {
+        const d = context.outcome.delivery;
+        triggeredRisk = d.late > 0 || d.undelivered > 0;
+        pay = Math.round(grossBeforeRisk * (d.onTime + d.late * 0.55) / 2 / 1000) * 1000;
+        fine = 0;
+        moodDelta = triggeredRisk ? -6 : -3;
+        logText = `Ca ${job.name}: đúng hẹn ${d.onTime}, muộn ${d.late}, chưa giao ${d.undelivered}. Công ${formatVND(pay)}, đền 0đ.`;
+      }
+      if (context.mode === 'private' && context.outcome?.delivery?.onTime > 0) { pay += 50000; logText += ' Wave chính chủ: thêm 50.000đ đơn riêng.'; }
+      if (context.outcome?.partsCost) { fine += context.outcome.partsCost; logText += ` Phụ tùng đã chọn: ${formatVND(context.outcome.partsCost)}.`; }
       const netMoney = pay - fine;
+      logText += ` Thực nhận ${formatVND(netMoney)}.`;
       const hygieneDelta = -Math.round((job.hygieneCost || 8) * (outfitDef?.hygieneDrainMult ?? 1));
       const injuredGained = Boolean(triggeredRisk && job.risk && job.risk.type === 'injury');
       const skillDelta = { [job.skillKey]: triggeredRisk ? 1 : job.skillGain };
@@ -872,10 +1000,10 @@
       this.stats.jobAttemptCounts = this.stats.jobAttemptCounts || {};
       this.stats.jobAttemptCounts[jobId] = (this.stats.jobAttemptCounts[jobId] || 0) + 1;
       if (this.stats.firstShiftClean === null || this.stats.firstShiftClean === undefined) {
-        this.stats.firstShiftClean = !triggeredRisk;
+        this.stats.firstShiftClean = !triggeredRisk && !context.outcome?.parking?.timedOut;
       }
       if (jobId === 'parking') {
-        this.stats.lastParkingOutcome = triggeredRisk ? 'mistake' : 'clean';
+        this.stats.lastParkingOutcome = triggeredRisk ? 'mistake' : (context.outcome?.parking?.timedOut ? 'timeout' : (context.outcome?.parking?.checked ? 'checked' : 'clean'));
       }
       this.stats.lastShift = {
         jobId,
@@ -885,12 +1013,16 @@
         netMoney,
         triggeredRisk,
         injuredGained,
+        outcome: context.outcome || null,
         day: this.day,
         hour: this.hour
       };
+      this.stats.totalEarned = (this.stats.totalEarned || 0) + Math.max(0, netMoney);
       this.stats.todaySummary = triggeredRisk
         ? `làm ca ${job.name} nhưng bị sự cố`
         : `hoàn thành ca ${job.name}`;
+
+      if (context.outcome?.parking?.timedOut) this.stats.todaySummary = `ca trông xe có ${context.outcome.parking.timedOut} khách bỏ lượt, không có tiền đền nếu không làm trầy xe`;
 
       // Ensure fine never causes NO_MONEY block inside job resolution
       if (this.money + netMoney < 0) {
@@ -899,7 +1031,7 @@
         this.debt += deficit;
         this.addLog(`Không đủ tiền đền sự cố, bị ghi thêm ${formatVND(deficit)} vào sổ nợ!`, 'danger');
         const res = this.applyAction({
-          hours: job.hours,
+          hours: context.outcome?.hours || job.hours,
           moneyDelta: 0,
           staminaDelta: -job.staminaCost,
           hungerDelta: -job.hungerCost,
@@ -911,18 +1043,17 @@
           logText,
           tone
         });
-        return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained };
+        return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained, breakdown: { base: job.basePay, skillMult: Number(skillMult.toFixed(3)), perf, conditionMult, gross: grossBeforeRisk, lost: grossBeforeRisk - pay, fine } };
       }
 
-      if (!triggeredRisk) {
+      if (!triggeredRisk && !context.outcome?.parking?.timedOut) {
         this.stats.shiftsCompleted = (this.stats.shiftsCompleted || 0) + 1;
         this.stats.jobCounts = this.stats.jobCounts || {};
         this.stats.jobCounts[jobId] = (this.stats.jobCounts[jobId] || 0) + 1;
-        this.stats.totalEarned = (this.stats.totalEarned || 0) + Math.max(0, netMoney);
       }
 
       const res = this.applyAction({
-        hours: job.hours,
+        hours: context.outcome?.hours || job.hours,
         moneyDelta: netMoney,
         staminaDelta: -job.staminaCost,
         hungerDelta: -job.hungerCost,
@@ -935,7 +1066,7 @@
         tone
       });
 
-      return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained };
+      return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained, breakdown: { base: job.basePay, skillMult: Number(skillMult.toFixed(3)), perf, conditionMult, gross: grossBeforeRisk, lost: grossBeforeRisk - pay, fine } };
     }
 
     // ==================== LOTTERY (LÔ ĐỀ) & FOLK GAMES ====================
@@ -1269,6 +1400,7 @@
         this.resolveDailyLottery();
       }
 
+      const cashBeforeNightFees = this.money;
       // Charge nightly bike rental if active
       if (this.vehicle === 'rented_bike') {
         const bikeRent = CFG.VEHICLE_DEFS.rented_bike.rentPerNight;
@@ -1287,6 +1419,8 @@
       } else if (tier.rentPerNight > 0) {
         this.money -= tier.rentPerNight;
       }
+
+      this.addLog(`Phí qua đêm: ${formatVND(cashBeforeNightFees - this.money)} (trọ ${formatVND(tier.rentPerNight)}, thuê xe ${formatVND(cashBeforeNightFees - this.money - tier.rentPerNight)}). Còn ${formatVND(this.money)} trong túi.`, 'info');
 
       const recoveryMult = (forcedExhausted || this.hunger < 20) ? 0.65 : 1.0;
       this.stamina = clamp(this.stamina + Math.round(tier.staminaRecover * recoveryMult));
@@ -1316,12 +1450,13 @@
         if (this.weeklyPaid >= CFG.WEEKLY_MIN_PAYMENT) {
           this.addLog(`Chốt nợ tuần (Ngày ${this.day}): Đã đóng đủ ${formatVND(this.weeklyPaid)}. Chủ nợ tạm yên.`, 'good');
         } else {
+          this.campaign.lastDebtFailure = { missing: Math.min(this.debt, CFG.WEEKLY_MIN_PAYMENT - this.weeklyPaid), strike: this.flags.overdueStrikes + 1, cash: this.money };
           this.flags.overdueStrikes++;
           this.debt += CFG.OVERDUE_PENALTY_DEBT;
           this.mood = clamp(this.mood - 24);
           this.health = clamp(this.health - 12);
           this.addLog(
-            `Trễ hẹn nợ tuần (Ngày ${this.day})! Bị phạt lãi ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} và hăm dọa (${this.flags.overdueStrikes}/${CFG.MAX_OVERDUE_STRIKES} cảnh cáo).`,
+            `Trễ hẹn nợ tuần (Ngày ${this.day}), chưa nộp ${formatVND(this.campaign.lastDebtFailure.missing)} dù còn ${formatVND(this.money)} trong túi! Bị phạt lãi ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} và hăm dọa (${this.flags.overdueStrikes}/${CFG.MAX_OVERDUE_STRIKES} cảnh cáo).`,
             'danger'
           );
           if (this.flags.overdueStrikes >= CFG.MAX_OVERDUE_STRIKES) {
@@ -1359,6 +1494,7 @@
       this.stats.yesterdaySummary = this.stats.todaySummary || 'nghỉ ngơi và làm quen xóm trọ';
       this.stats.todaySummary = null;
       this.day += 1;
+      if (this.keyErrand.status === 'accepted' && this.day > this.keyErrand.dueDay) this.keyErrand.status = 'missed';
       this.hour = CFG.START_HOUR;
       this.lotteryDrawnToday = false;
       this.gambledToday = false;
@@ -1369,7 +1505,7 @@
       if (this.keyErrand?.status === 'accepted' && this.day === this.keyErrand.dueDay) {
         morningHook = 'Sáng nay Chị Hoa đợi ở quán phở trước 10h (Khu 3 · giao chìa nhận 40.000đ).';
         this.addLog(morningHook, 'warn');
-      } else if (this.keyErrand?.status === 'accepted' && this.day > this.keyErrand.dueDay) {
+      } else if (['accepted', 'missed'].includes(this.keyErrand?.status) && this.day > this.keyErrand.dueDay) {
         morningHook = 'Đã qua hẹn giao chìa khóa cho Chị Hoa hôm qua — có dịp ghé quán phở Khu 3 gửi lại chìa cho chị nhé.';
         this.addLog(morningHook, 'warn');
       } else if (this.keyErrand?.status === 'declined' && this.keyErrand.declinedDay === this.day - 1) {
@@ -1387,7 +1523,9 @@
 
     serialize() {
       return JSON.stringify({
-        version: 4,
+        version: 5,
+        activeShift: this.activeShift,
+        campaign: this.campaign,
         day: this.day,
         hour: this.hour,
         money: this.money,
@@ -1465,6 +1603,12 @@
       if (data.keyErrand && typeof data.keyErrand === 'object') {
         Object.assign(this.keyErrand, data.keyErrand);
       }
+      if (data.campaign && typeof data.campaign === 'object') {
+        for (const k of ['sequence', 'privateDay', 'hotpot', 'goal', 'homeSupport']) if (data.campaign[k] !== undefined) this.campaign[k] = data.campaign[k];
+        for (const k of ['broth', 'finale']) if (data.campaign[k]) Object.assign(this.campaign[k], data.campaign[k]);
+        for (const k of ['receipts', 'memories']) if (Array.isArray(data.campaign[k])) this.campaign[k] = data.campaign[k].slice(-12);
+      }
+      if (data.activeShift && Number.isInteger(data.activeShift.id) && CFG.JOB_DEFS[data.activeShift.jobId]) this.activeShift = data.activeShift;
       if (data.stats && typeof data.stats === 'object') {
         const completed = data.stats.shiftsCompleted || 0;
         const attempted = Math.max(completed, data.stats.shiftsAttempted || 0);

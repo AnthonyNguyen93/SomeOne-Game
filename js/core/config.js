@@ -293,6 +293,7 @@
 
   const CORE_CONFIG = {
     MAX_DAYS: 30,
+    HIGH_TIER_PAY_MULT_CAP: 1.4,
     START_HOUR: 6,
     END_HOUR: 24,
     START_MONEY: 350000,

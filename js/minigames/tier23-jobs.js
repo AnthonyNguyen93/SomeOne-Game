@@ -146,7 +146,7 @@
 
     function startServePhase() {
       if (phase !== 'memorize' || ended) return;
-      phase = 'serve';
+      phase = 'choose';
       readyBtn.classList.add('hidden');
       kitchenGrid.classList.remove('hidden');
       phaseEl.textContent = '🍽️ Pha 2: Bưng đúng món ra bàn';
@@ -158,8 +158,26 @@
         endGame();
         return;
       }
+      if (phase !== 'serve') {
+        phase = 'choose';
+        kitchenGrid.classList.add('hidden');
+        orderDisplay.innerHTML = '';
+        orderDisplay.appendChild(el('p', 'mg-tip', 'Chọn bàn phục vụ tiếp. Bàn 2 cần kịp xe buýt: nếu để sau chỉ còn 4 giây thay vì 7 giây cho lượt đó. Bàn 1 và 3 sẵn lòng đợi. Đồng hồ dừng để bạn đọc lựa chọn.'));
+        for (let i = tableIdx; i < tables.length; i++) {
+          const t = tables[i];
+          const choice = el('button', 'btn', `Phục vụ Bàn ${t.tableNum}${t.tableNum === 2 ? ' — khách vội kịp xe buýt' : ' — khách chờ được'}`);
+          choice.type = 'button';
+          choice.addEventListener('click', () => {
+            if (ended || phase !== 'choose') return;
+            [tables[tableIdx], tables[i]] = [tables[i], tables[tableIdx]];
+            phase = 'serve'; kitchenGrid.classList.remove('hidden'); nextTable();
+          });
+          orderDisplay.appendChild(choice);
+        }
+        return;
+      }
       pickedIds = [];
-      timeLeft = 7.0;
+      timeLeft = tables[tableIdx].tableNum === 2 && tableIdx > 0 ? 4.0 : 7.0;
       const cur = tables[tableIdx];
       orderDisplay.innerHTML = '';
       const banner = el('div', 'mg-parking-prompt');
@@ -192,6 +210,7 @@
         feedback.textContent = `Nhầm rồi! Bàn ${cur.tableNum} không gọi ${dish.name} — vỡ bát đền chủ (-50k)!`;
         scoreEl.textContent = `Đã bưng: ${served}/3`;
         tableIdx++;
+        phase = 'choose';
         nextTable();
         return;
       }
@@ -206,8 +225,9 @@
         timeLeftSum += timeLeft;
         scoreEl.textContent = `Đã bưng: ${served}/3`;
         feedback.className = 'mg-feedback good';
-        feedback.textContent = `Bưng chuẩn cho Bàn ${cur.tableNum}! Khách gật đầu hài lòng.`;
+        feedback.textContent = `Bưng chuẩn cho Bàn ${cur.tableNum}! ${cur.tableNum === 2 ? (tableIdx === 0 ? 'Khách cảm ơn vì kịp xe buýt.' : 'Khách đã chờ lâu, vội chạy ra bến.') : 'Khách cảm ơn đã nhớ đúng món.'}`;
         tableIdx++;
+        phase = 'choose';
         nextTable();
       }
     }
@@ -217,7 +237,7 @@
 
     const tickMs = 200;
     const timerId = setInterval(() => {
-      if (ended) return;
+      if (ended || phase === 'choose') return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
 
@@ -228,6 +248,7 @@
         feedback.className = 'mg-feedback danger';
         feedback.textContent = `Chậm quá! Khách Bàn ${tables[tableIdx].tableNum} chờ lâu bỏ về!`;
         tableIdx++;
+        phase = 'choose';
         nextTable();
       }
     }, tickMs);
