@@ -3,6 +3,7 @@ const assert = require("node:assert/strict"),
   fs = require("node:fs");
 const { chromium } = require("playwright");
 const h = require("./campaign.cjs");
+const workshop = require("./workshop-v2.cjs");
 const out =
   process.env.GAME_TEST_OUTPUT || "/workspace/setup-validation/campaign";
 fs.mkdirSync(out, { recursive: true });
@@ -35,6 +36,7 @@ const driver = {
     });
     await h.button(m, /Đã đối chiếu/);
     await m.locator(".mg-bike-card").first().click();
+    await m.locator('.work-parking-lane[data-blocked="false"]').first().click();
     await m.screenshot({
       path: `${out}/parking-faded-mobile.png`,
       fullPage: true,
@@ -49,8 +51,10 @@ const driver = {
     const id = await p.evaluate(() => NobodyApp.sim.activeShift.id);
     await p.reload({ waitUntil: "networkidle" });
     await h.button(p, /Tiếp tục ca đã nhận/);
+    await h.button(p, /Đệm nồi chắc/);
     await h.button(p, /Đường tắt/);
-    await p.locator('.mg-map-cell[data-row="3"][data-col="1"]').click();
+    const adjacent=await p.evaluate(()=>{const s=NobodyApp.sim.activeShift.progress;return [[-1,0],[0,1],[0,-1]].map(([dr,dc])=>({r:s.player.r+dr,c:s.player.c+dc})).find(p=>p.r>=0&&p.r<5&&p.c>=0&&p.c<6&&!s.layout.blocks.includes(p.r+','+p.c));});
+    await p.locator(`.mg-map-cell[data-row="${adjacent.r}"][data-col="${adjacent.c}"]`).click();
     const saved = await p.evaluate(() => NobodyApp.sim.activeShift.progress);
     assert.equal(saved.steps, 1);
     await p.reload({ waitUntil: "networkidle" });
@@ -71,16 +75,8 @@ const driver = {
       const p = await h.pageFor(driver);
       await h.menu(p, "market", "repair_shop");
       await h.button(p, /Ca có tình huống — Wave/);
-      await h.button(
-        p,
-        option === "test" ? /Đo điện, siết cọc/ : /Thay bình có bảo hành —/,
-      );
-      await h.button(p, /^Đo điện áp$/);
-      await h.button(
-        p,
-        option === "test" ? /^Siết cọc bình$/ : /^Thay bình có bảo hành$/,
-      );
-      await h.button(p, /^Đề nổ và kiểm tra tải$/);
+      await workshop.click(p,'Bắt đầu ca tương tác');
+      await workshop.playMechanic(p,true,option==='test'?'repair':'replace');
       const r = await p.evaluate(() => NobodyApp.sim.campaign.receipts[0]);
       assert.equal(r.result.fine, option === "test" ? 0 : 80000);
       assert.equal(
@@ -98,23 +94,8 @@ const driver = {
     const w = await h.pageFor(driver);
     await h.menu(w, "food_street", "waiter_job");
     await h.button(w, /Ca thường — Bưng bê/);
-    const menuItems = [
-      "Phở Bò",
-      "Bún Chả",
-      "Nem Rán",
-      "Quẩy Giòn",
-      "Trà Đá",
-      "Chanh Muối",
-    ];
-    const orders = await w.locator(".mg-order-card").allTextContents();
-    await h.button(w, /Đã nhớ order/);
-    for (const table of [2, 1, 3]) {
-      await h.button(w, new RegExp(`Phục vụ Bàn ${table}`));
-      for (const item of menuItems.filter((item) =>
-        orders[table - 1].includes(item),
-      ))
-        await w.locator(".mg-dish-btn").filter({ hasText: item }).click();
-    }
+    await workshop.click(w,'Bắt đầu ca tương tác');
+    await workshop.playWaiter(w);
     assert.equal(
       await w.evaluate(() => NobodyApp.sim.stats.lastShift.triggeredRisk),
       false,

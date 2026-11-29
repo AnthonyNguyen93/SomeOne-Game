@@ -42,9 +42,10 @@
 
   function mountRingToss(container, { sim, sound, onAfterAction, onVitalBlocked, onOpenDebt }) {
     container.innerHTML = '';
+    if (global.NobodyJobArt) container = global.NobodyJobArt.mountActivity(container, 'Sạp ném vòng Bờ Hồ');
     const dexBonus = sim.getRingTossDexterityBonus ? sim.getRingTossDexterityBonus() : 0;
     const zoneHalf = Math.round(13 + dexBonus * 18); // wider target with high dexterity
-    const targetCenter = 50;
+    let targetCenter = 32;
 
     let playing = false;
     let ringIdx = 0;
@@ -82,7 +83,11 @@
     throwBtn.type = 'button';
     actions.append(startBtn, throwBtn);
 
-    wrap.append(info, head, track, feedback, actions);
+    const bottles = el('div','work-ring-bottles');
+    const hoop = el('span','work-ring-hoop');hoop.setAttribute('role','img');hoop.setAttribute('aria-label','Vòng đang ngắm');
+    if(global.NobodyJobArt)for(let i=0;i<3;i++){const b=global.NobodyJobArt.prop(0,`Chai ${i+1}`);b.style.left=`${[32,55,73][i]}%`;b.dataset.bottle=i;bottles.append(b);}
+    bottles.append(hoop);
+    wrap.append(info, head, bottles, track, feedback, actions);
     container.appendChild(wrap);
 
     function tick(now) {
@@ -94,6 +99,7 @@
       if (cursor >= 96) { cursor = 96; dir = -1; }
       if (cursor <= 4) { cursor = 4; dir = 1; }
       cur.style.left = `${cursor}%`;
+      hoop.style.left = `${cursor}%`;
       rafId = requestAnimationFrame(tick);
     }
 
@@ -130,6 +136,9 @@
           onAfterAction?.();
         }
       } else {
+        targetCenter = [32,55,73][ringIdx];
+        safe.style.left = `${targetCenter-zoneHalf}%`;
+        bottles.querySelectorAll('.work-prop').forEach((b,i)=>b.classList.toggle('target',i===ringIdx));
         ringEl.textContent = `⭕ Lượt ném: ${ringIdx + 1}/3`;
       }
     }
@@ -159,6 +168,8 @@
         return;
       }
       ringIdx = 0;
+      targetCenter = 32; safe.style.left = `${targetCenter-zoneHalf}%`;
+      bottles.querySelectorAll('.work-prop').forEach((b,i)=>b.classList.toggle('target',i===0));
       hits = 0;
       cursor = 10;
       dir = 1;
@@ -187,6 +198,7 @@
    */
   function mountBauCuaTaiXiu(container, { sim, sound, onAfterAction, onVitalBlocked, onOpenDebt }) {
     container.innerHTML = '';
+    if (global.NobodyJobArt) container = global.NobodyJobArt.mountActivity(container, 'Chiếu dân gian Bờ Hồ');
     let activeTab = 'baucua'; // 'baucua' | 'taixiu'
     let stakePerPick = 20000;
     const selectedMascots = new Set(['Cua']);
@@ -357,6 +369,7 @@
    */
   function mountLotteryStall(container, { sim, sound, onAfterAction, onOpenDebt }) {
     container.innerHTML = '';
+    if (global.NobodyJobArt) container = global.NobodyJobArt.mountActivity(container, 'Quán trà đá — Sổ vé 19h', 'assets/zone_street.jpg');
     const wrap = el('div', 'mg-wrap');
 
     const teaBtn = el('button', 'btn primary', '🍵 Làm cốc trà đá (5.000đ • +12 Tinh thần • 1h)');

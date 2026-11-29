@@ -22,10 +22,11 @@ def build(output: Path) -> None:
             relative = asset[2]
             if relative not in assets:
                 payload = base64.b64encode((root / relative).read_bytes()).decode('ascii')
-                assets[relative] = 'data:image/jpeg;base64,' + payload
+                mime = 'image/png' if relative.endswith('.png') else 'image/jpeg'
+                assets[relative] = 'data:' + mime + ';base64,' + payload
             return asset[1] + assets[relative] + asset[1]
 
-        source = re.sub(r'''(['"])(assets/[^'"]+\.jpg)\1''', image_literal, source)
+        source = re.sub(r'''(['"])(assets/[^'"]+\.(?:jpg|png))\1''', image_literal, source)
         return '<script>\n' + source.replace('</script', '<\\/script') + '\n</script>'
 
     html = re.sub(r'<link rel="stylesheet" href="([^"]+)"\s*/>', stylesheet, html)

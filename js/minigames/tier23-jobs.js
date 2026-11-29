@@ -793,6 +793,7 @@
   }
 
   function start(jobId, container, callbacks = {}) {
+    if (global.NobodyWorkGames?.isWorkJob(jobId)) return global.NobodyWorkGames.start(jobId, container, callbacks);
     container.innerHTML = '';
     const finish = (outcome) => {
       if (typeof callbacks.onComplete === 'function') {

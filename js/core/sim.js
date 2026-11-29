@@ -991,6 +991,7 @@
         logText = `Ca ${job.name}: đúng hẹn ${d.onTime}, muộn ${d.late}, chưa giao ${d.undelivered}. Công ${formatVND(pay)}, đền 0đ.`;
       }
       if (context.mode === 'private' && context.outcome?.delivery?.onTime > 0) { pay += 50000; logText += ' Wave chính chủ: thêm 50.000đ đơn riêng.'; }
+      if (context.outcome?.work) logText += ` Hoàn thành ${context.outcome.work.completed}/${context.outcome.work.total}, chất lượng ${Math.round(context.outcome.work.quality / context.outcome.work.total * 100)}%.`;
       if (context.outcome?.partsCost) { fine += context.outcome.partsCost; logText += ` Phụ tùng đã chọn: ${formatVND(context.outcome.partsCost)}.`; }
       const netMoney = pay - fine;
       logText += ` Thực nhận ${formatVND(netMoney)}.`;
@@ -1010,7 +1011,7 @@
       this.stats.jobAttemptCounts = this.stats.jobAttemptCounts || {};
       this.stats.jobAttemptCounts[jobId] = (this.stats.jobAttemptCounts[jobId] || 0) + 1;
       if (this.stats.firstShiftClean === null || this.stats.firstShiftClean === undefined) {
-        this.stats.firstShiftClean = !triggeredRisk && !context.outcome?.parking?.timedOut;
+        this.stats.firstShiftClean = !triggeredRisk && !context.outcome?.parking?.timedOut && context.outcome?.work?.clean !== false;
       }
       if (jobId === 'parking') {
         this.stats.lastParkingOutcome = triggeredRisk ? 'mistake' : (context.outcome?.parking?.timedOut ? 'timeout' : (context.outcome?.parking?.checked ? 'checked' : 'clean'));
@@ -1056,7 +1057,7 @@
         return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained, breakdown: { base: job.basePay, skillMult: Number(skillMult.toFixed(3)), perf, conditionMult, gross: grossBeforeRisk, lost: grossBeforeRisk - pay, fine } };
       }
 
-      if (!triggeredRisk && !context.outcome?.parking?.timedOut) {
+      if (!triggeredRisk && !context.outcome?.parking?.timedOut && context.outcome?.work?.clean !== false) {
         this.stats.shiftsCompleted = (this.stats.shiftsCompleted || 0) + 1;
         this.stats.jobCounts = this.stats.jobCounts || {};
         this.stats.jobCounts[jobId] = (this.stats.jobCounts[jobId] || 0) + 1;

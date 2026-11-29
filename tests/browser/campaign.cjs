@@ -126,6 +126,10 @@ async function parking(p, modes = ["direct", "checked", "direct"]) {
     assert.ok(idx >= 0, prompt);
     if (modes[i] === "damage") idx = (idx + 1) % 4;
     await p.locator(".mg-bike-card").nth(idx).click();
+    const clearLane = p
+      .locator('.work-parking-lane[data-blocked="false"]')
+      .first();
+    if (await clearLane.isVisible()) await clearLane.click();
   }
   await p.waitForFunction(() => !NobodyApp.sim.activeShift);
   const receipt = await p.evaluate(() => NobodyApp.sim.campaign.receipts[0]);
@@ -153,6 +157,8 @@ async function shipper(p, expected = "ontime", mode = "broth") {
     mode === "finale" ? /Giúp Chị Hoa mở quán/ : /Xem chuyến nước dùng/,
   );
   await button(p, /Nhận chuyến —/);
+  if (await p.getByRole("button", { name: /Đệm nồi chắc/ }).isVisible())
+    await button(p, /Đệm nồi chắc/);
   await button(p, /Đường tắt/);
   if (expected === "late") await p.waitForTimeout(19500);
   const deliverOne = async () => {
@@ -180,7 +186,10 @@ async function shipper(p, expected = "ontime", mode = "broth") {
             r < 5 &&
             c >= 0 &&
             c < 6 &&
-            !["2,2", "2,3", "1,2", "3,3"].includes(r + "," + c)
+            ![
+              ...(s.layout?.blocks || ["2,2", "2,3"]),
+              ...(s.layout?.jams || ["1,2", "3,3"]),
+            ].includes(r + "," + c)
           )
             q.push([{ r, c }, [...path, [r, c]]]);
         }
@@ -190,6 +199,11 @@ async function shipper(p, expected = "ontime", mode = "broth") {
     assert.ok(path);
     for (const [r, c] of path)
       await p.locator(`.mg-map-cell[data-row="${r}"][data-col="${c}"]`).click();
+    const parcel = await p.evaluate(
+      () => NobodyApp.sim.activeShift.progress.awaiting,
+    );
+    if (parcel !== undefined && parcel !== null)
+      await button(p, new RegExp(`^Giao kiện ${parcel + 1} —`));
   };
   await deliverOne();
   if (expected === "partial") await button(p, /Kết thúc, quyết toán/);

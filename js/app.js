@@ -465,7 +465,7 @@
           body.appendChild(this._makeBtn('Tiếp tục ca đã nhận', 'primary', () => this._resumeShift()));
           body.appendChild(this._makeBtn('Dừng ca — quyết toán phần đã làm', '', () => {
             const sh = this.sim.activeShift;
-            const outcome = sh.jobId === 'shipper' ? global.NobodyCampaignJobs.deliveryOutcome(sh.progress?.orders || [{name:'Đơn 1'},{name:'Đơn 2'}], sh.progress?.elapsed || 0, sh.progress?.steps || 0) : {performanceRatio:0.3,triggeredRisk:false,gradeLabel:'Dừng ca sớm',detail:'Công tối thiểu, vẫn chiếm thời gian ca; không có thiệt hại nên không phạt.'};
+            const outcome = sh.progress?.kind === 'work-v2' ? global.NobodyWorkGames.evaluate(sh.jobId, sh.progress) : sh.progress?.kind === 'parking-v2' ? global.NobodyTier1Minigames.computeJobOutcome('parking', { ...sh.progress, damaged: sh.progress.mistakes, total: 3, avgTimeLeft: sh.progress.correct ? sh.progress.timeLeftSum / sh.progress.correct : 0 }) : sh.jobId === 'shipper' ? global.NobodyCampaignJobs.deliveryOutcome(sh.progress?.orders || [{name:'Đơn 1'},{name:'Đơn 2'}], sh.progress?.elapsed || 0, sh.progress?.steps || 0) : {performanceRatio:0.3,triggeredRisk:false,gradeLabel:'Dừng ca sớm',detail:'Công tối thiểu, vẫn chiếm thời gian ca; không có thiệt hại nên không phạt.'};
             const res = this.sim.settleShift(sh.id, outcome); this.sim.saveToStorage(); this._renderMinigameResult(CFG.JOB_DEFS[sh.jobId],outcome,res);this.refreshAll();
           }));
         }); return;
@@ -989,19 +989,19 @@
           } else if (runner) {
             const note = document.createElement('p');
             note.className = 'modal-note';
-            note.textContent = `Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
+            note.textContent = `Ca tranh 2.0 • Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
             this._appendActionPreview(body, { hours: job.hours, hungerDelta: -job.hungerCost, staminaDelta: -job.staminaCost }, true);
 
             if ((this.sim.stats.jobCounts[jobId] || 0) >= 3) {
               const q = this.sim.previewJobPay(jobId, 0.96);
-              actions.appendChild(this._makeBtn(`Ca quen rút gọn — ${job.hours}h, ${fmt(q.pay)}, không thưởng tốc độ`, '', () => this._launchJobMinigame(runner, jobId, job, 'compact')));
+              actions.appendChild(this._makeBtn(`Ca quen rút gọn — ${job.hours}h, ${fmt(q.pay)}, không thưởng tốc độ • bỏ minigame`, '', () => this._launchJobMinigame(runner, jobId, job, 'compact')));
             }
             if (jobId === 'shipper' && this.sim.campaign.broth.status === 'none' && this.sim.day < 30 && this.sim.hour <= 18) {
               actions.appendChild(this._makeBtn('Ca có lời hẹn — Nồi nước dùng Chị Hoa (xem trước)', '', () => this._openSpecialBrief('broth')));
             }
             if (jobId === 'mechanic') actions.appendChild(this._makeBtn('Ca có tình huống — Wave của khách đón con', '', () => this._launchJobMinigame(global.NobodyCampaignJobs, jobId, job, 'diagnostic')));
-            actions.appendChild(this._makeBtn(`🎮 Ca thường — ${job.name} (${job.hours}h)`, 'primary', () => {
+            actions.prepend(this._makeBtn(`🎮 Ca thường — ${job.name} (${job.hours}h) • Tranh 2.0`, 'primary', () => {
               const liveGate = this.sim.checkVitalGate('job', jobId);
               if (!liveGate.ok) {
                 this._openVitalWarningModal(liveGate);
@@ -1012,7 +1012,7 @@
           } else {
             const note = document.createElement('p');
             note.className = 'modal-note';
-            note.textContent = `Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
+            note.textContent = `Ca tranh 2.0 • Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
             this._appendActionPreview(body, { hours: job.hours, hungerDelta: -job.hungerCost, staminaDelta: -job.staminaCost }, true);
             actions.appendChild(this._makeBtn(`💼 Nhận ca ${job.name} (${job.hours}h)`, 'primary', () => {
@@ -1123,7 +1123,7 @@
       if (!shift || shift.jobId !== jobId) return;
       const id = shift.id;
       this.sim.saveToStorage();
-      this.openModal(`Ca làm: ${job.name}`, () => {});
+      this.openModal(`Ca làm 2.0: ${job.name}`, () => {});
       this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
       const complete = outcome => {
         const res = this.sim.settleShift(id, outcome);
@@ -1138,7 +1138,7 @@
         complete({ performanceRatio: 0.96, triggeredRisk: false, gradeLabel: 'Ca quen rút gọn — không thưởng tốc độ', detail: `Vẫn ${job.hours}h trong game, công hiệu suất 96%, không thêm tình huống. Ca tương tác có thể đạt tới 130%.` });
         return;
       }
-      this._modalCleanup = runner.start(jobId, this.elModalBody, { sim: this.sim, onComplete: complete });
+      this._modalCleanup = runner.start(jobId, this.elModalBody, { sim: this.sim, sound: this.sound, onComplete: complete });
     }
 
     _openWardrobeModal(container) {
@@ -1263,7 +1263,7 @@
         grid.className = 'mg-settle-grid';
         grid.innerHTML = `
           <div>Tiền công: <b>${fmt(payVal)}</b></div>
-          <div>Tiền đền: <b style="color:${fineVal > 0 ? '#ff9c9c' : '#b9f5cf'}">${fineVal > 0 ? '-' + fmt(fineVal) : '0đ'}</b></div>
+          <div>${outcome.partsCost ? 'Đền / phụ tùng' : job.id === 'barista' ? 'Nguyên liệu hỏng' : 'Tiền đền'}: <b style="color:${fineVal > 0 ? '#ff9c9c' : '#b9f5cf'}">${fineVal > 0 ? '-' + fmt(fineVal) : '0đ'}</b></div>
           <div>Thực nhận: <b style="color:${netVal >= 0 ? '#6ce39a' : '#ff9c9c'}">${netVal >= 0 ? '+' + fmt(netVal) : fmt(netVal)}</b></div>
           <div>Chấn thương: <b style="color:${res.injuredGained ? '#ff9c9c' : '#b9f5cf'}">${injText}</b></div>
         `;
@@ -1292,6 +1292,7 @@
       }
       if (job.id === 'parking' && Npcs) { const p = document.createElement('p'); p.textContent = 'Anh Tuấn: ' + Npcs.buildPersonalNpcReaction('anh_tuan', this.sim); box.appendChild(p); }
       if (outcome.delivery && Npcs) { const p = document.createElement('p'); p.textContent = Npcs.buildPersonalNpcReaction('chi_hoa', this.sim); box.appendChild(p); }
+      if (global.NobodyJobArt) { const prop = global.NobodyJobArt.prop(({scrap:3,flyer:10,parking:12,mason:16,waiter:18,barista:19,shipper:11,mechanic:23})[job.id], 'Vật dụng nghề'); prop.classList.add('work-receipt-prop'); box.prepend(prop); }
       this.elModalBody.appendChild(box);
       const actions = document.createElement('div');
       actions.className = 'modal-actions';

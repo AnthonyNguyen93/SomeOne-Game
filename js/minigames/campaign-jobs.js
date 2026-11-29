@@ -44,8 +44,75 @@
           .join(" · ") + ". Không có thiệt hại hàng, tiền đền 0đ.",
     };
   }
+  function routeReachable(start, goals, blocks) {
+    const seen = new Set(),
+      queue = [start];
+    while (queue.length) {
+      const p = queue.shift(),
+        k = `${p.r},${p.c}`;
+      if (seen.has(k) || blocks.has(k)) continue;
+      seen.add(k);
+      for (const [dr, dc] of [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ]) {
+        const r = p.r + dr,
+          c = p.c + dc;
+        if (r >= 0 && r < 5 && c >= 0 && c < 6 && !seen.has(`${r},${c}`))
+          queue.push({ r, c });
+      }
+    }
+    return goals.every((g) => seen.has(`${g.r},${g.c}`));
+  }
+  function createRoute(state, seed) {
+    let n = seed >>> 0;
+    const random = () => {
+      n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
+      return n / 4294967296;
+    };
+    const excluded = new Set(
+      [state.player, ...state.orders].map((p) => `${p.r},${p.c}`),
+    );
+    const cells = [];
+    for (let r = 0; r < 5; r++)
+      for (let c = 0; c < 6; c++)
+        if (!excluded.has(`${r},${c}`)) cells.push(`${r},${c}`);
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [cells[i], cells[j]] = [cells[j], cells[i]];
+    }
+    const blocks = new Set();
+    for (const cell of cells) {
+      if (blocks.size === 5) break;
+      blocks.add(cell);
+      if (!routeReachable(state.player, state.orders, blocks))
+        blocks.delete(cell);
+    }
+    const jams = new Set();
+    for (const cell of [...cells].reverse()) {
+      if (jams.size === 3) break;
+      if (blocks.has(cell)) continue;
+      jams.add(cell);
+      if (
+        !routeReachable(
+          state.player,
+          state.orders,
+          new Set([...blocks, ...jams]),
+        )
+      )
+        jams.delete(cell);
+    }
+    return { blocks: [...blocks], jams: [...jams] };
+  }
   function start(jobId, container, callbacks) {
-    if (jobId === "mechanic") return mechanic(container, callbacks);
+    if (jobId === "mechanic")
+      return global.NobodyWorkGames
+        ? global.NobodyWorkGames.start(jobId, container, callbacks)
+        : mechanic(container, callbacks);
+    if (global.NobodyJobArt)
+      container = global.NobodyJobArt.mount(container, jobId).host;
     const sim = callbacks.sim,
       shift = sim.activeShift;
     const special = ["broth", "finale"].includes(shift.mode);
@@ -54,6 +121,9 @@
       const n = (sim.day + (sim.stats.jobAttemptCounts.shipper || 0)) % 4;
       state = {
         player: { r: 4, c: n },
+        cargo: "pending",
+        cargoStops: 0,
+        mistakes: 0,
         elapsed: 0,
         steps: 0,
         route: null,
@@ -90,15 +160,20 @@
     const info = el("div", "mg-parking-prompt");
     const grid = el("div", "mg-shipper-grid");
     const actions = el("div", "mg-actions");
+    const deliveryBox = el("div", "work-delivery-box");
+    const cargoCards = el("div", "work-order-cards");
     const feedback = el(
       "p",
       "mg-feedback",
       "Bạn chọn thứ tự giao bằng cách lái tới một trong hai điểm. Mỗi bước tốn 1 giây tuyến; thời gian đọc bản đồ trước khi chạy không bị trừ.",
     );
-    wrap.append(info, grid, feedback, actions);
+    wrap.append(info, cargoCards, grid, feedback, deliveryBox, actions);
     container.appendChild(wrap);
-    const blocks = new Set(["2,2", "2,3"]);
-    const jams = new Set(["1,2", "3,3"]);
+    if (!state.layout)
+      state.layout = createRoute(state, sim.day * 1009 + shift.id * 97);
+    if (!state.cargo) state.cargo = "secure"; // old in-flight save: keep its earned progress
+    const blocks = new Set(state.layout.blocks);
+    const jams = new Set(state.layout.jams);
     function save() {
       shift.progress = state;
       sim.saveToStorage();
@@ -108,12 +183,71 @@
       ended = true;
       clearInterval(timer);
       window.removeEventListener("keydown", onKey);
-      callbacks.onComplete(
-        deliveryOutcome(state.orders, state.elapsed, state.steps),
+      const outcome = deliveryOutcome(state.orders, state.elapsed, state.steps);
+      outcome.performanceRatio = Math.max(
+        0.3,
+        outcome.performanceRatio - Math.min(0.15, (state.mistakes || 0) * 0.03),
       );
+      outcome.detail += ` ${state.cargo === "secure" ? "Đệm nồi chắc" : "Buộc nhanh"}; ${state.cargoStops || 0} lần dừng giữ hàng, ${state.mistakes || 0} lần chọn nhầm kiện.`;
+      callbacks.onComplete(outcome);
+    }
+    function renderInfo() {
+      info.textContent = `Tuyến ${{ shortcut: "đường tắt", detour: "đường vòng" }[state.route] || "chưa chọn"} · Đã dùng ${state.elapsed.toFixed(1)}s/55s. ${state.orders.map((o, i) => `${i + 1}. ${o.name} (${o.r},${o.c}), hẹn ≤${o.deadline}s: ${{ onTime: "đúng hẹn", late: "muộn" }[o.status] || "đang đợi"}`).join(" | ")}`;
     }
     function render() {
-      info.textContent = `Tuyến ${{ shortcut: "đường tắt", detour: "đường vòng" }[state.route] || "chưa chọn"} · Đã dùng ${state.elapsed.toFixed(1)}s/55s. ${state.orders.map((o, i) => `${i + 1}. ${o.name} (${o.r},${o.c}), hẹn ≤${o.deadline}s: ${{ onTime: "đúng hẹn", late: "muộn" }[o.status] || "đang đợi"}`).join(" | ")}`;
+      renderInfo();
+      cargoCards.innerHTML = "";
+      state.orders.forEach((o, i) => {
+        const card = el("div", "work-parcel-card");
+        if (global.NobodyJobArt)
+          card.append(global.NobodyJobArt.prop(i === 0 ? 18 : 11, o.name));
+        card.append(
+          el("strong", "", `Kiện ${i + 1}: ${o.name}`),
+          el(
+            "span",
+            "",
+            `Hẹn ${o.deadline}s · ${o.status === "onTime" ? "đúng hẹn" : o.status === "late" ? "muộn" : "chưa giao"}`,
+          ),
+        );
+        cargoCards.append(card);
+      });
+      deliveryBox.innerHTML = "";
+      if (state.awaiting !== undefined && state.awaiting !== null) {
+        const recipient = state.orders[state.awaiting];
+        deliveryBox.append(
+          el(
+            "p",
+            "work-order",
+            `Đã tới ${recipient.name}. Chọn đúng kiện để bàn giao; đồng hồ vẫn chạy.`,
+          ),
+        );
+        state.orders.forEach((o, i) => {
+          const hand = btn(`Giao kiện ${i + 1} — ${o.name}`, () => {
+            if (
+              ended ||
+              state.awaiting === null ||
+              state.awaiting === undefined
+            )
+              return;
+            if (i !== state.awaiting) {
+              state.mistakes = (state.mistakes || 0) + 1;
+              state.elapsed += 2;
+              feedback.textContent =
+                "Khách chưa nhận: đưa nhầm kiện, mất 2 giây đối chiếu, không tạo phí đền hàng.";
+              save();
+              return;
+            }
+            recipient.status =
+              state.elapsed <= recipient.deadline ? "onTime" : "late";
+            state.awaiting = null;
+            feedback.textContent = `${recipient.name}: ${recipient.status === "onTime" ? "kịp giờ, khách cảm ơn" : "khách đã đợi, chỉ nhận 55% công đơn"}.`;
+            save();
+            render();
+            if (state.orders.every((o) => o.status)) end();
+          });
+          deliveryBox.append(hand);
+        });
+      }
       grid.innerHTML = "";
       for (let r = 0; r < 5; r++)
         for (let c = 0; c < 6; c++) {
@@ -148,7 +282,13 @@
         }
     }
     function move(dr, dc) {
-      if (ended || !state.route || Math.abs(dr) + Math.abs(dc) !== 1) return;
+      if (
+        ended ||
+        !state.route ||
+        (state.awaiting !== undefined && state.awaiting !== null) ||
+        Math.abs(dr) + Math.abs(dc) !== 1
+      )
+        return;
       const r = state.player.r + dr,
         c = state.player.c + dc,
         k = `${r},${c}`;
@@ -162,8 +302,13 @@
       state.steps++;
       state.elapsed += 1;
       if (jams.has(k)) {
-        state.elapsed += 4;
-        feedback.textContent = "Đường tắt qua nút tắc: mất 4 giây như đã báo.";
+        state.elapsed += 4 + (state.cargo === "fast" ? 2 : 0);
+        if (state.cargo === "fast")
+          state.cargoStops = (state.cargoStops || 0) + 1;
+        feedback.textContent =
+          state.cargo === "fast"
+            ? "Tắc xe 4 giây + 2 giây giữ nồi buộc nhanh. Hàng chưa đổ, không bị đền."
+            : "Tắc xe 4 giây; nồi được đệm nên không mất thêm giờ giữ hàng.";
       }
       if (state.elapsed > 55) {
         save();
@@ -173,10 +318,7 @@
       const order = state.orders.find(
         (o) => !o.status && o.r === r && o.c === c,
       );
-      if (order) {
-        order.status = state.elapsed <= order.deadline ? "onTime" : "late";
-        feedback.textContent = `${order.name}: ${order.status === "onTime" ? "kịp giờ, khách cảm ơn" : "khách đã chờ, chỉ nhận 55% công đơn"}.`;
-      }
+      if (order) state.awaiting = state.orders.indexOf(order);
       save();
       render();
       if (state.orders.every((o) => o.status)) end();
@@ -214,20 +356,43 @@
       timer = setInterval(() => {
         state.elapsed += 0.2;
         save();
-        render();
+        renderInfo();
         if (state.elapsed >= 55) end();
       }, 200);
       render();
     };
-    actions.append(
-      btn("Đường tắt — ô vàng +4 giây mỗi lần; bắt đầu", () =>
-        startClock("shortcut"),
-      ),
-      btn("Đường vòng — tránh ô vàng, thêm bước; bắt đầu", () =>
-        startClock("detour"),
-      ),
-    );
+    function routeChoices() {
+      actions.innerHTML = "";
+      actions.append(
+        btn("Đường tắt — ô vàng +4 giây mỗi lần; bắt đầu", () =>
+          startClock("shortcut"),
+        ),
+        btn("Đường vòng — tránh ô vàng, thêm bước; bắt đầu", () =>
+          startClock("detour"),
+        ),
+      );
+    }
+    if (state.cargo === "pending") {
+      feedback.textContent =
+        "Nhìn tuyến trước khi chạy. Đệm nồi mất 3 giây đầu nhưng tránh phải dừng giữ hàng; buộc nhanh miễn phí, mỗi ô tắc thêm 2 giây.";
+      actions.append(
+        btn("Đệm nồi chắc (+3 giây, không dừng giữ hàng)", () => {
+          state.cargo = "secure";
+          state.elapsed += 3;
+          save();
+          routeChoices();
+          render();
+        }),
+        btn("Buộc nhanh (0 giây đầu, ô tắc thêm 2 giây)", () => {
+          state.cargo = "fast";
+          save();
+          routeChoices();
+          render();
+        }),
+      );
+    } else routeChoices();
     render();
+    save();
     if (state.route) startClock(state.route);
     return () => {
       ended = true;
@@ -310,5 +475,10 @@
       ended = true;
     };
   }
-  global.NobodyCampaignJobs = { start, deliveryOutcome };
+  global.NobodyCampaignJobs = {
+    start,
+    deliveryOutcome,
+    createRoute,
+    routeReachable,
+  };
 })(typeof window !== "undefined" ? window : globalThis);

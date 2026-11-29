@@ -1,5 +1,7 @@
 # Bàn giao gameplay — Vô Danh: Đời Phố Cổ
 
+> Bản minigame 2.0 tiếp nối sau bản ghép Anti: xem [AUDIT_MINIGAMES.md](AUDIT_MINIGAMES.md) về phần chơi, tranh, save và kiểm chứng mới. Tài liệu này ghi lại phạm vi và kết quả của đợt gameplay ban đầu.
+
 ## Nền và phạm vi
 
 - Repository: `AnthonyNguyen93/SomeOne-Game`.

@@ -1,5 +1,7 @@
 # Bản ghép gameplay + ánh sáng/HUD của Anti
 
+> Bản tải hiện tại là `VoDanh-Minigame-2.html` (~28 MB). Xem [AUDIT_MINIGAMES.md](AUDIT_MINIGAMES.md) về tám nghề và kết quả kiểm tra mới; số liệu bên dưới ghi nhận đợt ghép Anti trước đó.
+
 ## Nguồn và cách ghép
 
 - Nhánh tích hợp: `codex/integrated-playtest`, tách từ gameplay `636f7ba`.

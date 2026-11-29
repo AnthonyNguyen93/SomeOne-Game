@@ -408,7 +408,7 @@
     if (needPractice) {
       return mountParkingPractice(container, finish, callbacks);
     }
-    return mountParkingRealShift(container, finish);
+    return mountParkingRealShift(container, finish, callbacks);
   }
 
   function mountParkingPractice(container, finish, callbacks = {}) {
@@ -458,6 +458,7 @@
         renderPracticeCard();
       });
       grid.appendChild(card);
+      global.NobodyJobArt?.decorateParking(grid);
     }
 
     function launchReal() {
@@ -469,7 +470,7 @@
         }
       }
       container.innerHTML = '';
-      cleanupReal = mountParkingRealShift(container, finish);
+      cleanupReal = mountParkingRealShift(container, finish, callbacks);
     }
 
     retryBtn.addEventListener('click', () => {
@@ -492,7 +493,8 @@
     };
   }
 
-  function mountParkingRealShift(container, finish) {
+  function mountParkingRealShift(container, finish, callbacks = {}) {
+    const saved = callbacks.sim?.activeShift?.progress?.kind === 'parking-v2' ? callbacks.sim.activeShift.progress : null;
     const MODELS = [
       { model: 'Wave Đỏ', color: '#b5332a', icon: '🏍️' },
       { model: 'Dream Nâu', color: '#6b4228', icon: '🛵' },
@@ -521,25 +523,32 @@
       bikes.push({ id: i, model: m.model, color: m.color, icon: m.icon, plate, ticket });
     }
 
+    if (saved) bikes.splice(0, bikes.length, ...saved.bikes);
     // Shuffle pickup order for 3 guests
     const pickupQueue = [...bikes].sort(() => Math.random() - 0.5).slice(0, 3);
 
-    let phase = 'memorize'; // 'memorize' | 'pickup'
-    let roundIdx = 0;
-    let timeLeft = 7.0;
-    let correct = 0;
-    let mistakes = 0;
-    let checked = 0;
-    let direct = 0;
-    let timedOut = 0;
-    let lookedUp = false;
-    let timeLeftSum = 0;
+    if (saved) pickupQueue.splice(0, pickupQueue.length, ...saved.queue.map(id => bikes.find(b => b.id === id)));
+    let phase = saved?.phase || 'memorize'; // memorize | read | pickup | handoff
+    let roundIdx = saved?.roundIdx ?? 0;
+    let timeLeft = saved?.timeLeft ?? 7.0;
+    let correct = saved?.correct ?? 0;
+    let mistakes = saved?.mistakes ?? 0;
+    let checked = saved?.checked ?? 0;
+    let direct = saved?.direct ?? 0;
+    let timedOut = saved?.timedOut ?? 0;
+    let lookedUp = saved?.lookedUp ?? false;
+    let timeLeftSum = saved?.timeLeftSum ?? 0;
     let ended = false;
+    function saveProgress() {
+      if (ended || !callbacks.sim?.activeShift) return;
+      callbacks.sim.activeShift.progress = { kind: 'parking-v2', bikes, queue: pickupQueue.map(b => b.id), phase, roundIdx, timeLeft, correct, mistakes, checked, direct, timedOut, lookedUp, timeLeftSum };
+      callbacks.sim.saveToStorage();
+    }
 
     const wrap = el('div', 'mg-wrap');
     const head = el('div', 'mg-header');
     const phaseEl = el('span', 'mg-pill gold', '📝 Pha 1: Ghi nhớ vé phấn');
-    const timerEl = el('span', 'mg-pill', '⏱ 7s');
+    const timerEl = el('span', 'mg-pill', 'Đọc bãi xe — không đếm giờ');
     const scoreEl = el('span', 'mg-pill', 'Trả xe: 0/3');
     head.append(phaseEl, timerEl, scoreEl);
 
@@ -561,14 +570,14 @@
       renderGrid(false);
       promptBox.textContent = `Sổ: Vé #${pickupQueue[roundIdx].ticket} — ${pickupQueue[roundIdx].plate}. Đọc xong bấm Tiếp tục; đồng hồ đang dừng.`;
       peekBtn.textContent = 'Đã đối chiếu — Tiếp tục trả xe (12 giây, không thưởng tốc độ)';
-      peekBtn.classList.remove('hidden'); lookupBtn.classList.add('hidden');
+      peekBtn.classList.remove('hidden'); lookupBtn.classList.add('hidden'); saveProgress();
     });
     peekBtn.addEventListener('click', () => {
       if (ended || phase !== 'read') return;
       phase = 'pickup'; timeLeft = 12; timerEl.textContent = '⏱ 12s';
       peekBtn.classList.add('hidden'); lookupBtn.classList.remove('hidden');
       promptBox.textContent = `Khách ${roundIdx + 1}/3: vé ${roundIdx === 1 ? 'mờ — biển ' + pickupQueue[roundIdx].plate : '#' + pickupQueue[roundIdx].ticket}`;
-      renderGrid( !lookedUp );
+      renderGrid( !lookedUp ); saveProgress();
     });
 
     wrap.append(head, promptBox, grid, feedback, actionRow);
@@ -590,6 +599,7 @@
         }
         grid.appendChild(card);
       }
+      global.NobodyJobArt?.decorateParking(grid);
     }
 
     function startPickupPhase() {
@@ -600,14 +610,14 @@
       nextCustomer();
     }
 
-    function nextCustomer() {
+    function nextCustomer(restoring = false) {
       if (roundIdx >= pickupQueue.length) {
         endGame();
         return;
       }
       phase = 'pickup';
-      timeLeft = 12.0;
-      lookedUp = false;
+      timeLeft = restoring ? Math.max(0, saved.timeLeft) : 12.0;
+      if (!restoring) lookedUp = false;
       lookupBtn.classList.remove('hidden');
       const guest = pickupQueue[roundIdx];
       // Alternate asking by ticket number or by model+ticket so memory really matters!
@@ -622,13 +632,34 @@
         peekBtn.textContent = 'Nhìn nhanh biển số — giữ thưởng, bắt đầu 12 giây';
         peekBtn.classList.remove('hidden');
       }
-      renderGrid(true);
+      renderGrid(!lookedUp); saveProgress();
     }
 
     function handlePick(pickedBike) {
       if (ended || phase !== 'pickup') return;
+      phase = 'handoff';
+      grid.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      timerEl.textContent = '⏸ Xem lối dắt — không đếm giờ';
+      lookupBtn.classList.add('hidden');
+      promptBox.textContent = `Đã chọn ${pickedBike.model} (${pickedBike.plate}). Kiểm tra lối dắt: đụng xe chắn lối sẽ gây trầy và tiền đền. Có thể quay lại đối chiếu.`;
+      const lanes = el('div', 'work-parking-lanes'); actionRow.appendChild(lanes);
+      const blocked = (pickupQueue[roundIdx].ticket + roundIdx) % 3;
+      ['Trái', 'Giữa', 'Phải'].forEach((label, i) => {
+        const lane = el('button', 'btn work-parking-lane', `Lối ${label} — ${i === blocked ? 'có xe chắn, sẽ trầy' : 'trống, dắt an toàn'}`);
+        lane.type = 'button'; lane.dataset.blocked = String(i === blocked);
+        if (global.NobodyJobArt) lane.prepend(global.NobodyJobArt.prop(i === blocked ? 13 : 12, i === blocked ? 'Xe chắn lối' : 'Lối dắt xe'));
+        lane.onclick = () => { if (ended || phase !== 'handoff') return; lanes.remove(); finishPick(pickedBike, i === blocked); };
+        lanes.appendChild(lane);
+      });
+      const back = el('button', 'btn', 'Quay lại đối chiếu (mất thưởng tốc độ lượt này)'); back.type = 'button';
+      back.onclick = () => { if (ended || phase !== 'handoff') return; lanes.remove(); phase = 'pickup'; lookedUp = true; renderGrid(false); lookupBtn.classList.remove('hidden'); saveProgress(); };
+      lanes.appendChild(back); saveProgress();
+    }
+
+    function finishPick(pickedBike, blockedLane) {
+      timeLeft = Math.max(0, timeLeft - 2);
       const expected = pickupQueue[roundIdx];
-      if (pickedBike.id === expected.id) {
+      if (pickedBike.id === expected.id && !blockedLane) {
         correct++;
         if (lookedUp) checked++;
         else { direct++; timeLeftSum += Math.min(6, timeLeft / 2); }
@@ -637,7 +668,7 @@
       } else {
         mistakes++;
         feedback.className = 'mg-feedback danger';
-        feedback.textContent = `Nhầm rồi! Đó là xe Vé #${pickedBike.ticket} (${pickedBike.plate}), làm trầy xe khách phải đền!`;
+        feedback.textContent = blockedLane ? 'Dắt vào xe chắn lối làm trầy xe: có thiệt hại thật, ca có tiền đền.' : `Dắt nhầm xe Vé #${pickedBike.ticket}, va quệt lúc giao nhầm: có tiền đền.`;
       }
       scoreEl.textContent = `Trả xe: ${correct}/3`;
       roundIdx++;
@@ -646,14 +677,15 @@
 
     readyBtn.addEventListener('click', startPickupPhase);
 
-    promptBox.innerHTML = '<strong>Khách gửi xe buổi sáng:</strong> Nhìn kỹ Số vé phấn tương ứng với Biển số & Dòng xe dưới đây!';
-    renderGrid(false);
+    promptBox.innerHTML = '<strong>Khách gửi xe:</strong> Nhớ vé và biển. Khi trả, chọn đúng xe rồi chọn lối dắt không bị chắn.';
+    if (saved && phase !== 'memorize') { readyBtn.classList.add('hidden'); nextCustomer(true); } else renderGrid(false);
+    saveProgress();
 
     const tickMs = 200;
     const timerId = setInterval(() => {
-      if (ended || phase === 'read') return;
+      if (ended || ['memorize', 'read', 'handoff'].includes(phase)) return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
-      timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
+      timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`; saveProgress();
 
       if (phase === 'memorize' && timeLeft <= 0) {
         startPickupPhase();
@@ -913,7 +945,9 @@
   }
 
   function start(jobId, container, callbacks = {}) {
+    if (global.NobodyWorkGames?.isWorkJob(jobId)) return global.NobodyWorkGames.start(jobId, container, callbacks);
     container.innerHTML = '';
+    if (global.NobodyJobArt && jobId === 'parking') container = global.NobodyJobArt.mount(container, jobId).host;
     const finish = (outcome) => {
       if (typeof callbacks.onComplete === 'function') {
         callbacks.onComplete(outcome);
