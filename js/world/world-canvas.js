@@ -96,7 +96,7 @@
       const loop = (now) => {
         const dt = Math.min(0.05, Math.max(0, (now - this._lastTime) / 1000));
         this._lastTime = now;
-        if (!this.paused) {
+        if (!this.paused && !global.NobodyMobileOrientation?.blocked) {
           this.step(dt);
         } else this._stepLighting(dt);
         this.render(now);

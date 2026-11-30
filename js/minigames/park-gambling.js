@@ -1,5 +1,6 @@
 (function (global) {
   'use strict';
+  const gameNow = () => global.NobodyMobileOrientation?.now?.() ?? performance.now();
 
   const CFG = global.NobodyConfig;
   const fmt = global.NobodyFormatVND;
@@ -53,7 +54,7 @@
     let cursor = 10;
     let dir = 1;
     let rafId = null;
-    let lastTs = performance.now();
+    let lastTs = gameNow();
 
     const wrap = el('div', 'mg-wrap');
     const info = el(
@@ -90,8 +91,10 @@
     wrap.append(info, head, bottles, track, feedback, actions);
     container.appendChild(wrap);
 
-    function tick(now) {
+    function tick() {
+      const now = gameNow();
       if (!playing) return;
+      if (global.NobodyMobileOrientation?.blocked) { rafId = requestAnimationFrame(tick); return; }
       const dt = Math.min(0.05, Math.max(0.005, (now - lastTs) / 1000));
       lastTs = now;
       const speed = 115 + ringIdx * 22;
@@ -174,7 +177,7 @@
       cursor = 10;
       dir = 1;
       playing = true;
-      lastTs = performance.now();
+      lastTs = gameNow();
       ringEl.textContent = '⭕ Lượt ném: 1/3';
       hitEl.textContent = '🍾 Trúng: 0/3';
       startBtn.classList.add('hidden');

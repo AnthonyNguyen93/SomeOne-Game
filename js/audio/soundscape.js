@@ -103,7 +103,7 @@
       this._noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
       const noise = this._noise.getChannelData(0);
       for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
-      this.masterGain.gain.value = this.muted ? 0 : 0.72;
+      this.masterGain.gain.value = this.muted || global.NobodyMobileOrientation?.blocked ? 0 : 0.72;
       this.started = true;
       this._mix(true);
     }
@@ -124,7 +124,7 @@
           document.addEventListener("visibilitychange", () => {
             if (!this.ctx) return;
             this.masterGain.gain.setTargetAtTime(
-              document.hidden || this.muted ? 0 : 0.72,
+              document.hidden || this.muted || global.NobodyMobileOrientation?.blocked ? 0 : 0.72,
               this.ctx.currentTime,
               0.12,
             );
@@ -145,7 +145,7 @@
       if (!this.started && !this.muted) this.unlock();
       if (this.ctx)
         this.masterGain.gain.setTargetAtTime(
-          this.muted ? 0 : 0.72,
+          this.muted || global.NobodyMobileOrientation?.blocked ? 0 : 0.72,
           this.ctx.currentTime,
           0.05,
         );
@@ -400,6 +400,7 @@
     _schedule() {
       if (
         !this.started ||
+        global.NobodyMobileOrientation?.blocked ||
         this.ctx.state !== "running" ||
         this.muted ||
         (typeof document !== "undefined" && document.hidden)

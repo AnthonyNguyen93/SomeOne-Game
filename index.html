@@ -2,14 +2,18 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Vô Danh — Đời Phố Cổ (Nobody: Hanoi Turnaround)</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="gameplay.css" />
   <link rel="stylesheet" href="work-games.css" />
   <link rel="stylesheet" href="painted-ui.css" />
+  <link rel="stylesheet" href="mobile-landscape.css" />
 </head>
 <body>
+  <section id="orientation-gate" class="orientation-gate" hidden role="alertdialog" aria-modal="true" aria-labelledby="orientation-title" tabindex="-1">
+    <div class="orientation-card"><div class="rotate-phone" aria-hidden="true">↻</div><p class="orientation-brand">VÔ DANH · PHỐ SỐNG</p><h1 id="orientation-title">Xoay ngang màn hình để chơi</h1><p>Trò chơi trên điện thoại chỉ mở khi màn hình nằm ngang.</p><p class="orientation-help">Nếu màn hình chưa xoay, hãy tắt khóa xoay trên điện thoại.</p><small>Ca đang chơi được tạm dừng khi màn hình dọc.</small></div>
+  </section>
   <div class="shell">
     <header class="top-hud" data-day-phase="morning">
       <div class="game-brand"><strong>VÔ DANH</strong><span>Đời Phố Cổ</span><small>BẢN PHỐ SỐNG</small></div>
@@ -27,6 +31,7 @@
         <button id="btn-home" class="btn" type="button" title="Về phòng trọ nghỉ ngơi">🏠 Về Trọ</button>
         <button id="btn-quests" class="btn" type="button" title="Xem nhiệm vụ & mục tiêu phố cổ">📜 Nhiệm Vụ</button>
         <button id="btn-map" class="btn primary" type="button">🗺️ Bản Đồ<span class="kb-hint"> [M]</span></button>
+        <button id="btn-phone-stats" class="btn phone-stats-button" type="button">Thể trạng</button>
         <button id="btn-hud-tools" class="btn mobile-tools-btn" type="button" aria-expanded="false" aria-controls="hud-utils" title="Âm thanh, toàn màn hình, lưu & phím tắt">⚙️ Tiện ích</button>
         <div id="hud-utils" class="hud-utils">
           <button id="btn-audio" class="btn" type="button" title="Bật/tắt nhạc & âm thanh">🔊 Âm thanh</button>
@@ -170,6 +175,7 @@
   </div>
 
   <script defer src="js/core/config.js"></script>
+  <script defer src="js/mobile-orientation.js"></script>
   <script defer src="js/core/story.js"></script>
   <script defer src="js/core/sim.js"></script>
   <script defer src="js/core/street-life.js"></script>

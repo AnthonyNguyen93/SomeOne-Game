@@ -237,6 +237,7 @@
 
     const tickMs = 200;
     const timerId = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
       if (ended || phase === 'choose') return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
@@ -373,6 +374,7 @@
 
     const tickMs = 200;
     const timerId = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
       if (ended) return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
@@ -586,6 +588,7 @@
 
     const tickMs = 200;
     const timerId = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
       if (ended) return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
@@ -766,6 +769,7 @@
 
     const tickMs = 200;
     const timerId = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
       if (ended) return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;

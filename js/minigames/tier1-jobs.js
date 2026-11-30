@@ -1,5 +1,6 @@
 (function (global) {
   'use strict';
+  const gameNow = () => global.NobodyMobileOrientation?.now?.() ?? performance.now();
 
   const TIER1_JOBS = ['scrap', 'flyer', 'parking', 'mason'];
 
@@ -194,6 +195,7 @@
     const tickMs = 200;
     let spawnAcc = 0;
     const timerId = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
       if (ended) return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
@@ -359,6 +361,7 @@
     const tickMs = 200;
     let spawnAcc = 0;
     const timerId = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
       if (ended) return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
@@ -683,6 +686,7 @@
 
     const tickMs = 200;
     const timerId = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
       if (ended || ['memorize', 'read', 'handoff'].includes(phase)) return;
       timeLeft = Math.max(0, Number((timeLeft - tickMs / 1000).toFixed(1)));
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`; saveProgress();
@@ -855,11 +859,13 @@
       btnRight.classList.remove('hidden');
     }
 
-    let lastTs = performance.now();
+    let lastTs = gameNow();
     let rafId = null;
 
-    function tick(now) {
+    function tick() {
+      const now = gameNow();
       if (ended) return;
+      if (global.NobodyMobileOrientation?.blocked) { rafId = requestAnimationFrame(tick); return; }
       const dt = Math.min(0.05, Math.max(0.005, (now - lastTs) / 1000));
       lastTs = now;
 

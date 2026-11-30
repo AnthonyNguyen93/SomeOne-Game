@@ -354,6 +354,7 @@
       actions.appendChild(btn("Kết thúc, quyết toán số đơn đã giao", end));
       window.addEventListener("keydown", onKey);
       timer = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
         state.elapsed += 0.2;
         save();
         renderInfo();

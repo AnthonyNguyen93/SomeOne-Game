@@ -1,5 +1,6 @@
 (function (global) {
   "use strict";
+  const gameNow = () => global.NobodyMobileOrientation?.now?.() ?? performance.now();
   const JOBS = ["scrap", "flyer", "mason", "waiter", "barista", "mechanic"];
   const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
   const instructions = {
@@ -129,6 +130,7 @@
     container.innerHTML = "";
     const scene = art.mount(container, jobId),
       host = scene.host;
+    scene.root.classList.add("phone-work-layout");
     const hud = el("div", "work-hud"),
       timer = el("span", "mg-pill"),
       score = el("span", "mg-pill gold"),
@@ -143,7 +145,7 @@
     let ended = false,
       tickId,
       rafId,
-      lastTime = performance.now();
+      lastTime = gameNow();
     const save = () => {
       if (sim.activeShift) {
         sim.activeShift.progress = s;
@@ -333,11 +335,12 @@
     }
     ctx.nudge = nudge;
     window.addEventListener("keydown", key);
-    function animate(now) {
+    function animate() {
+      const now = gameNow();
       if (ended) return;
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
-      if (s.started && !s.paused) {
+      if (s.started && !s.paused && !global.NobodyMobileOrientation?.blocked) {
         if (s.stage === "carry") {
           s.carryLeft -= dt;
           s.totalTicks++;
@@ -383,6 +386,7 @@
       rafId = requestAnimationFrame(animate);
     }
     tickId = setInterval(() => {
+      if (global.NobodyMobileOrientation?.blocked) return;
       if (ended || !s.started || s.paused) return;
       s.elapsed += 0.2;
       updateHud();
