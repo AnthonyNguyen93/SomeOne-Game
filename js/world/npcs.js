@@ -107,7 +107,6 @@
       role: 'Nhân viên Ngõ Đèn Mờ',
       x: 425,
       spriteIdx: 1,
-      useBackgroundFigure: true, // interacts directly with the painted figure in zone_night_alley.jpg
       tint: null,
       topics: {
         work: 'Ngõ này chỉ mở từ 18:00 đến 24:00 thôi anh ơi. Ban ngày cứ đi cày kiếm tiền trả nợ đã nha!',

@@ -62,7 +62,7 @@
   function mountActivity(
     container,
     title,
-    background = "assets/zone_park.jpg",
+    background = global.HanoiZones.ZONES.park.segments[0].img,
   ) {
     const root = element("section", "work-scene work-park");
     const hero = element("div", "work-scene-art");

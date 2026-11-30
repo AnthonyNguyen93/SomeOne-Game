@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="gameplay.css" />
   <link rel="stylesheet" href="work-games.css" />
+  <link rel="stylesheet" href="painted-ui.css" />
 </head>
 <body>
   <div class="shell">
     <header class="top-hud" data-day-phase="morning">
+      <div class="game-brand"><strong>VÔ DANH</strong><span>Đời Phố Cổ</span><small>BẢN TRANH ĐỘNG</small></div>
       <div class="hud-left">
         <span class="badge-day" id="hud-day">Ngày 1/30</span>
         <span class="badge-clock" id="hud-clock">🌅 06:00 (Sáng)</span>
@@ -78,6 +80,8 @@
     <div class="main-grid">
       <main class="stage-wrap">
         <canvas id="world-canvas" width="1280" height="720" aria-label="Phố cổ Hà Nội"></canvas>
+        <div class="world-controls" aria-label="Điều khiển nhân vật"><button id="world-left" type="button" aria-label="Đi sang trái">←</button><button id="world-interact" type="button">E · Tương tác</button><button id="world-right" type="button" aria-label="Đi sang phải">→</button></div>
+        <div class="world-caption"><span id="world-scene-name">Ngõ Trọ Bình Dân</span><span>A D · Di chuyển &nbsp; E · Trò chuyện &nbsp; M · Bản đồ</span></div>
       </main>
 
       <aside class="side-panel">
@@ -170,6 +174,7 @@
   <script defer src="js/world/zones.js"></script>
   <script defer src="js/world/npcs.js"></script>
   <script defer src="js/world/sprite-loader.js"></script>
+  <script defer src="js/world/painted-world.js"></script>
   <script defer src="js/world/world-canvas.js"></script>
   <script defer src="js/audio/soundscape.js"></script>
   <script defer src="js/minigames/tier1-jobs.js"></script>

@@ -343,6 +343,14 @@
         const isCurrent = z.id === this.world.zoneId;
         const card = document.createElement('div');
         card.className = 'map-node' + (isCurrent ? ' current' : '');
+        if (global.HanoiPaintedWorld) {
+          const picture = document.createElement('img');
+          picture.className = 'painted-map-scene';
+          picture.src = global.HanoiPaintedWorld.SCENES[z.id].src;
+          picture.alt = z.name;
+          picture.loading = 'lazy';
+          card.appendChild(picture);
+        }
 
         const title = document.createElement('h4');
         title.textContent = (isCurrent ? '📍 ' : '') + z.name;
@@ -676,6 +684,16 @@
       }
     }
 
+    _appendPlaceArtwork(body, zoneId) {
+      const scene = global.HanoiPaintedWorld?.SCENES[zoneId];
+      if (!scene) return;
+      const image = document.createElement('img');
+      image.className = 'painted-place-scene';
+      image.src = scene.src;
+      image.alt = Zones.getZone(zoneId).name;
+      body.appendChild(image);
+    }
+
     openModal(title, builder) {
       if (!this.elModal || !this.elModalBody) return;
       if (this._modalCleanup) {
@@ -730,6 +748,10 @@
       }
 
       this.openModal(spot.label, (body) => {
+        if (['life','nightlife','story'].includes(spot.kind)) {
+          const place = Object.values(Zones.ZONES).find(z => z.spots.some(s => s.id === spot.id));
+          if (place) this._appendPlaceArtwork(body,place.id);
+        }
         const p = document.createElement('p');
         p.className = 'modal-desc';
         p.textContent = spot.desc;
@@ -1322,6 +1344,8 @@
       this.refreshAll({ skipAlerts: true });
 
       this.openModal(`💬 ${npc.name}`, (body) => {
+        const face = global.HanoiPaintedWorld?.npcPortrait(this.world, npc.id);
+        if (face) body.appendChild(face);
         this._appendCampaignNpc(body, npc);
         const role = document.createElement('p');
         role.className = 'modal-note';
@@ -1683,6 +1707,7 @@
       this.openModal('📖 Vô Danh — Đời Phố Cổ', (body) => {
         const renderSlide = () => {
           body.innerHTML = '';
+          this._appendPlaceArtwork(body,'alley');
           const s = slides[idx];
           const card = document.createElement('div');
           card.className = 'story-intro-card';

@@ -1,5 +1,7 @@
 # Audit và bàn giao minigame 2.0
 
+> Bản game tiếp nối đã đưa phong cách tranh này vào tám khu phố và giao diện: [HANDOFF_PAINTED_WORLD.md](HANDOFF_PAINTED_WORLD.md). File chơi mới là `VoDanh-BanTranh-Dong.html`.
+
 ## Kết luận audit
 
 Bản gameplay trước bổ sung tiến trình nghề, nhiệm vụ, cách quyết toán và một số lựa chọn ở Trông xe/Shipper/Sửa Wave. Sáu nghề còn lại vẫn chủ yếu dùng màn hình chữ, emoji và thao tác cũ. Vì vậy nhận xét “vào minigame chưa thấy thay đổi” là có cơ sở. Bản này thay phần chơi của cả tám nghề bằng cảnh làm việc có tranh, vật dụng và quyết định gắn với công việc.

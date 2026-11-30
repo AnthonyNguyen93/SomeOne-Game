@@ -369,7 +369,7 @@
    */
   function mountLotteryStall(container, { sim, sound, onAfterAction, onOpenDebt }) {
     container.innerHTML = '';
-    if (global.NobodyJobArt) container = global.NobodyJobArt.mountActivity(container, 'Quán trà đá — Sổ vé 19h', 'assets/zone_street.jpg');
+    if (global.NobodyJobArt) container = global.NobodyJobArt.mountActivity(container, 'Quán trà đá — Sổ vé 19h', global.HanoiZones.ZONES.street.segments[0].img);
     const wrap = el('div', 'mg-wrap');
 
     const teaBtn = el('button', 'btn primary', '🍵 Làm cốc trà đá (5.000đ • +12 Tinh thần • 1h)');

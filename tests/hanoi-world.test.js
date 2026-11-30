@@ -32,9 +32,9 @@ test('M2.5: All 8 Hanoi districts connect bidirectionally without mismatched mul
   }
 
   assert.strictEqual(Zones.getZone('park').width, 1280);
-  assert.strictEqual(Zones.getZone('food_street').segments[0].img, 'assets/zone_food_cafe.jpg');
-  assert.strictEqual(Zones.getZone('parking_office').segments[0].img, 'assets/zone_parking.jpg');
-  assert.strictEqual(Zones.getZone('park').segments[0].img, 'assets/zone_park.jpg');
+  assert.strictEqual(Zones.getZone('food_street').segments[0].img, 'assets/painted/food.webp');
+  assert.strictEqual(Zones.getZone('parking_office').segments[0].img, 'assets/painted/parking.webp');
+  assert.strictEqual(Zones.getZone('park').segments[0].img, 'assets/painted/park.webp');
   assert.strictEqual(Zones.getZone('food_street').width, 1280);
   assert.strictEqual(Zones.getZone('parking_office').width, 1280);
 

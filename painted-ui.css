@@ -1,0 +1,594 @@
+:root {
+  --bg-deep: #101d17;
+  --bg-card: #20342a;
+  --bg-elev: #2b4032;
+  --border: #746b4b;
+  --gold: #d9bb7b;
+  --red: #cf8c79;
+  --green: #a8ba8a;
+  --blue: #95b3ac;
+  --text: #f0e4c9;
+  --muted: #b7bba4;
+  --ui-material: url("assets/painted/interface.webp");
+}
+body {
+  background: #101d17;
+}
+.shell {
+  padding: 10px;
+  gap: 8px;
+}
+.top-hud,
+.zone-bar,
+.modal-card,
+.profile-card,
+.vitals-card,
+.world-caption {
+  background-color: #20342a;
+  background-image: linear-gradient(#20342a0a, #14251b22), var(--ui-material);
+  background-size:
+    auto,
+    200% 100%;
+  background-position:
+    0,
+    left center;
+  background-repeat: no-repeat;
+  border-color: #8d7e53;
+  border-radius: 3px;
+}
+.top-hud {
+  padding: 10px 14px;
+  gap: 9px 16px;
+  border-bottom: 2px solid #b89b61;
+}
+.game-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-family: Georgia, "Times New Roman", serif;
+}
+.game-brand strong {
+  font-size: 26px;
+  letter-spacing: 0.1em;
+  color: #f1dfb5;
+}
+.game-brand span {
+  font-size: 16px;
+  font-style: italic;
+}
+.game-brand small {
+  font:
+    9px system-ui,
+    sans-serif;
+  color: #bdae89;
+  letter-spacing: 0.13em;
+  border-left: 1px solid #9b8859;
+  padding-left: 9px;
+}
+.top-hud[data-day-phase] {
+  background-color: #20342a;
+  background-image: linear-gradient(#20342a0a, #14251b22), var(--ui-material);
+  border-color: #9f885a;
+  box-shadow: none;
+  background-size:
+    auto,
+    200% 100%;
+  background-position:
+    0,
+    left center;
+  background-repeat: no-repeat;
+}
+.top-hud[data-day-phase="evening"],
+.top-hud[data-day-phase="late"] {
+  background-color: #17271f;
+  background-image: linear-gradient(#14221c66, #14221c88), var(--ui-material);
+}
+.badge-day,
+.badge-clock,
+.money-pill,
+.debt-pill {
+  background: transparent;
+  border: 0;
+  padding: 3px 8px;
+  color: var(--text);
+}
+.badge-day {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  border-right: 1px solid #8a7b52;
+}
+.badge-zone {
+  color: #d3c29b;
+}
+.top-hud[data-day-phase] .badge-clock:not(.badge-weather) {
+  background: #bca56c16;
+  border: 1px solid #9d895b70;
+  color: #efdfba;
+}
+.money-pill strong {
+  color: #d8dfb1;
+}
+.debt-pill strong {
+  color: #e1ba79;
+}
+.debt-pill small {
+  color: #c4b999;
+}
+.btn,
+.zone-btn,
+.mobile-zone-select,
+.work-action {
+  border-radius: 3px;
+}
+.btn {
+  background: #1e3227;
+  border-color: #8a7a50;
+  color: #eee0bb;
+}
+.btn:hover:not(:disabled) {
+  background: #354b36;
+  border-color: #dbc186;
+}
+.btn.primary,
+.zone-btn.active {
+  background: linear-gradient(120deg, #d9bb79, #b99554);
+  color: #282719;
+  border-color: #ead29a;
+  box-shadow: inset 0 1px 0 #f6e3b433;
+}
+.btn.danger {
+  color: #e5b09a;
+  background: #4b352b;
+  border-color: #96745a;
+}
+.btn:focus-visible,
+.zone-btn:focus-visible,
+.world-controls button:focus-visible {
+  outline: 2px solid #f6d58c;
+  outline-offset: 3px;
+}
+.zone-bar {
+  padding: 7px 11px;
+  border-bottom-color: #b89b61;
+}
+.zone-btn {
+  font-family: Georgia, serif;
+  font-size: 15px;
+  background: transparent;
+  border-color: transparent;
+  color: #d6c9a8;
+  padding: 6px 9px;
+}
+.controls-tip {
+  font-size: 11px;
+  color: #bdbea6;
+}
+.story-banner,
+.log-card {
+  color: #352e20;
+  background-color: #e0cca1;
+  background-image: var(--ui-material);
+  background-size: 200% 100%;
+  background-position: right center;
+  border: 1px solid #baa06a;
+  border-radius: 3px;
+}
+.story-banner {
+  padding: 9px 13px;
+}
+.story-chapter-pill {
+  color: #453b23;
+  background: #8d7a4020;
+  border-color: #a48b56;
+  font-family: Georgia, serif;
+}
+.story-objective-text {
+  color: #3c3827;
+  font-size: 13px;
+}
+.story-btn,
+.story-banner .btn {
+  color: #413a27;
+  border-color: #8c784c;
+  background: #f2deb244;
+}
+.main-grid {
+  grid-template-columns: minmax(0, 1fr) 290px;
+  align-items: start;
+  gap: 10px;
+  overflow: auto;
+}
+.stage-wrap {
+  max-width: var(--world-fit-width, 100%);
+  justify-self: center;
+  display: block;
+  height: auto;
+  border: 1px solid #a68a56;
+  border-radius: 3px;
+  position: relative;
+  box-shadow: 0 12px 28px #0005;
+  background: #17251d;
+}
+#world-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+.world-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  color: #d6c39b;
+  font:
+    11px Georgia,
+    serif;
+  border-top: 1px solid #a28c59;
+}
+.world-caption span:first-child {
+  font-size: 14px;
+}
+.world-controls {
+  display: none;
+}
+.side-panel {
+  gap: 10px;
+  height: auto;
+}
+.profile-card {
+  padding: 12px;
+  align-items: start;
+  gap: 10px;
+}
+#portrait-canvas {
+  width: 90px;
+  height: 90px;
+  border: 0;
+  border-bottom: 1px solid #9d8a5b;
+  border-radius: 0;
+  background: transparent;
+}
+.profile-meta h2 {
+  font:
+    19px/1.2 Georgia,
+    serif;
+  color: #f1dfb5;
+  margin-bottom: 7px;
+}
+.profile-meta .sub,
+.skills-mini {
+  color: #c7c9af;
+  font-size: 11px;
+}
+.skills-mini {
+  gap: 5px;
+  margin-top: 10px;
+}
+.profile-mood-tag {
+  font-size: 11px;
+}
+.vitals-card {
+  padding: 14px 12px;
+}
+.vitals-card::before {
+  content: "THỂ TRẠNG";
+  display: block;
+  font:
+    16px Georgia,
+    serif;
+  color: #e7d2a1;
+  margin-bottom: 15px;
+}
+.vital-row {
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.vital-row > span {
+  width: 54px;
+}
+.vital-row > b {
+  font-size: 10px;
+  width: 43px;
+  color: #e6d9b9;
+}
+.bar {
+  height: 8px;
+  background: #10261c;
+  border: 1px solid #888668;
+  border-radius: 8px;
+}
+.fill.stamina,
+.fill.hunger {
+  background: linear-gradient(90deg, #a89159, #d9bc80);
+}
+.fill.mood,
+.fill.health {
+  background: linear-gradient(90deg, #6d8b61, #b6bf8d);
+}
+.fill.hygiene {
+  background: linear-gradient(90deg, #698880, #aac0a1);
+}
+.log-card {
+  padding: 14px;
+  max-height: 270px;
+}
+.log-card h3 {
+  color: #4b3c21;
+  font:
+    18px Georgia,
+    serif;
+  border-bottom: 1px solid #9b8350;
+  padding-bottom: 9px;
+}
+.log-list {
+  max-height: 215px;
+}
+.log-item {
+  background: #8c744714;
+  color: #413b29;
+  border-left-color: #8a7952;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.log-time {
+  color: #746544;
+  font-size: 10px;
+}
+.log-item.tone-danger {
+  color: #782f28;
+  border-color: #9f5d43;
+}
+.modal-backdrop {
+  background: #07130fd1;
+  backdrop-filter: blur(3px);
+}
+.modal-card {
+  box-shadow: 0 22px 85px #0009;
+  border: 1px solid #b59b66;
+  max-width: 860px;
+}
+.modal-head {
+  border-color: #87784e;
+  background: #192c22aa;
+  padding: 17px 21px;
+}
+.modal-head h3 {
+  font:
+    22px Georgia,
+    serif;
+  color: #e3c58a;
+}
+.modal-body {
+  line-height: 1.6;
+}
+.modal-note {
+  color: #c3c7af;
+}
+.modal-body .mg-summary-box,
+.modal-body .mg-parking-prompt {
+  background: #16291f;
+  border-color: #8b8055;
+}
+.painted-dialogue-portrait {
+  float: left;
+  width: 112px;
+  height: 112px;
+  margin: 0 18px 12px 0;
+  object-fit: contain;
+  border-bottom: 1px solid #b29a63;
+}
+.painted-map-scene {
+  width: calc(100% + 22px);
+  height: 100px;
+  margin: -11px -11px 10px;
+  display: block;
+  object-fit: cover;
+  border-bottom: 1px solid #978452;
+}
+.painted-place-scene {
+  display: block;
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
+  object-position: center 55%;
+  border: 1px solid #a08b58;
+  margin-bottom: 16px;
+  border-radius: 3px;
+}
+.map-node {
+  background: #20382b;
+  border-color: #89794f;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.map-node h4 {
+  font:
+    17px Georgia,
+    serif;
+  color: #e6d1a2;
+}
+.map-node.current {
+  border-color: #e3c17b;
+  background: #35432e;
+}
+.map-node p {
+  color: #bac0a6 !important;
+}
+.map-tag {
+  background: #111f1788;
+  color: #d3c8a4;
+}
+.mobile-zone-select,
+.hud-utils {
+  background-color: #1b3025;
+  border-color: #8e7d52;
+}
+.work-scene {
+  color: #eee0bf;
+}
+.work-scene .work-scene-art {
+  border-color: #a78d58;
+}
+@media (min-width: 1800px) {
+  .main-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .profile-meta h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 1100px) and (min-width: 961px) {
+  .main-grid {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .hud-utils {
+    gap: 5px;
+  }
+  .btn {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 960px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+  .shell {
+    height: auto;
+    overflow: visible;
+  }
+  .stage-wrap {
+    aspect-ratio: auto;
+  }
+  .side-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .log-card {
+    grid-column: 1 / -1;
+  }
+  .game-brand strong {
+    font-size: 22px;
+  }
+}
+@media (max-width: 760px) {
+  .shell {
+    padding: 5px;
+    gap: 5px;
+  }
+  .game-brand {
+    width: 100%;
+    justify-content: center;
+    gap: 7px;
+  }
+  .game-brand strong {
+    font-size: 20px;
+  }
+  .game-brand span {
+    font-size: 13px;
+  }
+  .game-brand small {
+    font-size: 8px;
+  }
+  .top-hud {
+    padding: 6px;
+    gap: 5px;
+  }
+  .badge-day {
+    font:
+      13px Georgia,
+      serif;
+  }
+  .money-pill,
+  .debt-pill {
+    padding: 2px 5px;
+  }
+  .story-banner {
+    padding: 6px 8px;
+  }
+  .story-objective-text {
+    font-size: 11px;
+  }
+  .story-chapter-pill {
+    font-size: 10px;
+  }
+  .world-controls {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #1a3024;
+    border-top: 1px solid #988251;
+  }
+  .world-controls button {
+    touch-action: none;
+    user-select: none;
+    min-width: 54px;
+    min-height: 42px;
+    font:
+      17px Georgia,
+      serif;
+    border: 1px solid #9a8757;
+    color: #ebd6a8;
+    border-radius: 4px;
+    background: #2a3f2d;
+  }
+  .world-controls button:nth-child(2) {
+    padding: 0 20px;
+    font-size: 13px;
+  }
+  .world-caption {
+    padding: 6px 9px;
+  }
+  .world-caption span:last-child {
+    display: none;
+  }
+  .side-panel {
+    gap: 6px;
+  }
+  .profile-card {
+    padding: 8px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .profile-meta h2 {
+    font-size: 16px;
+  }
+  .vitals-card {
+    padding: 11px 8px;
+  }
+  .vital-row {
+    gap: 4px;
+    font-size: 10px;
+  }
+  .vital-row > span {
+    width: 45px;
+  }
+  .vital-row > b {
+    width: 34px;
+    font-size: 9px;
+  }
+  .vitals-card::before {
+    font-size: 14px;
+  }
+  .modal-head h3 {
+    font-size: 19px;
+  }
+  .painted-dialogue-portrait {
+    width: 84px;
+    height: 84px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}

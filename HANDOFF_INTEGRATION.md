@@ -1,5 +1,7 @@
 # Bản ghép gameplay + ánh sáng/HUD của Anti
 
+> Giao diện/cảnh ngoài và animation đã được đồng bộ trong bản tranh động tiếp theo: [HANDOFF_PAINTED_WORLD.md](HANDOFF_PAINTED_WORLD.md). Các số liệu dưới đây vẫn ghi nhận đợt ghép Anti ban đầu.
+
 > Bản tải hiện tại là `VoDanh-Minigame-2.html` (~28 MB). Xem [AUDIT_MINIGAMES.md](AUDIT_MINIGAMES.md) về tám nghề và kết quả kiểm tra mới; số liệu bên dưới ghi nhận đợt ghép Anti trước đó.
 
 ## Nguồn và cách ghép

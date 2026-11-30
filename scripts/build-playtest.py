@@ -11,22 +11,25 @@ def build(output: Path) -> None:
     html = (root / 'index.html').read_text(encoding='utf-8')
     assets = {}
 
-    def stylesheet(match):
-        css = (root / match[1]).read_text(encoding='utf-8')
-        return '<style>\n' + css + '\n</style>'
-
-    def script(match):
-        source = (root / match[1]).read_text(encoding='utf-8')
-
+    def inline_images(source):
         def image_literal(asset):
             relative = asset[2]
             if relative not in assets:
                 payload = base64.b64encode((root / relative).read_bytes()).decode('ascii')
-                mime = 'image/png' if relative.endswith('.png') else 'image/jpeg'
+                extension = Path(relative).suffix.lower()
+                mime = {'.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg'}[extension]
                 assets[relative] = 'data:' + mime + ';base64,' + payload
             return asset[1] + assets[relative] + asset[1]
+        return re.sub(r'''(['"])(assets/[^'"]+\.(?:jpg|png|webp))\1''', image_literal, source)
 
-        source = re.sub(r'''(['"])(assets/[^'"]+\.(?:jpg|png))\1''', image_literal, source)
+    def stylesheet(match):
+        css = (root / match[1]).read_text(encoding='utf-8')
+        return '<style>\n' + inline_images(css) + '\n</style>'
+
+    def script(match):
+        source = (root / match[1]).read_text(encoding='utf-8')
+
+        source = inline_images(source)
         return '<script>\n' + source.replace('</script', '<\\/script') + '\n</script>'
 
     html = re.sub(r'<link rel="stylesheet" href="([^"]+)"\s*/>', stylesheet, html)
