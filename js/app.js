@@ -57,6 +57,8 @@
       this.world = new World({
         canvas,
         getHour: () => this.sim.hour,
+        getDay: () => this.sim.day,
+        getNpcLine: npc => global.NobodyStreetLife?.greeting(this.sim,npc) || '',
         getWeather: () => this.sim.weather || 'clear',
         getPinnedDest: () => this.sim.pinnedDest || null,
         getAppearance: () => {
@@ -132,6 +134,10 @@
         audioBtn.textContent = this.sound.muted ? '🔇 Đang tắt' : '🔊 Âm thanh';
       };
       syncAudioBtn();
+      for (const channel of ['music','ambience','sfx']) {
+        const slider=document.getElementById('mix-'+channel);
+        if(slider&&this.sound){slider.value=this.sound.levels[channel];slider.addEventListener('input',()=>{this.sound.unlock();this.sound.setLevels({[channel]:Number(slider.value)});});}
+      }
       audioBtn?.addEventListener('click', () => {
         if (!this.sound) return;
         this.sound.toggleMute();
@@ -322,6 +328,7 @@
       if (!this.elMapModal) return;
       this.closeModal();
       this.world.paused = true;
+      this.sound?.setActivity('menu');
       const bikeBtn = document.getElementById('btn-mode-bike');
       if (bikeBtn) {
         bikeBtn.textContent = this.sim.hasBike() ? '🏍️ Tự lái xe (0đ)' : '🏍️ Xe ôm (20.000đ)';
@@ -333,6 +340,7 @@
     closeMapModal() {
       if (this.elMapModal) this.elMapModal.classList.add('hidden');
       if (this.world) this.world.paused = false;
+      this.sound?.setActivity('street');
     }
 
     renderMapGrid() {
@@ -344,10 +352,7 @@
         const card = document.createElement('div');
         card.className = 'map-node' + (isCurrent ? ' current' : '');
         if (global.HanoiPaintedWorld) {
-          const picture = document.createElement('img');
-          picture.className = 'painted-map-scene';
-          picture.src = global.HanoiPaintedWorld.SCENES[z.id].src;
-          picture.alt = z.name;
+          const picture = global.HanoiTimeScenes.imageElement(this.world,z.id,this.sim.hour,'painted-map-scene');
           picture.loading = 'lazy';
           card.appendChild(picture);
         }
@@ -361,6 +366,8 @@
         sub.style.color = '#98a0b2';
         sub.textContent = z.subtitle;
         card.appendChild(sub);
+        const neighbor = Npcs.getZoneNpcs(z.id)[0];
+        if(neighbor){const availability=document.createElement('p');availability.className='map-neighbor';availability.textContent=`${neighbor.name.split(' (')[0]} · ${Npcs.visitingHint(neighbor,this.sim.hour)}`;card.appendChild(availability);}
 
         const spotsDiv = document.createElement('div');
         spotsDiv.className = 'map-spots';
@@ -446,6 +453,7 @@
     }
 
     renderStoryBanner() {
+      global.NobodyStreetLife?.hint(this);
       if (Story) {
         const st = Story.getStoryState(this.sim);
         if (this.elStoryChapter) this.elStoryChapter.textContent = st.chapter;
@@ -599,7 +607,7 @@
       this._setText('skill-dexterity', sk.dexterity ?? 5);
       this._setText('skill-intelligence', sk.intelligence ?? 5);
 
-      this.sound?.setContext({ zoneId: z.id, hour: this.sim.hour, mood: this.sim.mood });
+      this.sound?.setContext({ zoneId: z.id, hour: this.sim.hour, mood: this.sim.mood, weather: this.sim.weather });
 
       if (this.elTopHud && typeof this.sim.getDayPhase === 'function') {
         const dp = this.sim.getDayPhase();
@@ -687,10 +695,7 @@
     _appendPlaceArtwork(body, zoneId) {
       const scene = global.HanoiPaintedWorld?.SCENES[zoneId];
       if (!scene) return;
-      const image = document.createElement('img');
-      image.className = 'painted-place-scene';
-      image.src = scene.src;
-      image.alt = Zones.getZone(zoneId).name;
+      const image = global.HanoiTimeScenes.imageElement(this.world,zoneId,this.sim.hour,'painted-place-scene');
       body.appendChild(image);
     }
 
@@ -702,6 +707,7 @@
       }
       this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card');
       this.world.paused = true;
+      this.sound?.setActivity('menu');
       this.elModalTitle.textContent = title;
       this.elModalBody.innerHTML = '';
       builder(this.elModalBody);
@@ -718,6 +724,7 @@
         this.elModal.classList.add('hidden');
       }
       if (this.world) this.world.paused = false;
+      this.sound?.setActivity('street');
       if (!this.sim.isGameOver() && !this._isModalOpen()) {
         this._maybeShowPendingAlertsOrBeats();
       }
@@ -1161,6 +1168,7 @@
         return;
       }
       this._modalCleanup = runner.start(jobId, this.elModalBody, { sim: this.sim, sound: this.sound, onComplete: complete });
+      this.sound?.setActivity('work',jobId);
     }
 
     _openWardrobeModal(container) {
@@ -1253,6 +1261,7 @@
     }
 
     _renderMinigameResult(job, outcome, res) {
+      this.sound?.setActivity('menu');
       if (!this.elModalBody) return;
       this.elModalBody.innerHTML = '';
 
@@ -1290,6 +1299,7 @@
           <div>Chấn thương: <b style="color:${res.injuredGained ? '#ff9c9c' : '#b9f5cf'}">${injText}</b></div>
         `;
         box.appendChild(grid);
+        if(res.neighbor){const neighbor=document.createElement('p');neighbor.className='street-relation';neighbor.textContent=res.neighbor;box.appendChild(neighbor);}
 
         const perfP = document.createElement('p');
         perfP.style.fontSize = '13px';
@@ -1351,6 +1361,7 @@
         role.className = 'modal-note';
         role.textContent = `${npc.role}${talkRes.firstToday ? ' • (+2 Tinh thần lần đầu trò chuyện hôm nay)' : ''}`;
         body.appendChild(role);
+        global.NobodyStreetLife?.append(this,body,npc);
 
         // Chìa khóa để quên — Chị Hoa outcome / reminder
         if (npc.id === 'chi_hoa' && errandOutcome?.ok) {

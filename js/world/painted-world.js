@@ -1,7 +1,14 @@
 (function (global) {
   "use strict";
   const SCENES = {
-    alley: { lamps: [[463, 244, 220]], steam: [[790, 500]], leaves: true },
+    alley: {
+      lamps: [
+        [463, 244, 220],
+        [840, 478, 130],
+      ],
+      steam: [[790, 500]],
+      leaves: true,
+    },
     street: { lamps: [[815, 140, 260]], steam: [[485, 510]], leaves: true },
     food_street: {
       lamps: [
@@ -67,10 +74,8 @@
   for (const [id, scene] of Object.entries(SCENES))
     scene.src = global.HanoiZones.ZONES[id].segments[0].img;
   const FILES = {
-    walk: "assets/painted/minh-walk.webp",
-    idle: "assets/painted/minh-idle.webp",
+    rig: "assets/painted/minh-rig.webp",
     npcs: "assets/painted/npcs.webp",
-    crowd: "assets/painted/crowd.webp",
     crowdIdle: "assets/painted/crowd-idle.webp",
     tam: "assets/painted/ba-tam.webp",
     portraits: "assets/painted/portraits.webp",
@@ -188,11 +193,16 @@
       const keys = Object.keys(FILES),
         images = await Promise.all(keys.map((k) => loadImage(FILES[k])));
       const raw = Object.fromEntries(keys.map((k, i) => [k, images[i]]));
-      world.walkFrames = extractGrid(raw.walk, 6, 2);
-      world.art.idle = extractGrid(raw.idle, 4, 2).slice(6, 8);
+      const rig = global.HanoiCharacterRig.build(raw.rig);
+      world.walkFrames = rig.walk;
+      world.art.idle = rig.idle;
+      world.art.motionRig = true;
       world.npcFrames = extractGrid(raw.npcs, 4, 2);
-      world.crowdFrames = extractGrid(raw.crowd, 4, 4);
       world.art.crowdIdle = extractGrid(raw.crowdIdle, 4, 1);
+      world.art.crowdWalk = world.art.crowdIdle.map((frame) =>
+        global.HanoiCharacterRig.crowd(frame),
+      );
+      world.crowdFrames = world.art.crowdWalk.flat();
       world.art.tam = extractGrid(raw.tam, 4, 1);
       world.portraits = portraits(raw.portraits);
       world.art.ready = true;
@@ -230,6 +240,64 @@
     return SCENES[zone].lamps.reduce((best, l) =>
       Math.abs(l[0] - x) < Math.abs(best[0] - x) ? l : best,
     );
+  }
+  function illuminated(world, frame, x, light, height) {
+    const e = Math.round(light.e * 10) / 10,
+      a = Math.round(light.a * 6) / 6,
+      m = Math.round(light.m * 6) / 6;
+    if (e < 0.01 && a < 0.01 && m < 0.01) return frame;
+    const local =
+      Math.round(
+        Math.max(
+          ...SCENES[world.zoneId].lamps.map(([lx, , r]) =>
+            clamp(1 - Math.abs(x - lx) / (r * 1.4), 0, 1),
+          ),
+        ) * 8,
+      ) / 8;
+    const art = world.art;
+    art.lightCache ||= new Map();
+    art.frameIds ||= new WeakMap();
+    art.nextFrameId ||= 1;
+    if (!art.frameIds.has(frame)) art.frameIds.set(frame, art.nextFrameId++);
+    const key = [art.frameIds.get(frame), e, a, m, e ? local : 0, height].join(
+      ":",
+    );
+    if (art.lightCache.has(key)) {
+      const cached = art.lightCache.get(key);
+      art.lightCache.delete(key);
+      art.lightCache.set(key, cached);
+      return cached;
+    }
+    const sc = height / frame.bodyHeight,
+      c = document.createElement("canvas");
+    c.width = Math.ceil(frame.width * sc);
+    c.height = Math.ceil(frame.height * sc);
+    c.anchorX = frame.anchorX * sc;
+    c.footY = frame.footY * sc;
+    c.bodyHeight = height;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(frame, 0, 0, c.width, c.height);
+    ctx.globalCompositeOperation = "source-atop";
+    if (m) {
+      ctx.fillStyle = `rgba(103,143,163,${m * 0.045})`;
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
+    if (a) {
+      ctx.fillStyle = `rgba(244,177,90,${a * 0.08})`;
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
+    if (e) {
+      ctx.fillStyle = `rgba(12,22,43,${e * (0.46 - local * 0.2)})`;
+      ctx.fillRect(0, 0, c.width, c.height);
+      if (local) {
+        ctx.fillStyle = `rgba(245,188,98,${e * local * 0.13})`;
+        ctx.fillRect(0, 0, c.width, c.height);
+      }
+    }
+    art.lightCache.set(key, c);
+    if (art.lightCache.size > 128)
+      art.lightCache.delete(art.lightCache.keys().next().value);
+    return c;
   }
   function shadow(world, ctx, frame, x, foot, height, facing, light) {
     const l = light,
@@ -278,16 +346,23 @@
     const reduced = world._prefersReducedMotion(),
       t = reduced ? 0 : world.visualTime || 0,
       app = world.getAppearance();
-    let frame = world.isMoving
-      ? world.walkFrames[Math.floor(world.walkAnim) % 12]
-      : world.art.idle[t % 4.8 > 4.63 ? 1 : 0];
-    frame._artId = world.isMoving
-      ? "walk" + (Math.floor(world.walkAnim) % 12)
-      : "idle" + (t % 4.8 > 4.63 ? 1 : 0);
+    const index =
+      Math.floor((world.walkAnim / 12) * world.walkFrames.length) %
+      world.walkFrames.length;
+    let frame = world.isMoving ? world.walkFrames[index] : world.art.idle[0];
+    frame._artId = world.isMoving ? "rig-" + index : "rig-idle";
     frame = tinted(world, frame, app.outfit || "workwear", app.tint);
     shadow(world, ctx, frame, world.playerX, 661, 260, world.facing, light);
     const breath = reduced || world.isMoving ? 0 : Math.sin(t * 2.1) * 0.0025;
-    drawSprite(ctx, frame, world.playerX, 661, 260, world.facing, breath);
+    drawSprite(
+      ctx,
+      illuminated(world, frame, world.playerX, light, 260),
+      world.playerX,
+      661,
+      260,
+      world.facing,
+      breath,
+    );
     if (app.injured > 0) {
       ctx.save();
       ctx.strokeStyle = "#ba8463";
@@ -316,7 +391,7 @@
       shadow(world, ctx, frame, n.x, foot, height, face, light);
       drawSprite(
         ctx,
-        frame,
+        illuminated(world, frame, n.x, light, height),
         n.x,
         foot,
         height,
@@ -325,11 +400,12 @@
       );
       return;
     }
+    const pinned = world.getPinnedDest?.()?.npcId === n.id;
     const near =
       Math.abs(world.playerX - n.x) < 110 || world.hoveredNpcId === n.id;
     ctx.save();
     ctx.font = (near ? "600 15px" : "14px") + " Georgia, serif";
-    const text = (near ? "E · " : "") + n.name,
+    const text = (near ? "E · " : pinned ? "↗ " : "") + n.name,
       width = ctx.measureText(text).width + 24,
       y = foot - height - 36;
     ctx.fillStyle = "#20332be8";
@@ -350,9 +426,9 @@
       t = world._prefersReducedMotion() ? 0 : world.visualTime || 0;
     const walking = loc.speed && (!st.pause || st.pause <= 0),
       row = (loc.spriteIdx || 0) % 4;
-    const idx = walking ? Math.floor((st.distance || 0) / 25) % 4 : 1;
+    const idx = Math.floor(((st.distance || 0) / 84) * 24) % 24;
     let frame = walking
-      ? world.crowdFrames[row * 4 + idx]
+      ? world.art.crowdWalk[row][idx]
       : world.art.crowdIdle[row];
     if (row === 3) {
       frame._artId = "student-" + (walking ? idx : "idle");
@@ -366,7 +442,7 @@
     shadow(world, ctx, frame, st.x, 638, 214, st.facing || 1, light);
     drawSprite(
       ctx,
-      frame,
+      illuminated(world, frame, st.x, light, 214),
       st.x,
       638,
       214,
@@ -440,65 +516,15 @@
     const l = light,
       rain = world.getWeather() === "rain";
     ctx.save();
-    if (l.m > 0.001) {
-      const g = ctx.createLinearGradient(0, 0, 1280, 720);
-      g.addColorStop(0, `rgba(255,222,158,${l.m * 0.12})`);
-      g.addColorStop(1, `rgba(102,140,151,${l.m * 0.055})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 1280, 720);
-    }
-    if (l.n > 0.001) {
-      ctx.globalCompositeOperation = "screen";
-      ctx.fillStyle = `rgba(255,248,220,${l.n * (rain ? 0.035 : 0.09)})`;
-      ctx.fillRect(0, 0, 1280, 720);
-      ctx.globalCompositeOperation = "source-over";
-    }
-    if (l.a > 0.001) {
-      const g = ctx.createLinearGradient(1280, 0, 0, 720);
-      g.addColorStop(0, `rgba(238,154,72,${l.a * 0.2})`);
-      g.addColorStop(1, `rgba(122,71,51,${l.a * 0.07})`);
-      ctx.fillStyle = g;
+    if (l.e > 0.001 && l.late > 0.001) {
+      ctx.fillStyle = `rgba(10,17,30,${l.e * l.late * 0.14})`;
       ctx.fillRect(0, 0, 1280, 720);
     }
     if (l.e > 0.001) {
-      ctx.fillStyle = `rgba(13,23,40,${l.e * (0.54 + l.late * 0.08)})`;
-      ctx.fillRect(0, 0, 1280, 720);
-      if (SCENES[z.id].lake) {
-        const sky = ctx.createLinearGradient(0, 0, 0, 470);
-        sky.addColorStop(0, `rgba(9,22,42,${l.e * 0.57})`);
-        sky.addColorStop(0.65, `rgba(9,22,42,${l.e * 0.33})`);
-        sky.addColorStop(1, "rgba(9,22,42,0)");
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, 1280, 470);
-      }
-      // Warm luminance is reapplied AFTER night grading to the actual fixtures,
-      // pavement and people near them, never as a player-following magic aura.
       ctx.globalCompositeOperation = "screen";
       ctx.translate(-cam, 0);
-      for (const [x, y, r] of SCENES[z.id].lamps) {
-        const a = l.e * (1 - l.late * 0.23);
-        glow(ctx, x, y, r, a * 0.42);
-        glow(ctx, x, 650, r * 0.75, a * 0.18);
-        ctx.fillStyle = `rgba(255,228,170,${a * 0.9})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-        if (rain) {
-          ctx.save();
-          ctx.translate(x, 674);
-          ctx.scale(1, 0.2);
-          glow(ctx, 0, 0, r * 0.6, a * 0.21);
-          ctx.restore();
-        }
-      }
-      for (const x of [
-        world.playerX,
-        ...global.HanoiNpcs.getZoneNpcs(z.id).map((n) => n.x),
-      ]) {
-        const lamp = nearestLamp(z.id, x),
-          strength = clamp(1 - Math.abs(x - lamp[0]) / 220, 0, 1);
-        glow(ctx, x, 570, 73, l.e * strength * 0.1);
-      }
+      for (const [x, y, r] of SCENES[z.id].lamps)
+        glow(ctx, x, y, r * 0.6, l.e * 0.065);
     }
     ctx.restore();
   }

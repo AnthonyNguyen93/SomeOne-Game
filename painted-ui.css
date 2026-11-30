@@ -592,3 +592,103 @@ body {
     animation-duration: 0s !important;
   }
 }
+/* Quiet invitations and separate sound controls; no interrupting quest popup. */
+.street-rumor {
+  color: #493b21;
+  background: #e2ce9e;
+  border-color: #9a8250;
+  font:
+    12px Georgia,
+    serif;
+}
+.street-rumor[hidden] {
+  display: none;
+}
+.street-favor {
+  display: flow-root;
+  padding: 15px;
+  margin: 15px 0;
+  border: 1px solid #b19b67;
+  background: #d9c79e;
+  color: #393524;
+  border-radius: 4px;
+  clear: both;
+}
+.street-favor > strong {
+  font:
+    14px Georgia,
+    serif;
+  letter-spacing: 0.07em;
+  display: block;
+  margin-bottom: 10px;
+}
+.street-favor .work-prop {
+  float: left;
+  width: 74px;
+  height: 74px;
+  margin: 0 14px 10px 0;
+}
+.street-favor p {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.street-favor .btn {
+  margin: 4px;
+  min-height: 43px;
+  white-space: normal;
+}
+.street-relation {
+  color: #d4c18f;
+  font:
+    italic 15px Georgia,
+    serif;
+}
+.sound-mixer {
+  position: relative;
+  font:
+    12px system-ui,
+    sans-serif;
+}
+.sound-mixer summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  border: 1px solid #8a7a50;
+  border-radius: 3px;
+  color: #dfcea6;
+}
+.sound-mixer-panel {
+  z-index: 30;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 235px;
+  padding: 14px;
+  border: 1px solid #ac955e;
+  border-radius: 4px;
+  background: #213a2d;
+  box-shadow: 0 8px 25px #0005;
+}
+.sound-mixer label {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+.sound-mixer input {
+  accent-color: #d8be7c;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .sound-mixer {
+    grid-column: 1/-1;
+  }
+  .sound-mixer-panel {
+    position: static;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .street-favor {
+    padding: 11px;
+  }
+}

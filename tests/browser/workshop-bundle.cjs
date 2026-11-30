@@ -5,7 +5,7 @@ const { chromium } = require("playwright");
 const h = require("./campaign.cjs"),
   w = require("./workshop-v2.cjs");
 const url =
-  process.env.GAME_BUNDLE_URL || "http://127.0.0.1:4177/VoDanh-BanTranh-Dong.html";
+  process.env.GAME_BUNDLE_URL || "http://127.0.0.1:4177/VoDanh-PhoSong.html";
 const out = process.env.GAME_TEST_OUTPUT || "/workspace/playtest/workshop-qa";
 fs.mkdirSync(out, { recursive: true });
 (async () => {
@@ -30,7 +30,7 @@ fs.mkdirSync(out, { recursive: true });
   try {
     await p.goto(url, { waitUntil: "networkidle" });
     await p.waitForFunction(
-      () => window.NobodyApp?.world.walkFrames.length === 12,
+      () => window.NobodyApp?.world.walkFrames.length === 64,
     );
     await p
       .getByRole("button", { name: "Bỏ qua vào ngõ", exact: true })

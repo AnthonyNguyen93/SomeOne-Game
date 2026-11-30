@@ -42,7 +42,7 @@ fs.mkdirSync(out, { recursive: true });
       await p.reload({ waitUntil: "networkidle" });
       await p.waitForFunction(
         () =>
-          NobodyApp.world.walkFrames.length === 12 &&
+          NobodyApp.world.walkFrames.length === 64 &&
           Object.values(NobodyApp.world.imageCache).every(
             (i) => i.complete && i.naturalWidth > 0,
           ),

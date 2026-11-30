@@ -161,6 +161,7 @@
       b.append(el("span", "", label));
       b.addEventListener("click", () => {
         if (ended || s.paused) return;
+        if (tile !== undefined) callbacks.sound?.playSfx("work");
         fn();
         if (!ended) {
           save();
@@ -198,6 +199,7 @@
       callbacks.onComplete(evaluate(jobId, s));
     }
     function reward(q = 1) {
+      if (q >= 0.9) callbacks.sound?.playSfx("small-win");
       s.completed++;
       s.quality += q;
       s.combo = q >= 0.9 ? s.combo + 1 : 0;

@@ -15,6 +15,9 @@
       this.onInteractSpot = opts.onInteractSpot || null;
       this.onInteractNpc = opts.onInteractNpc || null;
       this.getHour = opts.getHour || (() => 8);
+      this.getDay = opts.getDay || (() => 1);
+      this.getNpcLine = opts.getNpcLine || (() => "");
+      this._greeted = new Set();
       this.getWeather = opts.getWeather || (() => "clear");
       this.getAppearance =
         opts.getAppearance ||
@@ -63,6 +66,8 @@
       this._rafId = null;
       this._lastTime = 0;
       this._light = this._getTargetLightWeights(this.getHour());
+      this._lastPhase = this._getDayPhase(this.getHour()).id;
+      this._lastHour = this.getHour();
       this.dust = Array.from({ length: 28 }, () => ({
         x: Math.random() * 2560,
         y: 80 + Math.random() * 540,
@@ -93,7 +98,7 @@
         this._lastTime = now;
         if (!this.paused) {
           this.step(dt);
-        }
+        } else this._stepLighting(dt);
         this.render(now);
         this._rafId = requestAnimationFrame(loop);
       };
@@ -155,7 +160,7 @@
         .getElementById("world-interact")
         ?.addEventListener("click", () => {
           if (this.paused) return;
-          const npc = Npcs.getZoneNpcs(this.zoneId).find(
+          const npc = Npcs.getZoneNpcs(this.zoneId, this.getHour()).find(
             (n) =>
               Math.abs(n.x - this.playerX) <= 95 &&
               !(n.id === "be_linh" && this.getHour() < 18),
@@ -187,7 +192,7 @@
           const tag = document.activeElement && document.activeElement.tagName;
           if (tag === "BUTTON" || tag === "INPUT" || tag === "SELECT") return;
           e.preventDefault();
-          const npc = Npcs.getZoneNpcs(this.zoneId).find(
+          const npc = Npcs.getZoneNpcs(this.zoneId, this.getHour()).find(
             (n) =>
               Math.abs(n.x - this.playerX) <= 95 &&
               !(n.id === "be_linh" && this.getHour() < 18),
@@ -285,7 +290,7 @@
 
     _findNpcAt(wx, sy) {
       if (!Npcs) return null;
-      for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
+      for (const npc of Npcs.getZoneNpcs(this.zoneId, this.getHour())) {
         if (npc.id === "be_linh" && this.getHour() < 18) continue;
         const h = npc.id === "ba_tam" ? 182 : 248;
         if (sy >= 648 - h && sy <= 655 && Math.abs(wx - npc.x) <= 43)
@@ -337,6 +342,7 @@
 
     _applyZoneSwap(nextZone, spawnX) {
       this.zoneId = nextZone.id;
+      this.streetSpeech = null;
       this.velocity = 0;
       this.pendingNpc = null;
       this.playerX = Math.max(70, Math.min(nextZone.width - 70, spawnX));
@@ -401,6 +407,26 @@
 
       const z = Zones.getZone(this.zoneId);
       this.visualTime += dt;
+      if (Npcs)
+        for (const npc of Npcs.getZoneNpcs(this.zoneId, this.getHour())) {
+          const key =
+            this.getDay() +
+            ":" +
+            this._getDayPhase(this.getHour()).id +
+            ":" +
+            npc.id;
+          if (Math.abs(npc.x - this.playerX) < 140 && !this._greeted.has(key)) {
+            this._greeted.add(key);
+            const text = this.getNpcLine(npc);
+            if (text)
+              this.streetSpeech = {
+                x: npc.x,
+                npcId: npc.id,
+                text,
+                until: this.visualTime + 5,
+              };
+          }
+        }
       let dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
       const before = this.playerX;
       if (!dir && this.targetX !== null) {
@@ -487,16 +513,7 @@
         if (d.x > z.width) d.x = 0;
       }
 
-      // Smooth time-of-day light transition (instant when prefers-reduced-motion is set)
-      const targetLight = this._getTargetLightWeights(this.getHour());
-      if (this._prefersReducedMotion()) {
-        this._light = targetLight;
-      } else {
-        const blend = Math.min(1, dt * 5.2);
-        for (const k of ["m", "n", "a", "e", "late", "sunX", "shadowScale"]) {
-          this._light[k] += (targetLight[k] - this._light[k]) * blend;
-        }
-      }
+      this._stepLighting(dt);
 
       // Gentle ambient painted locals stepping along background sidewalks
       if (Npcs && Npcs.getZoneAmbientLocals) {
@@ -517,7 +534,7 @@
             if (st.pause > 0) {
               st.pause -= dt;
             } else {
-              const movement = st.facing * loc.speed * dt;
+              const movement = st.facing * loc.speed * 1.6 * dt;
               st.x += movement;
               st.distance = (st.distance || 0) + Math.abs(movement);
               if (st.x >= loc.patrolMax) {
@@ -542,6 +559,31 @@
             r.y = -20;
             r.x = Math.random() * (Zones.VIEW_W + 120);
           }
+        }
+      }
+    }
+
+    _stepLighting(dt) {
+      const phase = this._getDayPhase(this.getHour()).id;
+      if (
+        phase !== this._lastPhase ||
+        Math.abs(this.getHour() - this._lastHour) >= 2
+      ) {
+        this.timeCue = {
+          hour: this.getHour(),
+          fromHour: this._lastHour,
+          until: this.visualTime + 3.4,
+        };
+        this._lastPhase = phase;
+      }
+      this._lastHour = this.getHour();
+      const targetLight = this._getTargetLightWeights(this.getHour());
+      if (this._prefersReducedMotion()) {
+        this._light = targetLight;
+      } else {
+        const blend = Math.min(1, dt * 5.2);
+        for (const k of ["m", "n", "a", "e", "late", "sunX", "shadowScale"]) {
+          this._light[k] += (targetLight[k] - this._light[k]) * blend;
         }
       }
     }
@@ -595,7 +637,7 @@
                 Zones.WORLD_H,
               );
             } else {
-              ctx.drawImage(img, seg.x, 0, seg.w, Zones.WORLD_H);
+              global.HanoiTimeScenes.draw(ctx, img, seg, this._light);
             }
             ctx.restore();
           } else {
@@ -638,7 +680,7 @@
 
       // Named stationary hand-painted NPC (matching Minh's art style)
       if (Npcs) {
-        for (const npc of Npcs.getZoneNpcs(this.zoneId)) {
+        for (const npc of Npcs.getZoneNpcs(this.zoneId, this.getHour())) {
           this._drawNpc(ctx, npc, now, light);
         }
       }
@@ -676,9 +718,11 @@
         this._drawSpotMarker(ctx, sp, near, now, isPinned);
       }
       if (Npcs)
-        for (const npc of Npcs.getZoneNpcs(this.zoneId))
+        for (const npc of Npcs.getZoneNpcs(this.zoneId, this.getHour()))
           global.HanoiPaintedWorld.npc(this, ctx, npc, now, light, true);
+      this._drawStreetSpeech(ctx);
       ctx.restore();
+      global.HanoiTimeScenes.cue(ctx, this);
 
       // Screen-edge navigation signs + scroll indicator
       const pinnedZone =
@@ -1337,6 +1381,39 @@
         );
       }
       return this.outfitWalkCache[outfitId];
+    }
+
+    _drawStreetSpeech(ctx) {
+      const bubble = this.streetSpeech;
+      if (!bubble || bubble.until < this.visualTime) return;
+      const npc = Npcs.NAMED_NPCS[bubble.npcId],
+        x = Math.max(168, Math.min(1112, bubble.x));
+      const y = npc.id === "ba_tam" ? 340 : 272;
+      ctx.save();
+      ctx.font = "15px Georgia";
+      const words = bubble.text.split(" "),
+        lines = [];
+      let line = "";
+      for (const word of words) {
+        const next = line ? line + " " + word : word;
+        if (ctx.measureText(next).width > 292 && line) {
+          lines.push(line);
+          line = word;
+        } else line = next;
+      }
+      if (line) lines.push(line);
+      const height = lines.length * 21 + 22;
+      ctx.fillStyle = "#e5d2a7f5";
+      ctx.strokeStyle = "#9b8556";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x - 160, y, 320, height, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#443b27";
+      ctx.textAlign = "center";
+      lines.forEach((text, i) => ctx.fillText(text, x, y + 24 + i * 21));
+      ctx.restore();
     }
 
     _drawPlayer(ctx, now, light) {

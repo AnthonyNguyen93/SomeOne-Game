@@ -66,7 +66,9 @@
   ) {
     const root = element("section", "work-scene work-park");
     const hero = element("div", "work-scene-art");
-    hero.style.backgroundImage = `url("${background}")`;
+    const zone = Object.keys(global.HanoiZones.ZONES).find(id=>global.HanoiZones.ZONES[id].segments[0].img===background);
+    const picture = zone && global.NobodyApp ? global.HanoiTimeScenes.thumbnail(global.NobodyApp.world,zone,global.NobodyApp.sim.hour) : background;
+    hero.style.backgroundImage = `url("${picture || background}")`;
     hero.style.backgroundSize = "cover";
     hero.style.backgroundPosition = "center 60%";
     const caption = element("div", "work-scene-caption");

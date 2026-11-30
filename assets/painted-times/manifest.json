@@ -1,0 +1,65 @@
+[
+  {
+    "asset": "assets/painted-times/alley.webp",
+    "generatedSource": "exec-a5243b64-854f-4c2b-a835-3419f6987861.png",
+    "sourceSHA256": "1214b5df38660c1c40c6a0501ecdfccbee364556b1a0142a5463d34c983304d4",
+    "bytes": 822556,
+    "grid": "2x2: morning,noon,afternoon,evening"
+  },
+  {
+    "asset": "assets/painted-times/street.webp",
+    "generatedSource": "exec-75a9f650-f4c7-4b61-8779-722a1af1e0f8.png",
+    "sourceSHA256": "cf964715d73cd98d6f4cf5f03bc4f6b1caa1fc39a6250d597eeafe9afe59c950",
+    "bytes": 903856,
+    "grid": "2x2: morning,noon,afternoon,evening"
+  },
+  {
+    "asset": "assets/painted-times/food.webp",
+    "generatedSource": "exec-190e3a89-56b5-41ed-8eb2-ff097fd515f9.png",
+    "sourceSHA256": "cbe1ddf5ece7fa1f9e2738ee48ce63fc9e276e32f06d97c3916a26303994f6ff",
+    "bytes": 893544,
+    "grid": "2x2: morning,noon,afternoon,evening"
+  },
+  {
+    "asset": "assets/painted-times/parking.webp",
+    "generatedSource": "exec-812dc7e4-6541-476e-9358-4d924801a76c.png",
+    "sourceSHA256": "28232d81e8fd19e1b898539ddb7e378460740ec13aa9a8e6f3a8778e60a462e4",
+    "bytes": 870182,
+    "grid": "2x2: morning,noon,afternoon,evening"
+  },
+  {
+    "asset": "assets/painted-times/construction.webp",
+    "generatedSource": "exec-770dbf48-1b98-464d-a285-a8d5a958ddbf.png",
+    "sourceSHA256": "954c2fd1d62feb23b0c571fb5735381269e12a0957bef6552883b3dd51f55233",
+    "bytes": 884214,
+    "grid": "2x2: morning,noon,afternoon,evening"
+  },
+  {
+    "asset": "assets/painted-times/market.webp",
+    "generatedSource": "exec-0d185d03-88ea-46c5-9e0e-655990dadbef.png",
+    "sourceSHA256": "79479be06dcc3748cb22fb6db37ed1a8bae3f36b098dd5b57f5bac7955e231a0",
+    "bytes": 909246,
+    "grid": "2x2: morning,noon,afternoon,evening"
+  },
+  {
+    "asset": "assets/painted-times/park.webp",
+    "generatedSource": "exec-381282b3-18f5-4380-9066-27cad260b8ba.png",
+    "sourceSHA256": "e5ea7a817ecab1713d0ac216fe88f91fb52b27c314985017759137ca4fbffe3a",
+    "bytes": 878030,
+    "grid": "2x2: morning,noon,afternoon,evening"
+  },
+  {
+    "asset": "assets/painted-times/night.webp",
+    "generatedSource": "exec-5d50eff3-3855-4aa7-bc04-a6634ecd5d37.png",
+    "sourceSHA256": "a8b2e23348d5765dc15dea37ee0066d1e0fb2abb76548258da80906c7b184971",
+    "bytes": 843302,
+    "grid": "2x2: morning,noon,afternoon,evening"
+  },
+  {
+    "asset": "assets/painted/minh-rig.webp",
+    "generatedSource": "exec-c047de18-207a-4645-8b39-9ab1bd770f64.png",
+    "sourceSHA256": "470d76b6e24557b077826352c41ea6a56626cff95a7cc149e1f8d6fd365c58ff",
+    "bytes": 283662,
+    "grid": "4x3: 11 articulated parts + reference pose"
+  }
+]

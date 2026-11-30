@@ -1,5 +1,7 @@
 # Bàn giao bản tranh động — tám khu phố
 
+> Bản tiếp nối xử lý cảm giác thời gian, chuyển động, âm thanh và quan hệ: [AUDIT_GAME_FEEL.md](AUDIT_GAME_FEEL.md). File mới là `VoDanh-PhoSong.html`; nội dung dưới ghi lại đợt tranh động trước đó.
+
 ## Phạm vi
 
 Tiếp nối `afe2ab7` (minigame 2.0) và `f66f9cf` (cảnh thử Ngõ Trọ). Người dùng đã duyệt khung Ngõ Trọ và bản animation, sau đó yêu cầu áp dụng cùng phong cách cho toàn bộ cảnh ngoài, giao diện, nhân vật, ánh sáng theo buổi và chuyển động. Nhánh triển khai: `codex/painted-world`.

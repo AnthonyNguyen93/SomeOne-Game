@@ -204,6 +204,7 @@
         spotId: dest.spotId || null,
         label: dest.label || ''
       };
+      if (dest.npcId) this.pinnedDest.npcId = dest.npcId;
       return this.pinnedDest;
     }
 
@@ -588,6 +589,8 @@
       this.activeShift = null;
       const result = this.resolveJobShift(shift.jobId, outcome.performanceRatio, outcome.triggeredRisk, { outcome, mode: shift.mode });
       if (!result.ok) { this.activeShift = shift; return result; }
+      const neighbor=global.NobodyStreetLife?.recordShift(this,shift.jobId,outcome,result,shift.day);
+      if(neighbor)result.neighbor=neighbor;
       if (shift.mode === 'broth') {
         const d = outcome.delivery || { onTime: 0, late: 0, undelivered: 2 };
         const status = d.undelivered ? 'partial' : (d.late ? 'late' : 'ontime');
@@ -1615,6 +1618,7 @@
         Object.assign(this.keyErrand, data.keyErrand);
       }
       if (data.campaign && typeof data.campaign === 'object') {
+        if (data.campaign.streetLife && typeof data.campaign.streetLife === 'object') this.campaign.streetLife = JSON.parse(JSON.stringify(data.campaign.streetLife));
         for (const k of ['sequence', 'privateDay', 'hotpot', 'goal', 'homeSupport']) if (data.campaign[k] !== undefined) this.campaign[k] = data.campaign[k];
         for (const k of ['broth', 'finale']) if (data.campaign[k]) Object.assign(this.campaign[k], data.campaign[k]);
         for (const k of ['receipts', 'memories']) if (Array.isArray(data.campaign[k])) this.campaign[k] = data.campaign[k].slice(-12);

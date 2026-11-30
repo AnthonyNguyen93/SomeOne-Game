@@ -1,247 +1,497 @@
 (function (global) {
-  'use strict';
-
-  const MUTE_KEY = 'nobody_hanoi_muted_v1';
-
-  // Gentle nostalgic A-minor ballad progression inspired by old Hanoi evenings (Am - Dm7 - G7 - C - F - Dm - E7 - Am)
-  // Frequencies in Hz
-  const N = {
-    A2: 110.0, B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, Gs3: 207.65,
-    A3: 220.0, B3: 246.94, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, Gs4: 415.3,
-    A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
-  };
-
-  // 32-step lyrical Hanoi slow ballad (each step = 480ms -> ~15.3s gentle loop)
-  const HANOI_MELODY = [
-    // Phrase 1 (Am): "Hà Nội mùa thu, cây cơm nguội vàng..." style nostalgic contour
-    N.E4, N.A4, N.C5, null,   N.B4, N.A4, N.G4, null,
-    // Phrase 2 (Dm -> G):
-    N.F4, N.A4, N.D5, N.C5,   N.B4, N.G4, N.E4, null,
-    // Phrase 3 (F -> Dm -> E7):
-    N.A4, N.C5, N.E5, null,   N.D5, N.C5, N.B4, N.Gs4,
-    // Phrase 4 (Am cadence):
-    N.A4, N.E4, N.C4, N.E4,   N.A4, null, null, null
+  "use strict";
+  const MUTE_KEY = "nobody_hanoi_muted_v1",
+    MIX_KEY = "nobody_hanoi_mix_v2";
+  const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
+  const frequency = (midi) => 440 * 2 ** ((midi - 69) / 12);
+  const PROFILES = [
+    {
+      name: "morning",
+      roots: [50, 55, 57, 53],
+      notes: [0, 7, 9, 12, 7, 4, 2, 7],
+      beat: 0.39,
+      density: 3,
+    },
+    {
+      name: "noon",
+      roots: [48, 55, 53, 57],
+      notes: [7, 4, 2, 9, 7, 0, 4, 2],
+      beat: 0.32,
+      density: 5,
+    },
+    {
+      name: "afternoon",
+      roots: [48, 53, 55, 57],
+      notes: [0, 4, 7, 12, 9, 7, 4, 2],
+      beat: 0.37,
+      density: 3,
+    },
+    {
+      name: "evening",
+      roots: [45, 50, 53, 52],
+      notes: [0, 7, 10, 12, 7, 3, 2, 0],
+      beat: 0.49,
+      density: 5,
+    },
   ];
-
-  // Warm soft plucked bass/arpeggio root every 2 steps
-  const HANOI_CHORD_BASS = [
-    [N.A2, N.E3, N.A3], [N.D3, N.A3, N.D4],
-    [N.G3, N.D4, N.B3], [N.C3, N.G3, N.E4],
-    [N.F3, N.C4, N.A3], [N.D3, N.A3, N.F4],
-    [N.E3, N.B3, N.Gs4], [N.A2, N.E3, N.C4]
-  ];
-
+  const phase = (h) => (h < 11 ? 0 : h < 14 ? 1 : h < 18 ? 2 : 3);
   class HanoiSoundscape {
     constructor() {
       this.ctx = null;
-      this.masterGain = null;
-      this.musicGain = null;
-      this.musicFilter = null;
-      this.ambientGain = null;
-      this.sfxGain = null;
-      this.ambientNode = null;
-      this.ambientFilter = null;
-      this.muted = this._readSavedMute();
       this.started = false;
-      this.zoneId = 'alley';
+      this.muted = false;
+      this.zoneId = "alley";
       this.hour = 6;
       this.mood = 65;
-      this._musicTimer = null;
-      this._ambientTimer = null;
-      this._stepIdx = 0;
-    }
-
-    _readSavedMute() {
+      this.weather = "clear";
+      this.activity = "street";
+      this.jobId = null;
+      this.levels = { music: 42, ambience: 70, sfx: 55 };
+      this._pluckCache = new Map();
+      this._stepCount = 0;
+      this._beat = 0;
+      this._nextBeat = 0;
+      this._nextAmbient = 0;
       try {
-        return global.localStorage?.getItem(MUTE_KEY) === '1';
-      } catch {
-        return false;
-      }
+        this.muted = global.localStorage?.getItem(MUTE_KEY) === "1";
+        const mix = JSON.parse(global.localStorage?.getItem(MIX_KEY) || "null");
+        if (mix)
+          for (const k of Object.keys(this.levels))
+            if (Number.isFinite(mix[k])) this.levels[k] = clamp(mix[k]);
+      } catch {}
     }
-
-    _saveMute() {
-      try {
-        global.localStorage?.setItem(MUTE_KEY, this.muted ? '1' : '0');
-      } catch {
-        // ignore storage errors
+    _connect(ctx) {
+      this.ctx = ctx;
+      this.masterGain = ctx.createGain();
+      this.musicGain = ctx.createGain();
+      this.ambientGain = ctx.createGain();
+      this.sfxGain = ctx.createGain();
+      this.musicFilter = ctx.createBiquadFilter();
+      this.musicFilter.type = "lowpass";
+      this.musicFilter.frequency.value = 3700;
+      this.musicGain.connect(this.musicFilter);
+      this.musicFilter.connect(this.masterGain);
+      this.ambientGain.connect(this.masterGain);
+      this.sfxGain.connect(this.masterGain);
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -12;
+      limiter.ratio.value = 5;
+      limiter.attack.value = 0.006;
+      limiter.release.value = 0.18;
+      this.masterGain.connect(limiter);
+      limiter.connect(ctx.destination);
+      const impulse = ctx.createBuffer(
+        2,
+        Math.floor(ctx.sampleRate * 1.6),
+        ctx.sampleRate,
+      );
+      for (let ch = 0; ch < 2; ch++) {
+        const d = impulse.getChannelData(ch);
+        for (let i = 0; i < d.length; i++)
+          d[i] =
+            (Math.random() * 2 - 1) *
+            Math.exp(-i / (ctx.sampleRate * 0.29)) *
+            0.18;
       }
+      const reverb = ctx.createConvolver();
+      reverb.buffer = impulse;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.13;
+      this.musicFilter.connect(reverb);
+      reverb.connect(wet);
+      wet.connect(this.masterGain);
+      this._noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+      const noise = this._noise.getChannelData(0);
+      for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
+      this.masterGain.gain.value = this.muted ? 0 : 0.72;
+      this.started = true;
+      this._mix(true);
     }
-
     unlock() {
       if (this.started) {
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
+        if (this.ctx?.state === "suspended") this.ctx.resume().catch(() => {});
         return;
       }
-      const AudioCtx = global.AudioContext || global.webkitAudioContext;
-      if (!AudioCtx) return;
-
+      const Context = global.AudioContext || global.webkitAudioContext;
+      if (!Context) return;
       try {
-        this.ctx = new AudioCtx();
-        this.masterGain = this.ctx.createGain();
-        this.musicGain = this.ctx.createGain();
-        this.musicFilter = this.ctx.createBiquadFilter();
-        this.musicFilter.type = 'lowpass';
-        this.musicFilter.frequency.value = 1450;
-
-        this.ambientGain = this.ctx.createGain();
-        this.sfxGain = this.ctx.createGain();
-
-        this.masterGain.gain.value = this.muted ? 0 : 0.85;
-        this.musicGain.gain.value = 0.16; // soft Hanoi background ballad
-        this.ambientGain.gain.value = 0.10;
-        this.sfxGain.gain.value = 0.72; // crisp tactile UI clicks & feedback
-
-        this.musicGain.connect(this.musicFilter);
-        this.musicFilter.connect(this.masterGain);
-        this.ambientGain.connect(this.masterGain);
-        this.sfxGain.connect(this.masterGain);
-        this.masterGain.connect(this.ctx.destination);
-
-        this.started = true;
-        this._startAmbientBed();
-        this._startMusicLoop();
-      } catch {
-        // AudioContext unavailable
+        this._connect(new Context());
+        this._startBeds();
+        this._nextBeat = this.ctx.currentTime + 0.12;
+        this._nextAmbient = this.ctx.currentTime + 0.8;
+        this._timer = setInterval(() => this._schedule(), 80);
+        if (typeof document !== "undefined")
+          document.addEventListener("visibilitychange", () => {
+            if (!this.ctx) return;
+            this.masterGain.gain.setTargetAtTime(
+              document.hidden || this.muted ? 0 : 0.72,
+              this.ctx.currentTime,
+              0.12,
+            );
+            if (!document.hidden) {
+              this._nextBeat = this.ctx.currentTime + 0.1;
+              this._nextAmbient = this.ctx.currentTime + 0.5;
+            }
+          });
+      } catch (error) {
+        console.warn("Không khởi tạo được âm thanh", error);
       }
     }
-
     toggleMute() {
       this.muted = !this.muted;
-      this._saveMute();
-      if (!this.started && !this.muted) {
-        this.unlock();
-      }
-      if (this.masterGain && this.ctx) {
-        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.04);
-      }
+      try {
+        global.localStorage?.setItem(MUTE_KEY, this.muted ? "1" : "0");
+      } catch {}
+      if (!this.started && !this.muted) this.unlock();
+      if (this.ctx)
+        this.masterGain.gain.setTargetAtTime(
+          this.muted ? 0 : 0.72,
+          this.ctx.currentTime,
+          0.05,
+        );
       return this.muted;
     }
-
-    setContext({ zoneId, hour, mood }) {
+    setLevels(values) {
+      for (const k of Object.keys(this.levels))
+        if (Number.isFinite(values[k])) this.levels[k] = clamp(values[k]);
+      try {
+        global.localStorage?.setItem(MIX_KEY, JSON.stringify(this.levels));
+      } catch {}
+      this._mix();
+    }
+    setActivity(kind, jobId = null) {
+      this.activity = kind;
+      this.jobId = jobId;
+      this._mix();
+    }
+    setContext({ zoneId, hour, mood, weather }) {
       if (zoneId) this.zoneId = zoneId;
-      if (typeof hour === 'number') this.hour = hour;
-      if (typeof mood === 'number') this.mood = mood;
-      if (this.ambientFilter && this.ctx) {
-        const cutoff = this.zoneId === 'park' ? 500 : (this.zoneId === 'night_alley' ? 360 : 720);
-        this.ambientFilter.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.4);
-      }
+      if (Number.isFinite(hour)) this.hour = hour;
+      if (Number.isFinite(mood)) this.mood = mood;
+      if (weather) this.weather = weather;
+      this._mix();
     }
-
-    _startAmbientBed() {
+    _mix(instant = false) {
       if (!this.ctx) return;
-      const bufSize = this.ctx.sampleRate * 2;
-      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < bufSize; i++) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (lastOut + 0.03 * white) / 1.03;
-        lastOut = data[i];
-        data[i] *= 2.2;
+      const t = this.ctx.currentTime,
+        profile = PROFILES[phase(this.hour)],
+        menu = this.activity === "menu",
+        work = this.activity === "work";
+      const put = (node, value) =>
+        instant
+          ? node.gain.setValueAtTime(value, t)
+          : node.gain.setTargetAtTime(value, t, 0.35);
+      put(
+        this.musicGain,
+        (this.levels.music / 100) *
+          (menu ? 0.23 : work ? 0.23 : 0.43) *
+          (this.hour >= 22 ? 0.7 : 1),
+      );
+      put(
+        this.ambientGain,
+        (this.levels.ambience / 100) * (menu ? 0.23 : 0.62),
+      );
+      put(this.sfxGain, (this.levels.sfx / 100) * 0.8);
+      this.musicFilter.frequency.setTargetAtTime(
+        menu ? 2100 : profile.name === "evening" ? 2900 : 3900,
+        t,
+        0.4,
+      );
+      if (this._bedGain)
+        put(
+          this._bedGain,
+          this.zoneId === "park" ? 0.045 : this.hour >= 22 ? 0.016 : 0.025,
+        );
+      if (this._rainGain)
+        put(this._rainGain, this.weather === "rain" ? 0.13 : 0);
+    }
+    _route(source, destination, pan = 0) {
+      if (this.ctx.createStereoPanner) {
+        const p = this.ctx.createStereoPanner();
+        p.pan.value = pan;
+        source.connect(p);
+        p.connect(destination);
+      } else source.connect(destination);
+    }
+    _noiseVoice(
+      at,
+      duration,
+      volume,
+      cutoff = 700,
+      pan = 0,
+      destination = this.ambientGain,
+      highpass = false,
+    ) {
+      const c = this.ctx,
+        source = c.createBufferSource(),
+        filter = c.createBiquadFilter(),
+        gain = c.createGain();
+      source.buffer = this._noise;
+      source.loop = true;
+      filter.type = highpass ? "highpass" : "lowpass";
+      filter.frequency.value = cutoff;
+      gain.gain.setValueAtTime(0.00001, at);
+      gain.gain.exponentialRampToValueAtTime(
+        Math.max(0.00002, volume),
+        at + Math.min(0.1, duration * 0.15),
+      );
+      gain.gain.exponentialRampToValueAtTime(0.00001, at + duration);
+      source.connect(filter);
+      filter.connect(gain);
+      this._route(gain, destination, pan);
+      source.start(at, Math.random() * 1.2);
+      source.stop(at + duration + 0.02);
+    }
+    _tone(
+      at,
+      freq,
+      duration,
+      volume,
+      destination = this.sfxGain,
+      end = null,
+      pan = 0,
+    ) {
+      const c = this.ctx,
+        o = c.createOscillator(),
+        g = c.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(freq, at);
+      if (end) o.frequency.exponentialRampToValueAtTime(end, at + duration);
+      g.gain.setValueAtTime(0.00001, at);
+      g.gain.linearRampToValueAtTime(volume, at + 0.009);
+      g.gain.exponentialRampToValueAtTime(0.00001, at + duration);
+      o.connect(g);
+      this._route(g, destination, pan);
+      o.start(at);
+      o.stop(at + duration + 0.02);
+    }
+    _pluck(
+      at,
+      midi,
+      volume = 0.12,
+      duration = 2.4,
+      destination = this.musicGain,
+    ) {
+      const c = this.ctx,
+        key = midi + ":" + c.sampleRate;
+      let buffer = this._pluckCache.get(key);
+      if (!buffer) {
+        const hz = frequency(midi),
+          period = Math.round(c.sampleRate / hz);
+        buffer = c.createBuffer(
+          1,
+          Math.floor(c.sampleRate * 2.6),
+          c.sampleRate,
+        );
+        const d = buffer.getChannelData(0);
+        for (let i = 0; i < period; i++) d[i] = (Math.random() * 2 - 1) * 0.6;
+        for (let i = period; i < d.length; i++)
+          d[i] = 0.497 * (d[i - period] + d[i - period + 1]);
+        let energy = 0;
+        const from = Math.floor(c.sampleRate * 0.04),
+          to = Math.floor(c.sampleRate * 0.6);
+        for (let i = from; i < to; i++) energy += d[i] * d[i];
+        const normalize = Math.min(
+          20,
+          0.32 / Math.sqrt(energy / (to - from) || 1),
+        );
+        for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * normalize);
+        this._pluckCache.set(key, buffer);
       }
-
-      const src = this.ctx.createBufferSource();
+      const src = c.createBufferSource(),
+        gain = c.createGain();
       src.buffer = buffer;
-      src.loop = true;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 600;
-
-      src.connect(filter);
-      filter.connect(this.ambientGain);
-      src.start();
-      this.ambientNode = src;
-      this.ambientFilter = filter;
-
-      this._ambientTimer = setInterval(() => {
-        if (!this.started || this.muted || !this.ctx || this.ctx.state !== 'running') return;
-        if (this.zoneId === 'park' && Math.random() < 0.42) {
-          this._playTone(1340 + Math.random() * 340, 0.08, 'sine', 0.035, this.ambientGain, 1680);
-        } else if ((this.zoneId === 'street' || this.zoneId === 'parking_office') && Math.random() < 0.25) {
-          this._playTone(540, 0.08, 'triangle', 0.04, this.ambientGain);
-        } else if (this.zoneId === 'construction' && Math.random() < 0.3) {
-          this._playTone(145, 0.12, 'square', 0.025, this.ambientGain, 90);
-        }
-      }, 4200);
+      gain.gain.setValueAtTime(0.00001, at);
+      gain.gain.linearRampToValueAtTime(volume, at + 0.006);
+      gain.gain.setTargetAtTime(0.00001, at + 0.08, duration * 0.23);
+      src.connect(gain);
+      gain.connect(destination);
+      src.start(at);
+      src.stop(at + duration);
     }
-
-    _startMusicLoop() {
-      this._musicTimer = setInterval(() => {
-        if (!this.started || this.muted || !this.ctx || this.ctx.state !== 'running') return;
-        const step = this._stepIdx % HANOI_MELODY.length;
-        const note = HANOI_MELODY[step];
-        const barIdx = Math.floor(step / 4) % HANOI_CHORD_BASS.length;
-        const beatInBar = step % 4;
-        const chord = HANOI_CHORD_BASS[barIdx];
-
-        // Gentle acoustic guitar / electric piano arpeggio chord voice
-        if (beatInBar < chord.length) {
-          const chordFreq = chord[beatInBar];
-          this._playTone(chordFreq, 1.35, 'triangle', 0.065, this.musicGain);
-        }
-        // Soft melody flute/piano lead
-        if (note) {
-          const shift = this.zoneId === 'night_alley' ? 0.94387 : 1.0; // slightly deeper warm evening key at night alley
-          this._playTone(note * shift, 0.92, 'sine', 0.095, this.musicGain);
-          this._playTone(note * shift * 2, 0.45, 'sine', 0.018, this.musicGain);
-        }
-        this._stepIdx++;
-      }, 480);
-    }
-
-    _playTone(freq, duration, type, volume, dest, endFreq = null) {
-      if (!this.ctx || !dest) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      if (endFreq) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+    _startBeds() {
+      const c = this.ctx;
+      for (const [name, cutoff] of [
+        ["_bedGain", 420],
+        ["_rainGain", 3300],
+      ]) {
+        const src = c.createBufferSource(),
+          filter = c.createBiquadFilter(),
+          gain = c.createGain();
+        src.buffer = this._noise;
+        src.loop = true;
+        filter.type = "lowpass";
+        filter.frequency.value = cutoff;
+        gain.gain.value = 0;
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ambientGain);
+        src.start();
+        this[name] = gain;
       }
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-      osc.connect(gain);
-      gain.connect(dest);
-      osc.start(now);
-      osc.stop(now + duration + 0.03);
+      this._mix();
     }
-
+    _musicBeat(at, step, profile) {
+      const bar = Math.floor(step / 8),
+        beat = step % 8,
+        root = profile.roots[Math.floor(bar / 2) % 4],
+        quiet = this.activity === "work";
+      if (beat === 0) this._pluck(at, root - 12, quiet ? 0.12 : 0.19, 2.2);
+      if ([0, 3, 6].includes(beat) && !(profile.name === "noon" && beat === 6))
+        this._pluck(
+          at + 0.018,
+          root + [0, 7, 12][[0, 3, 6].indexOf(beat)],
+          0.075,
+          1.8,
+        );
+      // Phrases leave breathing room. Eight changing phrases replace the short fixed loop.
+      if (
+        (beat + Math.floor(bar / 4)) % profile.density === 0 &&
+        bar % 4 !== 3
+      ) {
+        const offset =
+          profile.notes[
+            (bar + beat + Math.floor(bar / 8)) % profile.notes.length
+          ];
+        this._pluck(
+          at + 0.028,
+          root + 12 + offset,
+          this.mood < 35 ? 0.075 : 0.105,
+          2.1,
+        );
+      }
+    }
+    _ambientEvent(at) {
+      const night = this.hour >= 18,
+        late = this.hour >= 22,
+        park = this.zoneId === "park",
+        pan = Math.random() * 1.3 - 0.65;
+      if (park && !night) {
+        this._tone(at, 2100, 0.15, 0.035, this.ambientGain, 3200, pan);
+        this._tone(at + 0.22, 2700, 0.09, 0.025, this.ambientGain, 2300, pan);
+      } else if (night && (park || this.zoneId === "alley")) {
+        for (let i = 0; i < 4; i++)
+          this._tone(
+            at + i * 0.12,
+            3600,
+            0.035,
+            0.012,
+            this.ambientGain,
+            3500,
+            pan,
+          );
+      } else if (
+        ["street", "parking_office", "market"].includes(this.zoneId) &&
+        !late
+      ) {
+        this._noiseVoice(at, 2.6, 0.11, 350, pan);
+        this._tone(at, 72, 1.9, 0.035, this.ambientGain, 50, pan);
+      } else if (this.zoneId === "construction" && !night) {
+        for (let i = 0; i < 3; i++) {
+          this._noiseVoice(at + i * 0.43, 0.06, 0.12, 1200, pan);
+          this._tone(at + i * 0.43, 155, 0.08, 0.06, this.ambientGain, 95, pan);
+        }
+      } else if (["food_street", "street"].includes(this.zoneId)) {
+        this._tone(at, 1640, 0.18, 0.025, this.ambientGain, null, pan);
+        this._tone(at + 0.04, 2860, 0.11, 0.012, this.ambientGain, null, pan);
+      } else if (!night)
+        this._tone(at, 2000, 0.11, 0.02, this.ambientGain, 2700, pan);
+    }
+    _schedule() {
+      if (
+        !this.started ||
+        this.ctx.state !== "running" ||
+        this.muted ||
+        (typeof document !== "undefined" && document.hidden)
+      )
+        return;
+      const now = this.ctx.currentTime,
+        profile = PROFILES[phase(this.hour)];
+      if (this._nextBeat < now - 0.3) this._nextBeat = now + 0.05;
+      while (this._nextBeat < now + 0.16) {
+        this._musicBeat(this._nextBeat, this._beat++, profile);
+        this._nextBeat += profile.beat;
+      }
+      if (this._nextAmbient < now + 0.16) {
+        this._ambientEvent(Math.max(now + 0.03, this._nextAmbient));
+        this._nextAmbient =
+          now + (this.hour >= 22 ? 10 : 5) + Math.random() * 5;
+      }
+    }
     playSfx(type) {
       this.unlock();
       if (!this.started || this.muted || !this.ctx) return;
-
-      if (type === 'step') {
-        this._playTone(125 + Math.random() * 22, 0.055, 'triangle', 0.10, this.sfxGain, 68);
-      } else if (type === 'click') {
-        // Crisp, unmistakable two-layer tactile UI button click
-        this._playTone(680, 0.045, 'triangle', 0.24, this.sfxGain, 420);
-        this._playTone(1180, 0.032, 'sine', 0.14, this.sfxGain, 860);
-      } else if (type === 'warn' || type === 'popup') {
-        this._playTone(440, 0.12, 'triangle', 0.22, this.sfxGain, 330);
-        setTimeout(() => this._playTone(330, 0.16, 'triangle', 0.18, this.sfxGain), 95);
-      } else if (type === 'coin') {
-        this._playTone(880, 0.12, 'sine', 0.25, this.sfxGain);
-        setTimeout(() => this._playTone(1174.66, 0.22, 'sine', 0.24, this.sfxGain), 75);
-      } else if (type === 'error' || type === 'hurt') {
-        this._playTone(210, 0.18, 'sawtooth', 0.20, this.sfxGain, 120);
-        setTimeout(() => this._playTone(150, 0.25, 'sawtooth', 0.18, this.sfxGain, 95), 90);
-      } else if (type === 'dice') {
-        for (let i = 0; i < 4; i++) {
-          setTimeout(() => this._playTone(300 + Math.random() * 240, 0.05, 'triangle', 0.20, this.sfxGain, 160), i * 65);
-        }
-      } else if (type === 'wash') {
-        this._playTone(420, 0.28, 'sine', 0.18, this.sfxGain, 760);
-      } else if (type === 'transition') {
-        this._playTone(260, 0.24, 'sine', 0.15, this.sfxGain, 185);
+      const at = this.ctx.currentTime + 0.006;
+      if (type === "step") {
+        const pan = this._stepCount++ % 2 ? 0.1 : -0.1;
+        this._noiseVoice(at, 0.08, 0.13, 650, pan, this.sfxGain);
+        this._tone(at, 84, 0.06, 0.07, this.sfxGain, 45, pan);
+      } else if (["click", "popup"].includes(type)) {
+        this._noiseVoice(at, 0.035, 0.09, 1700, 0, this.sfxGain, true);
+      } else if (type === "coin") {
+        for (const [i, n] of [72, 76, 79].entries())
+          this._pluck(at + i * 0.11, n, 0.15, 1.5, this.sfxGain);
+        this._tone(at, 1850, 0.16, 0.045, this.sfxGain);
+      } else if (type === "thanks") {
+        for (const [i, n] of [60, 64, 67, 72, 71, 67].entries())
+          this._pluck(at + i * 0.19, n, 0.17, 2.4, this.sfxGain);
+      } else if (type === "small-win") {
+        this._pluck(at, 67, 0.065, 1.1, this.sfxGain);
+        this._pluck(at + 0.1, 72, 0.05, 1.1, this.sfxGain);
+      } else if (type === "accept") {
+        this._pluck(at, 67, 0.14, 1.3, this.sfxGain);
+        this._pluck(at + 0.12, 72, 0.12, 1.3, this.sfxGain);
+      } else if (["warn", "error", "hurt"].includes(type)) {
+        this._tone(at, 155, 0.18, 0.1, this.sfxGain, 110);
+        this._noiseVoice(at, 0.08, 0.06, 600, 0, this.sfxGain);
+      } else if (type === "dice") {
+        for (let i = 0; i < 4; i++)
+          this._noiseVoice(
+            at + i * 0.065,
+            0.04,
+            0.11,
+            1700,
+            Math.random() * 0.4 - 0.2,
+            this.sfxGain,
+          );
+      } else if (type === "wash") {
+        this._noiseVoice(at, 0.65, 0.15, 3200, 0, this.sfxGain);
+      } else if (type === "transition") {
+        this._noiseVoice(at, 0.26, 0.025, 550, 0, this.sfxGain);
+      } else if (type === "work") {
+        const job = this.jobId;
+        if (job === "barista")
+          this._noiseVoice(at, 0.13, 0.12, 1500, 0, this.sfxGain);
+        else if (job === "mechanic" || job === "parking")
+          this._tone(at, 1400, 0.065, 0.04, this.sfxGain, 950);
+        else this._noiseVoice(at, 0.065, 0.08, 950, 0, this.sfxGain);
       }
     }
+    static async renderStudy(seconds = 24) {
+      const C = global.OfflineAudioContext || global.webkitOfflineAudioContext;
+      if (!C) throw new Error("Offline audio unavailable");
+      const c = new C(2, 44100 * seconds, 44100),
+        s = new HanoiSoundscape();
+      s.muted = false;
+      s.levels = { music: 42, ambience: 70, sfx: 55 };
+      s._connect(c);
+      s.masterGain.gain.value = 0.72;
+      const slice = seconds / 4;
+      for (let phaseIndex = 0; phaseIndex < 4; phaseIndex++) {
+        const p = PROFILES[phaseIndex];
+        let at = phaseIndex * slice + 0.1,
+          step = 0;
+        while (at < (phaseIndex + 1) * slice - 0.1) {
+          s._musicBeat(at, step++, p);
+          at += p.beat;
+        }
+        s.hour = [6, 12, 16, 20][phaseIndex];
+        s.zoneId = phaseIndex === 3 ? "park" : "food_street";
+        s._ambientEvent(phaseIndex * slice + 0.5);
+      }
+      return c.startRendering();
+    }
   }
-
+  HanoiSoundscape.PROFILES = PROFILES;
   global.HanoiSoundscape = HanoiSoundscape;
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);
