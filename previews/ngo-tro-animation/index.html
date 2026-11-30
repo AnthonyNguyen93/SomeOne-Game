@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vô Danh · Ngõ Trọ chuyển động</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Georgia, "Times New Roman", serif;
+        color: #efe2be;
+        background: #101a16;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+      }
+      main {
+        width: min(100%, 1672px);
+        margin: auto;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+        aspect-ratio: 1672/941;
+        background: #1d2a22;
+        touch-action: pan-y;
+      }
+      .controls {
+        padding: 13px 20px;
+        border-top: 1px solid #9b8150;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .caption {
+        flex: 1 1 320px;
+      }
+      .caption strong {
+        font-size: 15px;
+        letter-spacing: 0.08em;
+      }
+      .caption p {
+        margin: 5px 0 0;
+        font:
+          13px/1.5 system-ui,
+          sans-serif;
+        color: #b8c0ac;
+      }
+      button,
+      select {
+        font:
+          14px system-ui,
+          sans-serif;
+        color: #efe2be;
+        background: #24382d;
+        border: 1px solid #a58b56;
+        border-radius: 5px;
+        min-height: 42px;
+        padding: 9px 14px;
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        background: #3a4c38;
+        outline: 2px solid #dcc187;
+        outline-offset: 2px;
+      }
+      button[aria-pressed="true"] {
+        color: #211b11;
+        background: #ccab65;
+      }
+      .touch {
+        display: flex;
+        gap: 6px;
+      }
+      #status {
+        width: 100%;
+        color: #c8b88d;
+        min-height: 20px;
+        font:
+          13px system-ui,
+          sans-serif;
+      }
+      @media (max-width: 600px) {
+        .controls {
+          padding: 12px;
+          gap: 8px;
+        }
+        button,
+        select {
+          padding: 9px 11px;
+        }
+        .caption {
+          flex-basis: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas
+        width="1672"
+        height="941"
+        tabindex="0"
+        aria-label="Cảnh Ngõ Trọ chuyển động. A hoặc D để đi, E để nói chuyện với Bà Tâm."
+      ></canvas>
+      <div class="controls">
+        <div class="caption">
+          <strong>NGÕ TRỌ · XEM THỬ CHUYỂN ĐỘNG</strong>
+          <p>
+            Minh đi bộ, đứng nghỉ · Bà Tâm phe phẩy quạt · Hơi trà nhẹ. Đây là
+            cảnh thử, chưa nối tiến trình game.
+          </p>
+        </div>
+        <button id="demo" aria-pressed="true">Tự diễn: bật</button>
+        <button id="pause" aria-pressed="false">Tạm dừng</button>
+        <div class="touch">
+          <button id="left" aria-label="Đi sang trái">← Đi</button
+          ><button id="right" aria-label="Đi sang phải">Đi →</button>
+        </div>
+        <button id="talk">E · Nói chuyện</button>
+        <select id="speed" aria-label="Tốc độ phát">
+          <option value="1">Tốc độ 1×</option>
+          <option value="0.65">Chậm 0,65×</option>
+        </select>
+        <div id="status" role="status">Đang tải tranh…</div>
+      </div>
+    </main>
+    <script src="preview.js"></script>
+  </body>
+</html>
