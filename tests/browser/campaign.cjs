@@ -48,6 +48,17 @@ async function button(p, re) {
     .first()
     .click();
 }
+async function finishShiftIntro(p) {
+  if (await p.locator('.opening-film').isVisible()) {
+    assert.match(await p.locator('#modal-title').innerText(), /Ca làm dưới mưa/);
+    await p.getByRole('button', { name: 'Vào ca', exact: true }).click({timeout:30000});
+  }
+}
+async function finishNight(p) {
+  await button(p, /Tắt đèn, đi ngủ|Nghỉ qua đêm/);
+  await button(p, /Đón sáng ngay/);
+  await button(p, /Bước ra ngày mới|Xem kết cục/);
+}
 async function menu(p, zone, id) {
   await dismiss(p);
   await p.evaluate(
@@ -93,6 +104,7 @@ async function streetSpot(p, zone, id) {
 }
 async function parking(p, modes = ["direct", "checked", "direct"]) {
   await button(p, /Ca thường — Trông xe/);
+  await finishShiftIntro(p);
   if (
     await p
       .locator("#modal-body")
@@ -264,6 +276,7 @@ if (require.main === module)
         }
         await streetSpot(p, "alley", "lodging");
         await button(p, /Ngủ qua đêm/);
+        await finishNight(p);
         await dismiss(p);
         assert.equal(await p.evaluate(() => NobodyApp.sim.day), day + 1);
       }
@@ -377,13 +390,14 @@ if (require.main === module)
     await button(debt, /Trả số tiền này/);
     await menu(debt, "alley", "lodging");
     await button(debt, /Ngủ qua đêm/);
+    await finishNight(debt);
     assert.equal(await debt.evaluate(() => NobodyApp.sim.day), 8);
     assert.equal(
       await debt.evaluate(() => NobodyApp.sim.flags.overdueStrikes),
       0,
     );
     results.push({
-      debtWarning: "open ledger, pay, single-click sleep no strike",
+      debtWarning: "open ledger, pay, confirm illustrated sleep without strike",
     });
     await debt.close();
     assert.deepEqual(errors, []);
@@ -402,6 +416,8 @@ if (require.main === module)
     });
 
 module.exports = {
+  finishNight,
+  finishShiftIntro,
   init: (b) => {
     browser = b;
   },

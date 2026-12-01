@@ -42,6 +42,7 @@ fs.mkdirSync(out, { recursive: true });
               .isVisible()
           ) {
             await h.button(p, /Ca quen rút gọn/);
+            await h.finishShiftIntro(p);
             await h.button(p, /Xác nhận/);
             await h.dismiss(p);
           } else await h.parking(p, ["direct", "direct", "direct"]);
@@ -61,6 +62,7 @@ fs.mkdirSync(out, { recursive: true });
         }
         await h.streetSpot(p, "alley", "lodging");
         await h.button(p, /Ngủ qua đêm/);
+        await h.finishNight(p);
         const s = await p.evaluate(() => ({
           day: NobodyApp.sim.day,
           cash: NobodyApp.sim.money,
@@ -122,12 +124,14 @@ fs.mkdirSync(out, { recursive: true });
           .isVisible()
       ) {
         await h.button(f, /Ca quen rút gọn/);
+        await h.finishShiftIntro(f);
         await h.button(f, /Xác nhận/);
         await h.dismiss(f);
       } else await h.parking(f, ["direct", "direct", "direct"]);
       await h.streetSpot(f, "alley", "lodging");
       await h.button(f, /Ngủ qua đêm/);
       if ([7, 14].includes(d)) await h.button(f, /Vẫn ngủ/);
+      await h.finishNight(f);
       console.log(
         JSON.stringify({
           missedBranchDay: d,

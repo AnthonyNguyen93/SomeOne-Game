@@ -41,12 +41,7 @@
     "assets/audio/birds-sparrows.mp3",
     "assets/audio/birds-doves.mp3",
   ];
-  const VOICES = {
-    alley: "assets/audio/voices-alley.mp3",
-    food: "assets/audio/voices-food.mp3",
-    market: "assets/audio/voices-market.mp3",
-    night: "assets/audio/voices-night.mp3",
-  };
+  const VOICES = global.HanoiStreetVoices || [];
   const RAIN_SCENES = new Set([
     "rain_shift",
     "debt_collector",
@@ -65,7 +60,11 @@
       this.weather = "clear";
       this.activity = "street";
       this.jobId = null;
-      this.levels = { music: 42, ambience: 70, sfx: 55 };
+      this.levels = { music: 42, ambience: 70, voices: 65, sfx: 55 };
+      this.subtitles = true;
+      this._voiceBags = new Map();
+      this._activeSpeech = null;
+      this._clipLoads = new Map();
       this._pluckCache = new Map();
       this._stepCount = 0;
       this._beat = 0;
@@ -78,6 +77,7 @@
       try {
         this.muted = global.localStorage?.getItem(MUTE_KEY) === "1";
         const mix = JSON.parse(global.localStorage?.getItem(MIX_KEY) || "null");
+        this.subtitles = mix?.subtitles !== false;
         if (mix)
           for (const k of Object.keys(this.levels))
             if (Number.isFinite(mix[k])) this.levels[k] = clamp(mix[k]);
@@ -92,6 +92,7 @@
       this.streetDucker = ctx.createGain();
       this.ambientGain = ctx.createGain();
       this.sfxGain = ctx.createGain();
+      this.voiceGain = ctx.createGain();
       this.musicFilter = ctx.createBiquadFilter();
       this.musicFilter.type = "lowpass";
       this.musicFilter.frequency.value = 3700;
@@ -102,6 +103,7 @@
       this.scoreGain.connect(this.masterGain);
       this.ambientGain.connect(this.masterGain);
       this.sfxGain.connect(this.masterGain);
+      this.voiceGain.connect(this.masterGain);
       const limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -12;
       limiter.ratio.value = 5;
@@ -159,6 +161,7 @@
         if (typeof document !== "undefined")
           document.addEventListener("visibilitychange", () => {
             if (!this.ctx) return;
+            if (document.hidden) this._stopSpeech();
             this.masterGain.gain.setTargetAtTime(
               document.hidden ||
                 this.muted ||
@@ -180,6 +183,7 @@
     }
     toggleMute() {
       this.muted = !this.muted;
+      if (this.muted) this._stopSpeech();
       try {
         global.localStorage?.setItem(MUTE_KEY, this.muted ? "1" : "0");
       } catch {}
@@ -196,12 +200,22 @@
       for (const k of Object.keys(this.levels))
         if (Number.isFinite(values[k])) this.levels[k] = clamp(values[k]);
       try {
-        global.localStorage?.setItem(MIX_KEY, JSON.stringify(this.levels));
+        global.localStorage?.setItem(
+          MIX_KEY,
+          JSON.stringify({ ...this.levels, subtitles: this.subtitles }),
+        );
       } catch {}
+      if (this.levels.voices === 0) this._stopSpeech();
       this._mix();
+    }
+    setSubtitles(enabled) {
+      this.subtitles = Boolean(enabled);
+      this.setLevels({});
+      if (!this.subtitles) this.onSpeech?.(null);
     }
     setActivity(kind, jobId = null) {
       const changed = this.activity !== kind || this.jobId !== jobId;
+      if (changed && kind !== "street") this._stopSpeech();
       this.activity = kind;
       this.jobId = jobId;
       if (changed && this.ctx) {
@@ -214,13 +228,20 @@
       this._mix();
     }
     setContext({ zoneId, hour, mood, weather }) {
+      const before = this._voiceContextKey();
       if (zoneId && zoneId !== this.zoneId) {
+        this._stopSpeech();
         this.zoneId = zoneId;
         this._resetStreetCues();
       }
       if (Number.isFinite(hour)) this.hour = hour;
       if (Number.isFinite(mood)) this.mood = mood;
       if (weather) this.weather = weather;
+      if (before !== this._voiceContextKey()) {
+        this._stopSpeech();
+        this._resetStreetCues();
+        if (this.started) this._loadAmbience();
+      }
       this._mix();
     }
     prepareOpening() {
@@ -253,35 +274,107 @@
       this._nextBird = now + 2 + Math.random() * 2.5;
     }
     _loadAmbience() {
-      for (const url of [...BIRD_CALLS, ...Object.values(VOICES)]) {
+      for (const url of [
+        ...BIRD_CALLS,
+        ...this.voiceCandidates().map((line) => line.src),
+      ]) {
         this._loadClip(url).then((clip) => {
           if (clip) this._ambienceClips.set(url, clip);
         });
       }
     }
-    async _loadClip(url) {
-      try {
-        const response = await global.fetch(url);
-        if (response.ok)
-          return await this.ctx.decodeAudioData(await response.arrayBuffer());
-      } catch {}
-      return null;
+    _voiceContextKey() {
+      return `${this.zoneId}:${this.weather === "rain" ? "rain" : this.hour >= 18 ? "evening" : "day"}`;
     }
-    _playAmbience(url, at, volume, pan, speech = false) {
+    voiceCandidates() {
+      const period =
+        this.weather === "rain" ? "rain" : this.hour >= 18 ? "evening" : "day";
+      return VOICES.filter(
+        (line) => line.zone === this.zoneId && line.period === period,
+      );
+    }
+    nextVoice() {
+      const key = this._voiceContextKey();
+      let bag = this._voiceBags.get(key);
+      if (!bag?.length) {
+        bag = this.voiceCandidates().slice();
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        // Do not repeat across a reshuffle or a quick visit to another district.
+        if (bag.length > 1 && bag[bag.length - 1].id === this._lastVoiceId)
+          [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+        this._voiceBags.set(key, bag);
+      }
+      const line = bag.pop();
+      if (line) this._lastVoiceId = line.id;
+      return line;
+    }
+    _loadClip(url) {
+      if (!this._clipLoads.has(url)) {
+        const load = (async () => {
+          try {
+            const response = await global.fetch(url);
+            if (response.ok)
+              return await this.ctx.decodeAudioData(
+                await response.arrayBuffer(),
+              );
+          } catch {}
+          this._clipLoads.delete(url); // A later visit can retry an interrupted load.
+          return null;
+        })();
+        this._clipLoads.set(url, load);
+      }
+      return this._clipLoads.get(url);
+    }
+    _stopSpeech() {
+      const active = this._activeSpeech;
+      this._activeSpeech = null;
+      if (active) {
+        active.source.onended = null;
+        active.source.stop();
+      }
+      if (this.ctx && this.streetDucker) {
+        this.streetDucker.gain.cancelScheduledValues(this.ctx.currentTime);
+        this.streetDucker.gain.setTargetAtTime(1, this.ctx.currentTime, 0.12);
+      }
+      this.onSpeech?.(null);
+    }
+    _speak(line, at, volume, pan) {
+      if (!line || this._activeSpeech || this.levels.voices === 0) return;
+      const buffer = this._ambienceClips.get(line.src);
+      if (!buffer) return;
+      const source = this.ctx.createBufferSource(),
+        gain = this.ctx.createGain();
+      source.buffer = buffer;
+      gain.gain.value = volume;
+      source.connect(gain);
+      this._route(gain, this.voiceGain, pan);
+      this._activeSpeech = { source, line };
+      source.onended = () => {
+        if (this._activeSpeech?.source === source) {
+          this._activeSpeech = null;
+          this.onSpeech?.(null);
+        }
+      };
+      this.streetDucker.gain.cancelScheduledValues(at);
+      this.streetDucker.gain.setTargetAtTime(0.5, at, 0.15);
+      this.streetDucker.gain.setTargetAtTime(1, at + buffer.duration, 0.4);
+      this.onSpeech?.(this.subtitles ? line : null);
+      source.start(at);
+    }
+    _playAmbience(url, at, volume, pan) {
       const buffer = this._ambienceClips.get(url);
       if (!buffer) return;
       const source = this.ctx.createBufferSource();
       const gain = this.ctx.createGain();
       source.buffer = buffer;
-      source.playbackRate.value = speech ? 1 : 0.94 + Math.random() * 0.12;
+      source.playbackRate.value = 0.94 + Math.random() * 0.12;
       gain.gain.value = volume;
       source.connect(gain);
       this._route(gain, this.ambientGain, pan);
       source.start(at);
-      if (speech) {
-        this.streetDucker.gain.setTargetAtTime(0.5, at, 0.15);
-        this.streetDucker.gain.setTargetAtTime(1, at + buffer.duration, 0.4);
-      }
     }
     _playStreetMusic(now) {
       const buffer = this._streetScore;
@@ -306,6 +399,7 @@
         film = this.activity === "film",
         opening = film && this.jobId === "opening",
         menu = this.activity === "menu",
+        sleeping = this.activity === "sleep",
         work = this.activity === "work";
       const put = (node, value) =>
         instant
@@ -319,13 +413,24 @@
       put(
         this.streetMusicGain,
         (this.levels.music / 100) *
-          (film ? 0 : menu ? 0.19 : work ? 0.15 : 0.48),
+          (film ? 0 : sleeping ? 0.06 : menu ? 0.19 : work ? 0.15 : 0.48),
       );
       put(
         this.ambientGain,
         (this.levels.ambience / 100) *
-          (opening ? 0 : film ? 0.47 : menu ? 0.23 : work ? 0.42 : 0.79),
+          (opening
+            ? 0
+            : sleeping
+              ? 0.12
+              : film
+                ? 0.47
+                : menu
+                  ? 0.23
+                  : work
+                    ? 0.42
+                    : 0.79),
       );
+      put(this.voiceGain, (this.levels.voices / 100) * 0.85);
       put(this.sfxGain, (this.levels.sfx / 100) * 0.8);
       this.musicFilter.frequency.setTargetAtTime(
         film ? 2000 : menu ? 2100 : profile.name === "evening" ? 2900 : 3900,
@@ -565,33 +670,36 @@
         }
         this._nextBird = now + (green ? 7 : 14) + Math.random() * 9;
       }
-      if (now >= this._nextVoice) {
-        const lane = this.zoneId;
-        const market = lane === "market" || lane === "parking_office";
-        const dining = lane === "food_street" || lane === "street";
-        const social = market || dining || lane === "night_alley";
-        if (this.hour < 22 || lane === "night_alley" || dining) {
-          const voice =
-            lane === "night_alley" || (!social && this.hour >= 18)
-              ? VOICES.night
-              : dining
-                ? VOICES.food
-                : market
-                  ? VOICES.market
-                  : VOICES.alley;
-          const presence = social ? 0.32 : 0.195;
-          this._playAmbience(
-            voice,
-            now + 0.03,
-            rainy ? presence * 0.62 : presence,
-            pan(),
-            true,
-          );
+      if (now >= this._nextVoice && !this._activeSpeech) {
+        const social = [
+          "street",
+          "food_street",
+          "market",
+          "night_alley",
+        ].includes(this.zoneId);
+        const open =
+          this.hour < 22 ||
+          ["night_alley", "food_street"].includes(this.zoneId);
+        if (open && this.levels.voices > 0) {
+          const candidates = this.voiceCandidates();
+          if (candidates.every((line) => this._ambienceClips.has(line.src)))
+            this._speak(
+              this.nextVoice(),
+              now + 0.03,
+              rainy ? 0.43 : 0.6,
+              pan(),
+            );
         }
-        this._nextVoice = now + (social ? 13 : 23) + Math.random() * 10;
+        this._nextVoice = now + (social ? 22 : 32) + Math.random() * 13;
       }
     }
+
     _schedule() {
+      if (
+        global.NobodyMobileOrientation?.blocked ||
+        (typeof document !== "undefined" && document.hidden)
+      )
+        this._stopSpeech();
       if (
         !this.started ||
         global.NobodyMobileOrientation?.blocked ||
@@ -708,5 +816,6 @@
     }
   }
   HanoiSoundscape.PROFILES = PROFILES;
+  HanoiSoundscape.VOICES = VOICES;
   global.HanoiSoundscape = HanoiSoundscape;
 })(typeof window !== "undefined" ? window : globalThis);

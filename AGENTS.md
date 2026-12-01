@@ -1,4 +1,4 @@
-# Vô Danh — Đời Phố Cổ
+# Ngõ Nhỏ, Đời Lớn
 
 - Đọc [README.md](README.md) để khởi chạy và [HANDOFF.md](HANDOFF.md) để tra tình trạng hiện tại, vị trí mã nguồn, kiểm thử và phát hành.
 - `main` là nhánh mã nguồn. `gh-pages` chứa bản dựng phục vụ link chơi công khai. Tạo bản dựng từ mã nguồn qua `scripts/build-playtest.py`.

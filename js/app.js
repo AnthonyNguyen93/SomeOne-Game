@@ -134,9 +134,19 @@
         audioBtn.textContent = this.sound.muted ? '🔇 Đang tắt' : '🔊 Âm thanh';
       };
       syncAudioBtn();
-      for (const channel of ['music','ambience','sfx']) {
+      for (const channel of ['music','ambience','voices','sfx']) {
         const slider=document.getElementById('mix-'+channel);
         if(slider&&this.sound){slider.value=this.sound.levels[channel];slider.addEventListener('input',()=>{this.sound.unlock();this.sound.setLevels({[channel]:Number(slider.value)});});}
+      }
+      const subtitleToggle = document.getElementById('mix-subtitles');
+      if (subtitleToggle && this.sound) {
+        subtitleToggle.checked = this.sound.subtitles;
+        subtitleToggle.addEventListener('change', () => this.sound.setSubtitles(subtitleToggle.checked));
+        this.sound.onSpeech = line => {
+          const caption = document.getElementById('street-subtitle');
+          caption.textContent = line ? `Tiếng phố · ${line.text}` : '';
+          caption.hidden = !line;
+        };
       }
       audioBtn?.addEventListener('click', () => {
         if (!this.sound) return;
@@ -232,9 +242,9 @@
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Tab') {
           const mapOpen = this.elMapModal && !this.elMapModal.classList.contains('hidden');
-          const dialog = mapOpen ? this.elMapModal : this.openingFilm ? this.elModal : null;
+          const dialog = mapOpen ? this.elMapModal : this._isModalOpen() ? this.elModal : null;
           if (dialog) {
-            const buttons = [...dialog.querySelectorAll('button:not([disabled])')].filter(button => button.getClientRects().length);
+            const buttons = [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex="0"]')].filter(button => button.getClientRects().length);
             const first = buttons[0], last = buttons[buttons.length - 1];
             if (!dialog.contains(document.activeElement) || (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
               e.preventDefault();
@@ -639,13 +649,14 @@
         this._modalCleanup();
         this._modalCleanup = null;
       }
-      this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card', 'intro-modal-card');
+      this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card', 'intro-modal-card', 'sleep-modal-card');
       this.world.paused = true;
       this.sound?.setActivity('menu');
       this.elModalTitle.textContent = title;
       this.elModalBody.innerHTML = '';
       builder(this.elModalBody);
       this.elModal.classList.remove('hidden');
+      this.elModal.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
     }
 
     closeModal({ skipAlerts = false } = {}) {
@@ -654,7 +665,7 @@
         this._modalCleanup = null;
       }
       if (this.elModal) {
-        this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card', 'intro-modal-card');
+        this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card', 'intro-modal-card', 'sleep-modal-card');
         this.elModal.classList.add('hidden');
       }
       const paused = this._isModalOpen();
@@ -1592,7 +1603,7 @@
       if (!global.HanoiOpeningFilm) return;
       this.closeMapModal();
       this.sound?.prepareOpening();
-      this.openModal('Vô Danh · Đời Phố Cổ', (body) => {
+      this.openModal('Ngõ Nhỏ, Đời Lớn', (body) => {
         this.elModal.querySelector('.modal-card')?.classList.add('intro-modal-card');
         const film = global.HanoiOpeningFilm.mount(body, () => this.closeModal(), {
           replay: this.sim.hasSeenStory('intro_done'),

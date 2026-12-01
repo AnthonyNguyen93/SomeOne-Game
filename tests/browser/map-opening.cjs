@@ -79,7 +79,7 @@ fs.mkdirSync(out, { recursive: true });
       await page.evaluate(() => NobodyApp.sound._openingAudio.paused),
       true,
     );
-    await page.waitForFunction(() => NobodyApp.sound._ambienceClips.size === 6);
+    await page.waitForFunction(() => NobodyApp.sound.voiceCandidates().every(line => NobodyApp.sound._ambienceClips.has(line.src)) && NobodyApp.sound._ambienceClips.size >= 4);
     await page.waitForFunction(
       () => NobodyApp.sound._streetScore?.duration >= 32,
     );

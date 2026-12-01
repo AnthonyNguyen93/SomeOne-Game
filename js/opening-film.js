@@ -179,7 +179,7 @@
     const place = element("p", "opening-place");
     const caption = element("p", "opening-caption");
     caption.setAttribute("aria-live", "polite");
-    const title = element("div", "opening-title", "Vô Danh");
+    const title = element("div", "opening-title", "Ngõ Nhỏ, Đời Lớn");
     title.setAttribute("aria-hidden", "true");
     stage.append(effects, place, title, caption);
 

@@ -1,0 +1,201 @@
+/* Quiet captions and the end-of-day interlude share the game's paper/ink palette. */
+.game-brand {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.game-brand strong {
+  font-size: clamp(17px, 1.65vw, 24px);
+  letter-spacing: 0.025em;
+}
+.game-brand span {
+  font-size: 13px;
+}
+.opening-title {
+  font-size: clamp(22px, 4vw, 48px);
+  text-wrap: balance;
+}
+.stage-wrap {
+  position: relative;
+}
+.street-subtitle {
+  position: absolute;
+  z-index: 4;
+  bottom: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 82%;
+  margin: 0;
+  padding: 8px 16px;
+  background: #13261fee;
+  color: #fff2d2;
+  border: 1px solid #c4aa71;
+  border-radius: 4px;
+  font:
+    14px/1.55 "Noto Sans VN",
+    sans-serif;
+  pointer-events: none;
+  text-align: center;
+  box-shadow: 0 2px 12px #0005;
+}
+.street-subtitle[hidden] {
+  display: none;
+}
+.sound-mixer .subtitle-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sound-mixer .subtitle-setting input {
+  width: 18px;
+  height: 18px;
+}
+.sleep-modal-card {
+  width: min(1060px, 94vw);
+}
+.sleep-modal-card #modal-body {
+  padding: 0;
+}
+.sleep-scene {
+  background: #11241e;
+  color: #f1e3bc;
+}
+.sleep-art {
+  position: relative;
+  aspect-ratio: 16 / 8;
+  overflow: hidden;
+  background: #101912;
+}
+.sleep-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    opacity 1.2s ease,
+    filter 2s ease;
+}
+.sleep-room,
+.sleep-dawn {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.sleep-scene[data-phase="sleep"] .sleep-room {
+  opacity: 1;
+  animation: lights-down 4.2s ease forwards;
+}
+.sleep-scene[data-phase="outdoors"] .sleep-art > :first-child {
+  animation: lights-down 4.2s ease forwards;
+}
+.sleep-scene[data-phase="dawn"] .sleep-dawn {
+  opacity: 1;
+}
+.sleep-copy {
+  padding: 18px 26px 22px;
+}
+.sleep-tag {
+  margin: 0 0 7px;
+  color: #c4b37d;
+  font:
+    11px/1.4 "Noto Sans VN",
+    sans-serif;
+  letter-spacing: 0.16em;
+}
+.sleep-copy h3 {
+  margin: 0 0 8px;
+  font:
+    26px/1.25 "Noto Serif VN",
+    Georgia,
+    serif;
+  color: #f6e5b9;
+}
+.sleep-line {
+  margin: 0 0 12px;
+  line-height: 1.65;
+}
+.sleep-fees {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid #a78d5744;
+  color: #ccc7aa;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.sleep-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sleep-controls .btn {
+  min-height: 44px;
+}
+@keyframes lights-down {
+  0%,
+  40% {
+    filter: brightness(1);
+  }
+  100% {
+    filter: brightness(0.12);
+  }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  .sleep-modal-card {
+    width: min(960px, 96vw);
+  }
+  .sleep-scene {
+    display: grid;
+    grid-template-columns: 48% 52%;
+    min-height: 230px;
+  }
+  .sleep-art {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .sleep-picture {
+    position: absolute;
+    inset: 0;
+  }
+  .sleep-copy {
+    padding: 14px 16px;
+  }
+  .sleep-copy h3 {
+    font-size: 21px;
+  }
+  .sleep-line {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .sleep-fees {
+    font-size: 11px;
+    padding: 6px 0;
+  }
+  .sleep-tag {
+    font-size: 9px;
+  }
+  .sleep-controls {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .sleep-controls .btn {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .street-subtitle {
+    bottom: 36px;
+    max-width: 72%;
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sleep-picture {
+    transition: none;
+    animation: none !important;
+  }
+}
+
+.phone-portrait-blocked .sleep-picture {
+  animation-play-state: paused !important;
+}

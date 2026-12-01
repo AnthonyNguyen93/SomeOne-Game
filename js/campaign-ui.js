@@ -41,9 +41,7 @@
   };
   p._sleepWithDebtWarning = function () {
     this._withDebtWarning(null, () => {
-      this.sim.sleep(false);
-      this.closeModal();
-      this.refreshAll();
+      this.openSleepTransition();
     });
   };
   p._appendCampaignNpc = function (body, npc) {

@@ -1,10 +1,9 @@
 from pathlib import Path
 import subprocess
 import wave
-from math import gcd
 
 import numpy as np
-from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
+from scipy.signal import butter, fftconvolve, sosfilt
 
 SR = 44100
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -137,18 +136,7 @@ for t, d, f in [(.14,.38,498),(.58,.22,448),(.87,.36,475),(1.47,.38,477),(1.89,.
 room(bird, .17, .23)
 encode('birds-doves', bird, .64, '56k')
 
-def voice(name):
-    with wave.open(str(TMP / (name + '.wav')), 'rb') as wav:
-        pcm = np.frombuffer(wav.readframes(wav.getnframes()), dtype='<i2') / 32768
-        common = gcd(SR, wav.getframerate())
-        return resample_poly(pcm, SR // common, wav.getframerate() // common)
-
-for place in ['alley', 'food', 'market', 'night']:
-    speech = voice(place)
-    bed = np.zeros((len(speech) + int(.65 * SR), 2))
-    add(bed, band(speech, 130, 5300), .09, .06)
-    room(bed, .12, .13)
-    encode('voices-' + place, bed, .66, '64k')
+# Street speech is rendered independently by voices.py.
 
 # An unhurried walk around the lake, with space between the flute phrases.
 street_music = np.zeros((int(33 * SR), 2))

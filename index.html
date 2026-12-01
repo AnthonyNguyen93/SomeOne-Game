@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Vô Danh — Đời Phố Cổ (Nobody: Hanoi Turnaround)</title>
+  <title>Ngõ Nhỏ, Đời Lớn — Chuyện mưu sinh phố cổ</title>
   <link rel="stylesheet" href="fonts.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="gameplay.css" />
@@ -11,14 +11,15 @@
   <link rel="stylesheet" href="painted-ui.css" />
   <link rel="stylesheet" href="mobile-landscape.css" />
   <link rel="stylesheet" href="street-map-opening.css" />
+  <link rel="stylesheet" href="night-and-voices.css" />
 </head>
 <body>
   <section id="orientation-gate" class="orientation-gate" hidden role="alertdialog" aria-modal="true" aria-labelledby="orientation-title" tabindex="-1">
-    <div class="orientation-card"><div class="rotate-phone" aria-hidden="true">↻</div><p class="orientation-brand">VÔ DANH · PHỐ SỐNG</p><h1 id="orientation-title">Xoay ngang màn hình để chơi</h1><p>Trò chơi trên điện thoại chỉ mở khi màn hình nằm ngang.</p><p class="orientation-help">Nếu màn hình chưa xoay, hãy tắt khóa xoay trên điện thoại.</p><small>Ca đang chơi được tạm dừng khi màn hình dọc.</small></div>
+    <div class="orientation-card"><div class="rotate-phone" aria-hidden="true">↻</div><p class="orientation-brand">NGÕ NHỎ, ĐỜI LỚN</p><h1 id="orientation-title">Xoay ngang màn hình để chơi</h1><p>Trò chơi trên điện thoại chỉ mở khi màn hình nằm ngang.</p><p class="orientation-help">Nếu màn hình chưa xoay, hãy tắt khóa xoay trên điện thoại.</p><small>Ca đang chơi được tạm dừng khi màn hình dọc.</small></div>
   </section>
   <div class="shell">
     <header class="top-hud" data-day-phase="morning">
-      <div class="game-brand"><strong>VÔ DANH</strong><span>Đời Phố Cổ</span><small>BẢN PHỐ SỐNG</small></div>
+      <div class="game-brand"><strong>Ngõ Nhỏ, Đời Lớn</strong><span>Chuyện mưu sinh phố cổ</span></div>
       <div class="hud-left">
         <span class="badge-day" id="hud-day">Ngày 1/30</span>
         <span class="badge-clock" id="hud-clock">🌅 06:00 (Sáng)</span>
@@ -36,7 +37,7 @@
         <button id="btn-hud-tools" class="btn mobile-tools-btn" type="button" aria-expanded="false" aria-controls="hud-utils" title="Âm thanh, toàn màn hình, lưu & phím tắt">⚙️ Tiện ích</button>
         <div id="hud-utils" class="hud-utils">
           <button id="btn-audio" class="btn" type="button" title="Bật/tắt nhạc & âm thanh">🔊 Âm thanh</button>
-          <details class="sound-mixer"><summary>Âm lượng</summary><div class="sound-mixer-panel"><label>Nhạc <input id="mix-music" type="range" min="0" max="100" value="42" /></label><label>Tiếng phố <input id="mix-ambience" type="range" min="0" max="100" value="70" /></label><label>Thao tác <input id="mix-sfx" type="range" min="0" max="100" value="55" /></label></div></details>
+          <details class="sound-mixer"><summary>Âm lượng</summary><div class="sound-mixer-panel"><label>Nhạc <input id="mix-music" type="range" min="0" max="100" value="42" /></label><label>Tiếng phố <input id="mix-ambience" type="range" min="0" max="100" value="70" /></label><label>Tiếng người <input id="mix-voices" type="range" min="0" max="100" value="65" /></label><label class="subtitle-setting"><input id="mix-subtitles" type="checkbox" checked /> Phụ đề tiếng phố</label><label>Thao tác <input id="mix-sfx" type="range" min="0" max="100" value="55" /></label></div></details>
           <button id="btn-fullscreen" class="btn" type="button" title="Toàn màn hình">⛶ Toàn màn hình</button>
           <button id="btn-save" class="btn" type="button">Lưu</button>
           <button id="btn-reset" class="btn danger" type="button">Chơi lại</button>
@@ -87,6 +88,7 @@
     <div class="main-grid">
       <main class="stage-wrap">
         <canvas id="world-canvas" width="1280" height="720" aria-label="Phố cổ Hà Nội"></canvas>
+        <p id="street-subtitle" class="street-subtitle" role="status" hidden></p>
         <button id="btn-map" class="street-map-toggle" type="button" aria-controls="map-modal" aria-haspopup="dialog" aria-expanded="false" aria-label="Mở bản đồ phố cổ">
           <canvas id="street-mini-map" width="168" height="84" aria-hidden="true"></canvas>
           <span>Bản đồ</span>
@@ -205,6 +207,7 @@
   <script defer src="js/world/time-scenes.js"></script>
   <script defer src="js/world/painted-world.js"></script>
   <script defer src="js/world/world-canvas.js"></script>
+  <script defer src="js/audio/street-voices.js"></script>
   <script defer src="js/audio/soundscape.js"></script>
   <script defer src="js/minigames/tier1-jobs.js"></script>
   <script defer src="js/minigames/tier23-jobs.js"></script>
@@ -221,5 +224,6 @@
   <script defer src="js/campaign-ui.js"></script>
   <script defer src="js/debt-story-ui.js"></script>
   <script defer src="js/quest-journal.js"></script>
+  <script defer src="js/sleep-transition.js"></script>
 </body>
 </html>

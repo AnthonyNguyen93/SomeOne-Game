@@ -1446,6 +1446,14 @@
       });
     }
 
+    getNightStay() {
+      const bikeRent = this.vehicle === 'rented_bike' && this.money >= CFG.VEHICLE_DEFS.rented_bike.rentPerNight
+        ? CFG.VEHICLE_DEFS.rented_bike.rentPerNight : 0;
+      const selected = CFG.LODGING_TIERS[this.lodgingTier] || CFG.LODGING_TIERS[0];
+      const tier = this.money - bikeRent < selected.rentPerNight ? CFG.LODGING_TIERS[0] : selected;
+      return { tier, bikeRent, total: bikeRent + tier.rentPerNight, fallback: tier.id !== selected.id };
+    }
+
     sleep(forcedExhausted = false) {
       if (this.isGameOver()) return { ok: false };
 
@@ -1453,6 +1461,7 @@
         this.resolveDailyLottery();
       }
 
+      const stay = this.getNightStay();
       const cashBeforeNightFees = this.money;
       // Charge nightly bike rental if active
       if (this.vehicle === 'rented_bike') {
@@ -1465,9 +1474,8 @@
         }
       }
 
-      let tier = CFG.LODGING_TIERS[this.lodgingTier] || CFG.LODGING_TIERS[0];
-      if (this.money < tier.rentPerNight) {
-        tier = CFG.LODGING_TIERS[0];
+      const tier = stay.tier;
+      if (stay.fallback) {
         this.addLog('Không đủ tiền đóng trọ đêm nay, đành ra ghế đá ngủ tạm ngoài trời.', 'warn');
       } else if (tier.rentPerNight > 0) {
         this.money -= tier.rentPerNight;
@@ -1496,7 +1504,7 @@
       }
 
       this._checkVitalCollapse();
-      if (this.isGameOver()) return { ok: true, ended: true };
+      if (this.isGameOver()) return { ok: true, ended: true, nightStay: stay };
 
       // Weekly debt checkpoint
       if (CFG.WEEKLY_CHECK_DAYS.includes(this.day) && this.debt > 0) {
@@ -1514,10 +1522,10 @@
           );
           if (this.flags.overdueStrikes >= CFG.MAX_OVERDUE_STRIKES) {
             this.flags.ending = 'DEBT_CRUSHED';
-            return { ok: true, ended: true };
+            return { ok: true, ended: true, nightStay: stay };
           }
           this._checkVitalCollapse();
-          if (this.isGameOver()) return { ok: true, ended: true };
+          if (this.isGameOver()) return { ok: true, ended: true, nightStay: stay };
         }
         this.weeklyPaid = 0;
       }
@@ -1544,7 +1552,7 @@
           this.flags.ending = 'TIME_UP_DEBT';
           this.addLog(`Hết hạn 30 ngày nhưng vẫn còn nợ ${formatVND(this.debt)}. Chưa thể thoát vòng xoáy nợ nần.`, 'danger');
         }
-        return { ok: true, ended: true };
+        return { ok: true, ended: true, nightStay: stay };
       }
 
       this.stats.yesterdaySummary = this.stats.todaySummary || 'nghỉ ngơi và làm quen xóm trọ';
@@ -1574,7 +1582,7 @@
       this.flags.morningBanner = morningHook;
 
       this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội (${this.getWeatherLabel()}).`, 'info');
-      return { ok: true, ended: false, morningHook };
+      return { ok: true, ended: false, morningHook, nightStay: stay };
     }
 
     serialize() {

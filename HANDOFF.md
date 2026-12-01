@@ -1,4 +1,4 @@
-# Bàn giao Vô Danh — Đời Phố Cổ
+# Bàn giao Ngõ Nhỏ, Đời Lớn
 
 ## Bắt đầu ở workspace mới
 
@@ -8,12 +8,21 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 
 ## Bản hiện tại
 
+Tên hiển thị đã đổi thành **Ngõ Nhỏ, Đời Lớn**. Giữ nguyên repo, các global `Nobody*`, khóa save và các khóa âm thanh để ván cũ tiếp tục được.
+
+- Tiếng phố có **48 câu được dựng sẵn**, mỗi khu có hai câu ban ngày, hai câu buổi tối và hai câu mưa. Chọn đúng khu và điều kiện; xáo túi câu, dùng hết trước khi lặp, tránh trùng ở ranh giới túi. Đây là một giọng tổng hợp VAIS1000, chưa phải dàn diễn viên lồng tiếng NPC. Câu rao không thay thế hội thoại cốt truyện.
+- Thanh **Tiếng người** độc lập với **Tiếng phố**; phụ đề có thể tắt riêng. Giọng ngừng khi đổi khu/buổi/thời tiết, vào menu, tắt tiếng, chuyển tab hoặc xoay dọc. Chỉ tải trước câu phù hợp bối cảnh và hai tiếng chim; các đoạn được giữ trong cache của phiên.
+- Ngủ chủ động có cảnh ngõ trọ/bờ hồ → Minh chìm vào giấc ngủ → sáng mới. Hiện phí trọ/xe, tiền còn lại, cảnh báo đói và thiếu tiền trọ. Tranh phòng chỉ dùng khi có chỗ ở; ngủ ngoài trời dùng cảnh bờ hồ. Cảnh báo kỳ nợ vẫn xuất hiện trước cảnh ngủ.
+- Phí và tiến độ đêm được tính/lưu một lần lúc xác nhận, trước hoạt cảnh. Hủy trước xác nhận không mất ngày/tiền; đóng hoặc reload sau xác nhận không trừ lần nữa. Nút Đón sáng ngay bỏ qua chuyển cảnh. `prefers-reduced-motion` bỏ hiệu ứng; xoay dọc tạm dừng thời gian chuyển cảnh. Ngất xỉu/qua ngày do hành động vẫn dùng cơ chế cũ.
+- Audit mới: [AUDIT_NGO_NHO.md](AUDIT_NGO_NHO.md), gồm phạm vi đã kiểm tra và backlog ưu tiên.
+
+
 - Minh lên Hà Nội nhập học. Dì Liên vay nặng lãi 15 triệu đồng để lo tiền mổ cho mẹ Minh và học phí. Các kỳ góp rơi vào ngày 7, 14 và 21. Ván chính chốt vào cuối ngày 30.
 - Các phim giữa game dẫn tới việc tìm và đối chiếu biên nhận. Kết cục phụ thuộc vào việc trả đủ đúng kỳ, trả trễ hoặc thương lượng gia hạn, hay phải bảo lưu. Ngày 37 là mốc hẹn được nhắc ở kết gia hạn.
 - Mỗi khu có tranh và ánh sáng theo buổi. Bản đồ màu nước quanh hồ Hoàn Kiếm cho chọn, ghim và di chuyển giữa tám khu. Chi phí đi bộ, xe buýt và xe máy lấy từ cùng quy tắc di chuyển với giao diện chính.
 - Các nghề có minigame, kết quả theo thao tác và phiếu ca được lưu. Ca ngoài trời khó hơn khi mưa. Làm quá sức có thể khiến Minh phải dưỡng thương và lỡ kỳ nợ.
 - Bảng Nhiệm vụ liệt kê các lời nhờ và mục tiêu Minh đã nhận hoặc tự chọn. Khi danh sách trống, bảng đề xuất bước tiếp theo. Nhắc nợ và cảnh mới được ưu tiên. Nhiệm vụ phụ mở qua người giao khi đủ mốc. Quay lại gặp họ để nhận thưởng. Các mục tiêu tiết kiệm xuất hiện ở phòng trọ, sạp quần áo hoặc trạm shipper khi chơi tới đó.
-- Phim mở đầu dùng bản nhạc 42 giây `ve-pho.mp3`. Khi đi phố, bản `bong-cay-ben-ho.mp3` phát xen giữa tiếng môi trường và hạ nhỏ khi có câu nói. Các câu tiếng Việt dùng giọng VAIS1000. Điện thoại dùng giao diện ngang và tạm dừng phiên chơi khi xoay dọc.
+- Phim mở đầu dùng bản nhạc 42 giây `ve-pho.mp3`. Khi đi phố, bản `bong-cay-ben-ho.mp3` phát xen giữa tiếng môi trường và hạ nhỏ khi có câu nói. Các câu tiếng Việt dùng giọng VAIS1000, có âm lượng và phụ đề riêng. Điện thoại dùng giao diện ngang và tạm dừng phiên chơi khi xoay dọc.
 
 ## Tìm phần cần sửa
 
@@ -25,7 +34,8 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 | Tọa độ, tuyến và tranh bản đồ | `js/world/street-map.js`, `js/world/zones.js`, `street-map-opening.css`, `assets/maps/hoan-kiem.webp` |
 | Phim, lời thoại và manh mối | `js/opening-film.js`, `js/core/debt-arc.js`, `assets/opening/` |
 | Nghề nghiệp và minigame | `js/minigames/`, `work-games.css`, các tệp `assets/work-*` và `assets/workplaces-atlas.png` |
-| Nhạc và tiếng phố | `js/audio/soundscape.js`, `assets/audio/`, `scripts/audio/` |
+| Nhạc và tiếng phố | `js/audio/soundscape.js`, danh mục lời `js/audio/street-voices.js`, `assets/audio/dialogue/`, `scripts/audio/` |
+| Chuyển cảnh giấc ngủ | `js/sleep-transition.js`, `night-and-voices.css`, `assets/lodging/sleep.webp`, `NobodySim.getNightStay()` |
 | Phông tiếng Việt | `fonts.css`, `assets/fonts/` |
 
 `SPEC.md`, các tệp `HANDOFF_*.md` và `AUDIT_*.md` ghi lại các mốc phát triển cũ. Dùng bảng trên và mã nguồn trên `main` để tra hành vi hiện tại.
@@ -39,7 +49,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Chạy `node server.js` ở terminal riêng trước khi chạy nhóm Playwright. Mặc định test gọi `http://127.0.0.1:4175/`. Có thể đặt `PORT` cho máy chủ, `GAME_TEST_URL` cho đường dẫn kiểm thử và `GAME_TEST_OUTPUT` cho thư mục ảnh chụp. Nếu workspace đã có Chromium, dùng `CHROMIUM_PATH` trỏ đến tệp thực thi. Ví dụ trên Linux:
+Chạy `node server.js` ở terminal riêng trước khi chạy nhóm Playwright. Mặc định test gọi `http://127.0.0.1:4175/`. Có thể đặt `PORT` cho máy chủ, `GAME_TEST_URL` cho đường dẫn kiểm thử và `GAME_TEST_OUTPUT` cho thư mục ảnh chụp. Nhóm mặc định có thêm `night-and-voices.cjs` kiểm tra 48 MP3, phụ đề, ngủ trên desktop/điện thoại, hủy, reload, cảnh ngoài trời, hạn nợ và kết ngày 30. `tests/browser/campaign-checkpoints.cjs` kiểm tra các mốc nghề/cốt truyện; `tests/campaign-economy-audit.js` là mô phỏng lịch cố định, không phải số liệu độ khó người chơi. Nếu workspace đã có Chromium, dùng `CHROMIUM_PATH` trỏ đến tệp thực thi. Ví dụ trên Linux:
 
 ```sh
 CHROMIUM_PATH=/usr/bin/chromium npm run test:browser
@@ -79,7 +89,7 @@ Kiểm tra workflow **pages build and deployment** của đúng commit xuất b�
 
 ## Dựng lại nhạc và tiếng phố
 
-Các tệp MP3 đã nằm trong `assets/audio/` và được nhúng khi dựng game. Khi cần sửa, chỉnh nốt nhạc trong `scripts/audio/render.py` hoặc lời tiếng Việt trong `scripts/audio/voices.py`. Dùng Python 3.12 và FFmpeg. Tải và giải nén gói VAIS1000 bản chuẩn vào thư mục local, rồi thay đường dẫn model trong lệnh dưới đây. Chạy pip trong môi trường Python dành cho dự án. [Gói VAIS1000](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-vi_VN-vais1000-medium.tar.bz2) · [Ghi nguồn](assets/audio/ATTRIBUTION.md)
+Các tệp MP3 đã nằm trong `assets/audio/` và được nhúng khi dựng game. Khi cần sửa, chỉnh nốt nhạc trong `scripts/audio/render.py` hoặc lời tiếng Việt trong `scripts/audio/voices.py`. Dùng Node.js 22+, Python 3.12 và FFmpeg. Tải và giải nén gói VAIS1000 bản chuẩn vào thư mục local, rồi thay đường dẫn model trong lệnh dưới đây. Chạy pip trong môi trường Python dành cho dự án. [Gói VAIS1000](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-vi_VN-vais1000-medium.tar.bz2) · [Ghi nguồn](assets/audio/ATTRIBUTION.md)
 
 ```sh
 python3 -m pip install -r scripts/audio/requirements.txt
@@ -87,4 +97,4 @@ python3 scripts/audio/voices.py /path/to/vits-piper-vi_VN-vais1000-medium
 python3 scripts/audio/render.py
 ```
 
-Script tạo WAV tạm trong `scripts/audio/.work/` và ghi lại MP3 trong `assets/audio/`. Hãy thử lại phim mở đầu và tiếng phố nếu thay tài sản âm thanh.
+`voices.py` đọc danh mục duy nhất `js/audio/street-voices.js`, tạo WAV tạm trong `scripts/audio/.work/` rồi cân âm và mã hóa 48 MP3 vào `assets/audio/dialogue/`. Cần Node nạp `street-voices.js` trước `soundscape.js` (đã khai báo trong index). `render.py` chỉ dựng nhạc/tiếng chim, không ghi lại các giọng. Không cần model hoặc thư viện Python khi chạy/chơi game. Hãy thử lại phim mở đầu và tiếng phố nếu thay tài sản âm thanh.
