@@ -45,6 +45,45 @@ fs.mkdirSync(out, { recursive: true });
         }
         return { calf: area / rows / f.bodyHeight, minRow, head, ground };
       }
+      function disconnected(f) {
+        const d = f.getContext("2d").getImageData(0, 0, f.width, f.height).data;
+        const seen = new Uint8Array(f.width * f.height),
+          queue = new Int32Array(seen.length);
+        let total = 0,
+          largest = 0;
+        for (let i = 0; i < seen.length; i++) {
+          if (seen[i] || d[i * 4 + 3] <= 100) continue;
+          let head = 0,
+            tail = 1;
+          queue[0] = i;
+          seen[i] = 1;
+          while (head < tail) {
+            const at = queue[head++],
+              x = at % f.width,
+              y = Math.floor(at / f.width);
+            for (let dy = -1; dy <= 1; dy++)
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx,
+                  ny = y + dy,
+                  next = ny * f.width + nx;
+                if (
+                  nx < 0 ||
+                  nx >= f.width ||
+                  ny < 0 ||
+                  ny >= f.height ||
+                  seen[next] ||
+                  d[next * 4 + 3] <= 100
+                )
+                  continue;
+                seen[next] = 1;
+                queue[tail++] = next;
+              }
+          }
+          total += tail;
+          largest = Math.max(largest, tail);
+        }
+        return (total - largest) / total;
+      }
       const groups = [
         { name: "Minh", frames: [w.art.idle[0], ...w.walkFrames] },
         ...w.art.crowdWalk.map((frames, i) => ({
@@ -65,7 +104,36 @@ fs.mkdirSync(out, { recursive: true });
           groundRange:
             Math.max(...m.map((x) => x.ground)) -
             Math.min(...m.map((x) => x.ground)),
+          disconnected: Math.max(...frames.map(disconnected)),
         };
+      });
+      // The shoulder and upper sleeve belong to the painted torso. Extra moving
+      // arm fragments must not appear outside its silhouette above the elbow.
+      const idle = w.art.idle[0],
+        torso = idle
+          .getContext("2d")
+          .getImageData(0, 0, idle.width, idle.height).data;
+      const shoulderLeaks = w.walkFrames.map((f) => {
+        const data = f
+          .getContext("2d")
+          .getImageData(0, 0, f.width, f.height).data;
+        let extra = 0,
+          area = 0;
+        const bottom = f.footY - f.bodyHeight + f.bodyHeight * 0.4;
+        for (let y = 2; y < bottom; y++)
+          for (let x = 2; x < f.width - 2; x++) {
+            if (data[(y * f.width + x) * 4 + 3] <= 140) continue;
+            area++;
+            let belongs = false;
+            for (let dy = -2; dy <= 2 && !belongs; dy++)
+              for (let dx = -2; dx <= 2; dx++)
+                if (torso[((y + dy) * f.width + x + dx) * 4 + 3] > 90) {
+                  belongs = true;
+                  break;
+                }
+            if (!belongs) extra++;
+          }
+        return extra / area;
       });
       // The elderly woman's straw hat must remain attached and unchanged, even
       // though it overlaps the thigh in the source painting.
@@ -143,6 +211,8 @@ fs.mkdirSync(out, { recursive: true });
       }));
       return {
         metrics,
+        shoulderLeak: Math.max(...shoulderLeaks),
+        idleDisconnected: w.art.crowdIdle.map(disconnected),
         hatRetained: Math.min(...hats),
         npcs,
         sheet: sheet.toDataURL(),
@@ -166,7 +236,17 @@ fs.mkdirSync(out, { recursive: true });
       );
       assert.ok(m.headRange <= 4, `${m.name}: head pops between poses`);
       assert.ok(m.groundRange <= 3, `${m.name}: planted foot jumps`);
+      assert.ok(
+        m.disconnected < 0.008,
+        `${m.name}: detached limb or accessory (${m.disconnected})`,
+      );
     }
+    assert.ok(
+      result.shoulderLeak < 0.002,
+      `duplicate sleeve or floating upper arm (${result.shoulderLeak})`,
+    );
+    for (const loose of result.idleDisconnected)
+      assert.ok(loose < 0.008, "idle NPC has a detached limb or prop");
     assert.ok(
       result.hatRetained > 0.9,
       "hat was cut away or stretched into a leg",
@@ -176,9 +256,85 @@ fs.mkdirSync(out, { recursive: true });
         Math.abs(n.ground - n.foot) <= 2,
         "standing NPC has clipped feet",
       );
+    const rendered = await p.evaluate(() => {
+      const a = NobodyApp,
+        w = a.world,
+        sheet = document.createElement("canvas");
+      sheet.width = 1600;
+      sheet.height = 620;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1280;
+      canvas.height = 720;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const snapshots = [],
+        counts = new Map();
+      let cases = 0,
+        maxShapeDifference = 0;
+      w.paused = true;
+      w.playerX = 640;
+      w.visualTime = 0;
+      for (const [outfit, def] of Object.entries(NobodyConfig.OUTFIT_DEFS)) {
+        a.sim.outfit = outfit;
+        const board = sheet.getContext("2d");
+        board.fillStyle = "#c1bcae";
+        board.fillRect(0, 0, sheet.width, sheet.height);
+        for (const [hourIndex, hour] of [6, 12, 16, 20].entries()) {
+          a.sim.hour = hour;
+          w.syncLighting();
+          for (const [faceIndex, face] of [1, -1].entries())
+            for (const [row, moving] of [false, true].entries()) {
+              w.isMoving = moving;
+              w.facing = face;
+              w.walkAnim = 1.5;
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              HanoiPaintedWorld.player(w, ctx, 0, w._light);
+              const pixels = ctx.getImageData(520, 380, 240, 280).data;
+              let opaque = 0;
+              for (let i = 3; i < pixels.length; i += 4)
+                if (pixels[i] > 140) opaque++;
+              const key = moving + ":" + face;
+              if (!counts.has(key)) counts.set(key, opaque);
+              maxShapeDifference = Math.max(
+                maxShapeDifference,
+                Math.abs(opaque - counts.get(key)) / counts.get(key),
+              );
+              const x = (hourIndex * 2 + faceIndex) * 200,
+                y = row * 310;
+              board.drawImage(canvas, 540, 380, 200, 300, x, y, 200, 300);
+              board.fillStyle = "#183127";
+              board.font = "12px sans-serif";
+              board.fillText(
+                hour +
+                  "h · " +
+                  (moving ? "đi" : "đứng") +
+                  " · " +
+                  (face > 0 ? "phải" : "trái"),
+                x + 12,
+                y + 304,
+              );
+              cases++;
+            }
+        }
+        snapshots.push({ outfit, name: def.name, image: sheet.toDataURL() });
+      }
+      return { cases, maxShapeDifference, snapshots };
+    });
+    for (const s of rendered.snapshots)
+      fs.writeFileSync(
+        `${out}/render-${s.outfit}.png`,
+        Buffer.from(s.image.split(",")[1], "base64"),
+      );
+    assert.equal(rendered.cases, 64);
+    assert.ok(
+      rendered.maxShapeDifference < 0.03,
+      "tint/light path changes character silhouette",
+    );
+    console.log(
+      `PASS: ${rendered.cases} production renders: 4 outfits, 4 times, standing/walking, both directions; silhouette variation ${rendered.maxShapeDifference.toFixed(4)}.`,
+    );
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: all walk poses, leg thickness/continuity, planted feet, hat, standing NPCs and mirrored views.",
+      "PASS: upper-body silhouette, connected limbs/props, all walk poses, leg thickness, planted feet, hat, standing NPCs and mirrored views.",
     );
   } finally {
     await browser.close();

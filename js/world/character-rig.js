@@ -70,15 +70,13 @@
     ctx.restore();
   }
   function arm(ctx, parts, phase, front, bob, idle) {
-    const angle = idle ? 0.035 : Math.cos(phase * TAU) * (front ? -0.28 : 0.28);
-    const x = front ? 9 : -8,
-      y = -207 + bob,
-      upper = 55,
-      forearm = 52;
-    segment(ctx, parts[front ? 3 : 1], x, y, angle, upper, 22);
-    const ex = x + Math.sin(angle) * upper,
-      ey = y + Math.cos(angle) * upper;
-    segment(ctx, parts[front ? 4 : 2], ex, ey, angle + 0.08, forearm, 20);
+    // The torso painting already includes the upper sleeve. Adding another
+    // upper arm creates a third shoulder and a loose sleeve above the elbow.
+    // Attach only the forearm at the painted elbow, beneath its sleeve cuff.
+    const angle = idle ? 0.035 : Math.cos(phase * TAU) * (front ? -0.24 : 0.24);
+    const x = front ? -19 : 4,
+      y = -151 + bob;
+    segment(ctx, parts[front ? 4 : 2], x, y, angle, 47, 21);
   }
   function pose(parts, phase, idle = false) {
     const c = document.createElement("canvas");

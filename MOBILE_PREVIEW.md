@@ -4,6 +4,7 @@
 - Khi xoay dọc: khóa thao tác, tạm dừng chuyển động và đồng hồ ca làm, giảm âm thanh. Xoay ngang tiếp tục ca; giữ nguyên trạng thái tạm dừng thủ công.
 - Giao diện ngang giữ tiền, nợ, giờ, bản đồ, nhiệm vụ và nút cảm ứng. Nút **Thể trạng** mở các chỉ số đã thu gọn khỏi khung chơi.
 - Đã sửa chân nhân vật chính và người đi phố: giữ đủ độ rộng quần, nối khớp gối/cổ chân, tách nón và túi khỏi chân; chân trụ gần thẳng, chân nhấc gập gối. Người dùng đã xác nhận mở được website trên điện thoại trước khi sửa.
+- Đã bỏ lớp bắp tay vẽ trùng trên thân áo của Minh, gắn cẳng tay vào mép tay áo và giữ tay phía sau ở đúng lớp sau thân.
 
 ## Kiểm tra
 
@@ -17,6 +18,8 @@ node --test tests/*.test.js
 Bài kiểm tra trình duyệt dùng Chromium, xoay thiết bị giả lập giữa 390×844, 844×390 và 667×375, kiểm tra cảm ứng, bản đồ, thể trạng, đóng băng/tiếp tục ca và tạm dừng thủ công. Máy tính có màn hình dọc vẫn chơi được.
 
 Kiểm tra hình người quét 65 tư thế đứng/đi của Minh, 48 tư thế cho mỗi mẫu người đi phố, chân của NPC đứng tại chỗ và 4 tư thế Bà Tâm. Kiểm tra độ dày bắp chân, hàng pixel liên tục, nền bàn chân, giữ nguyên nón và ảnh hai hướng. Chu kỳ bước được khớp lại với quãng đường để hạn chế trượt chân; không thay đổi tốc độ di chuyển hay dữ liệu lưu.
+
+Lượt audit bổ sung kiểm tra đường viền vai, các mảnh tay/chân/phụ kiện rời và 64 trường hợp qua đường render thật: 4 trang phục × 4 buổi × đứng/đi × trái/phải. Xem `CHARACTER_AUDIT.md` để biết nguyên nhân lỗi tay và bằng chứng hồi quy.
 
 ## Phát hành
 
