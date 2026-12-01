@@ -117,6 +117,29 @@ fs.mkdirSync(out, { recursive: true });
         await h.dismiss(f);
       }
       await h.streetSpot(f, "parking_office", "parking_job");
+      // Recheck at the workplace: the trip and a recovery nap also consume food.
+      // This branch must miss debt payments, not deliberately work into injury.
+      const risk = await f.evaluate(() =>
+        NobodyApp.sim.getShiftConditions("parking"),
+      );
+      if (risk.restDays) {
+        console.log(
+          JSON.stringify({ recoveryBeforeShiftDay: d, conditions: risk }),
+        );
+        await h.streetSpot(f, "street", "rice_shop");
+        await h.button(f, /Ăn cơm/);
+        await h.dismiss(f);
+        await h.streetSpot(f, "alley", "lodging");
+        await h.button(f, /Chợp mắt/);
+        await h.dismiss(f);
+        await h.streetSpot(f, "parking_office", "parking_job");
+        assert.equal(
+          await f.evaluate(
+            () => NobodyApp.sim.getShiftConditions("parking").restDays,
+          ),
+          0,
+        );
+      }
       if (
         await f
           .locator("#modal-body")
@@ -167,6 +190,28 @@ fs.mkdirSync(out, { recursive: true });
     );
     assert.deepEqual(h.errors, []);
     console.log("PASS: requested continuous UI routes");
+  } catch (error) {
+    for (const context of b.contexts())
+      for (const page of context.pages()) {
+        await page
+          .screenshot({ path: `${out}/continuous-failure.png`, fullPage: true })
+          .catch(() => {});
+        const diagnostic = await page
+          .evaluate(() => ({
+            day: NobodyApp.sim.day,
+            hour: NobodyApp.sim.hour,
+            hunger: NobodyApp.sim.hunger,
+            stamina: NobodyApp.sim.stamina,
+            conditions: NobodyApp.sim.getShiftConditions("parking"),
+            modal: document.querySelector("#modal-body")?.innerText,
+          }))
+          .catch(() => null);
+        fs.writeFileSync(
+          `${out}/continuous-failure.json`,
+          JSON.stringify(diagnostic, null, 2),
+        );
+      }
+    throw error;
   } finally {
     await b.close();
   }

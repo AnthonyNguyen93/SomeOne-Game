@@ -46,3 +46,11 @@ Bản đóng gói khoảng 33 MB, thuận tiện offline nhưng tải HTML đầ
 - Chạy thêm `night-and-voices.cjs` với `GAME_TEST_URL` trỏ bản đóng gói: kiểm tra thực sự các MP3 đã nhúng và cảnh ngủ.
 
 Ảnh/báo cáo sinh trong `.test-output/` được bỏ qua Git. Chưa thực hiện nghiên cứu người chơi, nghe duyệt bởi diễn viên, đo FPS trên máy thật hoặc xác minh trình duyệt Safari. Các mục đề xuất phía trên là backlog, không phải tính năng đã hoàn tất.
+
+## Kết quả xác minh bản phát hành
+
+- **85/85** kiểm thử logic đạt; năm nhóm trong `npm run test:browser` đạt; chín checkpoint gameplay đạt. Bản một file đạt kiểm tra minigame/ảnh/save/reload/không tải ngoài và kiểm tra 48 giọng/cảnh ngủ. Kiểm tra bổ sung ở 667×375 xác nhận nút ngủ nằm trong màn hình và chế độ giảm chuyển động hoạt động. UI âm lượng và phụ đề giữ thiết lập qua reload trên desktop/điện thoại.
+- Ván liên tục qua UI ngày 1–30: 60 ca trông xe, ba ca đầu thao tác thật, các ca sau dùng ca quen khi đủ điều kiện; đi lại, ăn, nghỉ, nợ và tiền trọ đều qua hành động game. Trả sạch ngày 23; cuối ngày 30 có **5.419.000đ**, không trễ kỳ nào, kết `DEBT_FREE_SURVIVOR`. Đây là tuyến trông xe, khác lịch chọn nghề trong mô phỏng kinh tế phía trên.
+- Nhánh liên tục cố tình không nộp nợ ngày 1–14: đúng một strike sau ngày 7, đúng hai strike và kết `DEBT_CRUSHED` ngày 14 dù còn **3.809.000đ**. Nhánh này được chạy riêng bằng `GAME_ONLY_MISSED=1` sau khi hoàn tất tuyến 30 ngày.
+- Hai lần dừng của runner dài cũ được xác định ở bước chờ phiếu ca: runner chưa đi qua phim mưa, và chưa kiểm tra lại độ no/thể lực sau hành trình/chợp mắt. Đã sửa driver để đi qua phim, ăn/nghỉ bằng UI khi có rủi ro và lưu ảnh/trạng thái nếu còn lỗi. Ca mưa rút gọn đã được tái hiện và quyết toán thành công; nhánh bỏ nợ chạy lại hoàn tất, không bỏ qua cảnh báo hay thay chỉ số để làm test đạt. Không phát hiện lỗi ứng dụng mới trong các tuyến này.
+- GitHub Actions xác nhận Pages triển khai thành công cho bản chơi nguồn `467ae24`, nhánh phát hành `0f95c91` ([run](https://github.com/AnthonyNguyen93/SomeOne-Game/actions/runs/46619984803)). HTML xuất bản có cùng SHA-256 với bản đóng gói đã kiểm tra. Mạng môi trường chặn mở trực tiếp domain Pages; xác minh triển khai dùng trạng thái Actions và đúng commit, kiểm thử chức năng dùng bản dựng local.
