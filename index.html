@@ -3766,6 +3766,78 @@ html[data-desktop-play="true"] .street-subtitle {
 }
 
 </style>
+  <style>
+/* Explicit dimensions keep flex layout from stretching the 96px portrait bitmap. */
+.character-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.character-summary .phone-stats-portrait {
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  max-width: 72px;
+  max-height: 72px;
+  flex: 0 0 72px;
+  align-self: flex-start;
+  float: none;
+  margin: 0;
+  object-fit: contain;
+  border-radius: 5px;
+  border: 1px solid #aa9566;
+}
+.character-summary p {
+  min-width: 0;
+  line-height: 1.5;
+}
+.character-button {
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  flex-shrink: 0;
+}
+.character-button #hud-portrait {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 3px;
+}
+html[data-desktop-play="true"] .character-button {
+  display: inline-flex;
+  min-height: 44px;
+}
+html[data-phone-landscape="true"] .character-button {
+  display: inline-flex;
+  min-height: 32px;
+  padding: 3px 6px;
+}
+html[data-phone-landscape="true"] .character-button #hud-portrait {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+}
+html[data-phone-landscape="true"] .character-label {
+  display: none;
+}
+@media (max-width: 960px) {
+  .character-summary .phone-stats-portrait {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    max-width: 56px;
+    max-height: 56px;
+    flex-basis: 56px;
+  }
+}
+html[data-phone-landscape="true"] .hud-left,
+html[data-desktop-play="true"] .hud-left {
+  justify-content: flex-start;
+}
+
+</style>
 </head>
 <body>
   <section id="orientation-gate" class="orientation-gate" hidden role="alertdialog" aria-modal="true" aria-labelledby="orientation-title" tabindex="-1">
@@ -3797,6 +3869,7 @@ html[data-desktop-play="true"] .street-subtitle {
     <header class="top-hud" data-day-phase="morning">
       <div class="game-brand"><strong>Ngõ Nhỏ, Đời Lớn</strong><span>Chuyện mưu sinh phố cổ</span></div>
       <div class="hud-left">
+        <button id="btn-phone-stats" class="btn phone-stats-button character-button" type="button" aria-label="Thể trạng" title="Xem nhân vật Nguyễn Văn Minh"><canvas id="hud-portrait" width="96" height="96" aria-hidden="true"></canvas><span class="character-label">Minh</span></button>
         <span class="badge-day" id="hud-day">Ngày 1/30</span>
         <span class="badge-clock" id="hud-clock">🌅 06:00 (Sáng)</span>
         <span class="badge-clock badge-weather" id="hud-weather">☀️ Nắng nhẹ phố cổ</span>
@@ -3809,7 +3882,6 @@ html[data-desktop-play="true"] .street-subtitle {
       <div class="hud-actions">
         <button id="btn-home" class="btn" type="button" title="Về phòng trọ nghỉ ngơi">🏠 Về Trọ</button>
         <button id="btn-quests" class="btn" type="button" title="Xem nhiệm vụ & mục tiêu phố cổ">📜 Nhiệm Vụ<span id="debt-hint" hidden></span></button>
-        <button id="btn-phone-stats" class="btn phone-stats-button" type="button">Thể trạng</button>
         <button id="btn-hud-tools" class="btn mobile-tools-btn" type="button" aria-expanded="false" aria-controls="hud-utils" title="Âm thanh, toàn màn hình, lưu & phím tắt">⚙️ Tiện ích</button>
         <div id="hud-utils" class="hud-utils">
           <div class="hud-utils-head"><strong>Tiện ích</strong><button id="btn-hud-tools-close" class="btn" type="button" aria-label="Đóng cài đặt">Đóng ✕</button></div>
@@ -4398,10 +4470,12 @@ html[data-desktop-play="true"] .street-subtitle {
       picture.height = 96;
       picture.getContext("2d").drawImage(app.elPortrait, 0, 0, 96, 96);
       picture.className = "phone-stats-portrait";
-      body.append(picture);
+      const heading = document.createElement("div");
+      heading.className = "character-summary";
       const name = document.createElement("p");
       name.textContent = "Nguyễn Văn Minh · " + app.sim.getFormattedClock();
-      body.append(name);
+      heading.append(picture, name);
+      body.append(heading);
       for (const [key, label] of [
         ["stamina", "Thể lực"],
         ["mood", "Tinh thần"],
@@ -16947,6 +17021,12 @@ html[data-desktop-play="true"] .street-subtitle {
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, pw, ph);
       }
+      const hudPortrait = document.getElementById('hud-portrait');
+      if (hudPortrait) {
+        const hudContext = hudPortrait.getContext('2d');
+        hudContext.clearRect(0, 0, hudPortrait.width, hudPortrait.height);
+        hudContext.drawImage(this.elPortrait, 0, 0, hudPortrait.width, hudPortrait.height);
+      }
     }
 
     renderLogs() {
@@ -19014,9 +19094,9 @@ html[data-desktop-play="true"] .street-subtitle {
       const tools = document.getElementById("btn-hud-tools");
       if (!document.getElementById("hud-utils").classList.contains("open"))
         tools.textContent = desktop ? "⚙ Cài đặt" : "⚙️ Tiện ích";
-      document.getElementById("btn-phone-stats").textContent = desktop
-        ? "Nhân vật"
-        : "Thể trạng";
+      document
+        .getElementById("btn-phone-stats")
+        .setAttribute("aria-label", desktop ? "Nhân vật" : "Thể trạng");
     }
     sync();
     window.addEventListener("resize", sync);

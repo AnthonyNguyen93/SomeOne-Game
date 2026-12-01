@@ -2,7 +2,9 @@
 
 [Chơi ngay](https://anthonynguyen93.github.io/SomeOne-Game/)
 
-Bản dựng từ commit nguồn [`be33fe2`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/be33fe25db4289407ee7daaae8b86b243796c74a) trên nhánh `main`.
+Bản dựng từ commit nguồn [`25e545e`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/25e545e81e1c33cd2d4689ff7486d317ffe30eaf) trên nhánh `main`.
+
+Chân dung Minh ở góc trái HUD trên PC/mobile, bấm để mở thông tin nhân vật. Avatar trong hộp thoại giữ kích thước nhỏ, không còn bị kéo giãn.
 
 PC: ngày/giờ, tiền/nợ, Về trọ và Nhiệm vụ nằm trong khung chơi; tiện ích gom vào Cài đặt, Nhân vật mở kỹ năng/trang phục/nhật ký. Khung 16:9 lớn hơn, có chỉ số và hướng dẫn ở mép dưới.
 
