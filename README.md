@@ -1,7 +1,9 @@
 # Vô Danh — bản chơi trên điện thoại
 
-Bản HTML độc lập, dựng từ commit `9e08d69` trên nhánh `codex/mobile-landscape-preview`.
+Bản HTML độc lập, dựng từ commit `6c06571` trên nhánh `codex/fix-character-legs`.
 
-Chơi bằng điện thoại ở chế độ ngang. Khi xoay dọc, ca làm tạm dừng và hiện hướng dẫn xoay màn hình. Chưa sửa lỗi chân nhân vật.
+Đã sửa chân Minh và người đi phố: độ rộng quần, khớp gối/cổ chân, giày, nón/túi và nhịp bước theo quãng đường. Đã kiểm tra các tư thế đi/đứng, hai hướng quay, NPC đứng, gameplay và xoay màn hình điện thoại.
 
-Bật website: Settings → Pages → Deploy from a branch → gh-pages → /(root) → Save. Dùng URL được GitHub hiển thị sau khi triển khai thành công.
+Điện thoại cần xoay ngang. Khi xoay dọc, ca làm tạm dừng và hiện hướng dẫn.
+
+Website: https://anthonynguyen93.github.io/SomeOne-Game/
