@@ -2,7 +2,9 @@
 
 [Chơi ngay](https://anthonynguyen93.github.io/SomeOne-Game/)
 
-Bản dựng từ commit nguồn [`42e3f6f`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/42e3f6f15ce5a6c56c1f0f5b82caeb401c5d3eb3) trên nhánh `main`.
+Bản dựng từ commit nguồn [`ffbc013`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/ffbc013ebd2c709a02dd9c93bfbee63cc42612f1) trên nhánh `main`.
+
+Năm chỉ số thể trạng luôn hiện trên màn hình điện thoại ngang, kể cả trong tương tác và minigame. Có số /100, thanh mức và cảnh báo thấp; thanh điều hướng gọn hơn trên điện thoại rộng.
 
 Sửa bảng Tiện ích trên điện thoại: có nút Đóng luôn hiện khi cuộn, bấm lại Tiện ích hoặc chạm ngoài bảng để thoát, tự đóng khi mở tương tác/bản đồ.
 
