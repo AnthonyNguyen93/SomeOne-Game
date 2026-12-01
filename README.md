@@ -1,9 +1,9 @@
 # Vô Danh — bản chơi trên điện thoại
 
-Bản HTML độc lập, dựng từ commit `9d58781` trên nhánh `codex/restore-arm-proportions`.
+Dựng từ commit `9525965` trên nhánh `codex/grounded-gait`.
 
-Thân trên và tay Minh lấy trọn từ hình toàn thân gốc, dùng chung tỷ lệ để giữ đủ tay áo, cổ tay và bàn tay. Chuyển động đung đưa giữ liền hình vẽ, không co giãn riêng các mảnh tay. Giữ sửa chữa chân và phụ kiện NPC.
+Hông liền với thân và phủ cả hai gốc đùi; hai khớp háng theo cùng tọa độ gốc. Đùi/cẳng chân giữ chiều dài cố định. Chân trụ bám nền, có pha chạm gót/đặt phẳng/nhấc gót; giày đi cùng mắt cá đã giải được. Nhịp đi khớp quãng đường; NPC dừng rồi mới quay và tăng tốc đi tiếp. Tay giữ tỷ lệ hình gốc.
 
-Đã kiểm tra kích thước bàn tay so với hình gốc, cả chu kỳ bước, đứng/đi, hai hướng, 4 trang phục, 4 buổi, khớp/mảnh hình rời và chế độ điện thoại. Báo cáo: `CHARACTER_AUDIT.md` ở nhánh mã nguồn.
+Đã kiểm tra 82 ca logic/cơ học chuyển động, cả chu kỳ bước, trang phục, ánh sáng, điện thoại và quay video đi/dừng/đổi hướng trong cảnh phố. Báo cáo ở `CHARACTER_AUDIT.md` trên nhánh mã nguồn.
 
 Website: https://anthonynguyen93.github.io/SomeOne-Game/
