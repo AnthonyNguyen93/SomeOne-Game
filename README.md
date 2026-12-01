@@ -1,6 +1,6 @@
 # Vô Danh
 
-Bản dựng từ commit `fc69984` trên nhánh `main`.
+Bản dựng từ commit `91304bc` trên nhánh `main`.
 
 Góc trên bên phải có bản đồ thu nhỏ. Mở bản đồ tranh quanh hồ Hoàn Kiếm để chọn một trong tám khu, xem tuyến và chi phí, ghim hoặc đi tới.
 
