@@ -1,6 +1,6 @@
 # Vô Danh
 
-Bản dựng từ commit `f36000f` trên nhánh `codex/debt-story-and-work-conditions`.
+Bản dựng từ commit `d4ee379` trên nhánh `codex/debt-story-and-work-conditions`.
 
 Góc trên bên phải có bản đồ thu nhỏ. Mở bản đồ giấy để chọn một trong tám khu, xem tuyến và chi phí, ghim hoặc đi tới.
 
