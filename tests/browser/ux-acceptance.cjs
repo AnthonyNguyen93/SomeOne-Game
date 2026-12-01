@@ -176,12 +176,12 @@ async function readable(locator) {
       // Full masonry shift, correct heavy brick illustration and clean summary.
       await w.begin(p, "mason");
       const heavy = p.getByRole("button", { name: /4 chồng đầy/ });
+      const light = p.getByRole("button", { name: /2 chồng nhỏ/ });
+      assert.equal(await heavy.locator(".work-prop").count(), 4);
+      assert.equal(await light.locator(".work-prop").count(), 2);
       assert.equal(
-        await heavy.locator(".work-prop").getAttribute("style"),
-        await p
-          .getByRole("button", { name: /2 chồng nhỏ/ })
-          .locator(".work-prop")
-          .getAttribute("style"),
+        await heavy.locator(".work-prop").first().getAttribute("style"),
+        await light.locator(".work-prop").first().getAttribute("style"),
       );
       await w.playMason(p);
       assert.doesNotMatch(

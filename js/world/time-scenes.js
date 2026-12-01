@@ -34,16 +34,11 @@
     return [(index % 2) * w, Math.floor(index / 2) * h, w, h];
   }
   function draw(ctx, image, segment, light) {
-    const weights = PHASES.map((p) => Math.max(0, light[p.key] || 0));
-    let sum = 0;
-    ctx.save();
-    weights.forEach((weight, index) => {
-      if (weight < 0.001) return;
-      ctx.globalAlpha = sum ? weight / (sum + weight) : 1;
-      ctx.drawImage(image, ...crop(image, index), segment.x, 0, segment.w, 720);
-      sum += weight;
-    });
-    ctx.restore();
+    // The paintings have different street figures in each quadrant.
+    // Draw one painting while light and weather effects interpolate separately.
+    const index = PHASES.reduce((best, phase, i) =>
+      (light[phase.key] || 0) > (light[PHASES[best].key] || 0) ? i : best, 0);
+    ctx.drawImage(image, ...crop(image, index), segment.x, 0, segment.w, 720);
   }
   function thumbnail(world, zone, hour, width = 640) {
     const src = global.HanoiZones.ZONES[zone].segments[0].img,

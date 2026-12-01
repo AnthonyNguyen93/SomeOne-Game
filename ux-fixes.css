@@ -144,3 +144,28 @@
   background: #ead29a;
   color: #282719;
 }
+
+.sleep-morning-hook {
+  white-space: pre-line;
+}
+.story-intro-card ul,
+ul.modal-note {
+  padding-inline-start: 2rem;
+}
+
+.work-brick-piles {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  place-content: center;
+  gap: 2px;
+  min-height: 56px;
+}
+.work-brick-piles .work-prop {
+  width: 27px;
+  height: 27px;
+  flex: none;
+}
+
+.work-feedback:empty {
+  display: none;
+}

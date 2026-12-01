@@ -11,10 +11,9 @@
       spriteIdx: 1,
       tint: { r: 78, g: 82, b: 98, strength: 0.55 },
       topics: {
-        work: "Mới lên Hà Nội chưa có vốn thì sang Khu 4 Bãi Xe trông xe máy hoặc Khu 5 Công Trường nhặt ve chai kiếm mấy trăm nghìn một ca trước đã.",
-        life: "Nhớ ra Bể Nước giữa ngõ tắm giặt cho sạch sẽ rồi hãy đi xin việc bưng bê hay pha chế kẻo chủ quán đuổi về đấy!",
-        story:
-          "Xóm trọ này toàn sinh viên nghèo với thợ hồ tỉnh lẻ. Đóng trọ 35k/đêm tuy chật nhưng còn hơn ngủ ghế đá ngoài công viên.",
+        work: "Hồi mới lên bà cũng hỏi việc từng cửa. Cháu thử một lượt ở bãi xe bên phố văn phòng trước, quen mặt quen vé rồi hãy nhận ca.",
+        life: "Bể nước là của cả dãy. Cháu cứ giặt bộ áo ở đấy rồi đem phơi, áo sạch xin việc quán ăn cũng dễ nói chuyện hơn.",
+        story: "Hồi cái ngõ còn hay ngập, nhà nào kê giường cao thì nhường một góc cho người về muộn. Giờ bà vẫn để đèn ngoài cửa.",
       },
     },
     chu_hung: {
@@ -26,10 +25,9 @@
       spriteIdx: 0,
       tint: null,
       topics: {
-        work: "Muốn lương cao thì bấm [M] sang Khu 6 Chợ học chứng chỉ Pha chế (150k) hoặc Sửa xe, rồi thuê/mua con Wave chạy Shipper.",
-        life: 'Trà đá 5k giải khuây thì được, chứ đừng ham Lô Đề quá 19h mà mang cái bệnh "Say máu đỏ đen" vào người nhé cháu!',
-        story:
-          "Phố này từ sáng tới tối tấp nập lắm. Sang bên phải là Phố Ẩm Thực (Khu 3), sang trái là về Ngõ Trọ (Khu 1).",
+        work: "Chú từng rửa cốc ở quán này cả tháng mới pha được ấm trà vừa ý khách. Muốn học pha chế hay sửa xe, sang đầu chợ hỏi người ta cho xem việc trước.",
+        life: "Cốc trà năm nghìn để ngồi nghỉ chân thôi. Chú từng thấy người ta gửi cả tiền cơm vào tờ vé rồi ngồi chờ đến tối.",
+        story: "Sáng mở hàng chú để một cái ghế quay ra đầu ngõ. Ngày trước bố chú ngồi đấy, nghe tiếng chân đã biết ai đi làm về.",
       },
     },
     chi_hoa: {
@@ -41,10 +39,9 @@
       spriteIdx: 1,
       tint: null,
       topics: {
-        work: "Quán chị cần người bưng bê có Giao tiếp >= 12 và người ngợm phải Sạch sẽ (>= 55). Em chịu khó phát tờ rơi/trông xe vài ca rồi qua đây làm!",
-        life: "Đói thì làm ổ bánh mì trứng 20k ngay cạnh quán chị, còn muốn ăn no lâu lấy sức phụ hồ thì quay lại Khu 2 ăn cơm bình dân 35k.",
-        story:
-          "Giờ cao điểm trưa khách gọi Phở Bò, Bún Chả, Nem Rán tới tấp, nhớ ghi kỹ order 3 bàn đừng để vỡ bát nha em.",
+        work: "Lúc quán đông, người bưng bê mà biết nghe khách dặn thì chị yên tâm hơn cả người chạy nhanh. Rèn giao tiếp ở bãi xe rồi ghé chị, nhớ mặc đồ sạch.",
+        life: "Em có thể mua ổ bánh mì trứng hai chục ngay bên cạnh. Nếu sắp khuân gạch thì ăn bữa cơm tử tế đã, đừng chỉ uống nước cầm hơi.",
+        story: "Hồi mẹ chị còn bán phở, bà nhận ra khách quen qua tiếng kéo ghế. Có người nhiều tháng không ghé, bà vẫn nhớ họ ăn ít hành.",
       },
     },
     anh_tuan: {
@@ -56,10 +53,9 @@
       spriteIdx: 2,
       tint: null,
       topics: {
-        work: "Làm trông xe ở đây vừa được tiền vừa tăng cả Giao tiếp lẫn Vận hành (để sau mở nghề Shipper). Chú ý nhớ kỹ số vé phấn kẻo đền 90k!",
-        life: "Góc ngã tư bên phải có việc phát tờ rơi, nhớ canh chừng ông Bảo vệ tòa nhà — ổng nhìn thấy là tịch thu tờ rơi mất nửa lương đấy.",
-        story:
-          "Dân văn phòng gửi Wave với Dream kín bãi từ sáng tới chiều, nhìn biển số giống nhau phết nên phải thật tinh mắt.",
+        work: "Cậu cứ đối sổ nếu chưa chắc biển xe. Khách có giục cũng kệ, trả đúng người rồi mình mới nói đến tiền thưởng.",
+        life: "Tôi từng phát tờ rơi ngoài ngã tư. Nhớ chừa lối cho người ra vào sảnh, bảo vệ nhắc thì đừng cố đứng lại.",
+        story: "Trời đổ mưa, ai cũng muốn lấy xe trước. Lúc ấy mới biết xếp gọn một lối dắt từ đầu đỡ cho cả bãi bao nhiêu việc.",
       },
     },
     bac_ba: {
@@ -71,10 +67,9 @@
       spriteIdx: 2,
       tint: { r: 128, g: 102, b: 54, strength: 0.6 },
       topics: {
-        work: "Phụ hồ trả tới 350k+/ca nhưng ngốn 30 Thể lực và làm bẩn người (-22 Sạch sẽ). Nhặt ve chai bên cạnh nhẹ hơn, chỉ cần né mảnh kính với kim tiêm!",
-        life: "Nếu lỡ bị Đứt tay hay Đau lưng, chạy sang Khu 6 Chợ vào Nhà Thuốc băng bó (90k), đừng để chấn thương làm tụt 20% tiền công.",
-        story:
-          "Thân thể là vốn quý nhất cháu ạ, đừng cày quá mà ngất xỉu tốn 180k tiền trạm xá đấy.",
+        work: "Mới lên ván thì lấy hai chồng gạch thôi. Chuyến nhẹ làm được tới nơi còn hơn ôm đầy rồi phải nhặt từng viên dưới đất.",
+        life: "Tay cứ rát hay lưng còn đau thì báo bác. Nhà thuốc ở đầu chợ nhận băng bó, đi sớm hai ngày đầu họ bớt tiền cho.",
+        story: "Hồi bằng tuổi cháu, bác giấu cái cổ tay sưng dưới tay áo để khỏi mất ca. Đến lúc không cầm được bay mới hiểu nghỉ một bữa còn rẻ.",
       },
     },
     co_lan: {
@@ -86,10 +81,9 @@
       spriteIdx: 1,
       tint: { r: 58, g: 88, b: 112, strength: 0.55 },
       topics: {
-        work: "Mặc Áo Polo (220k) hay Bộ Vest Đổi Đời (1.2M) đi bưng bê, pha chế hoặc phát tờ rơi đều được cộng thêm 10%–18% tiền công đấy cháu!",
-        life: "Ngoài sạp cô cũng nhận giặt ủi thơm tho (15k) và ngay bên phải có Nhà Thuốc lẫn Trạm Shipper thuê xe máy 60k/đêm.",
-        story:
-          "Thích bộ nào mà chưa đủ tiền thì cứ bấm Ngắm thử lấy động lực cày cuốc, khi nào quay lại rước về cô chúc mừng cho!",
+        work: "Đứng quầy cả buổi, cháu chọn cái áo vừa vai trước đã. Mấy bộ cô treo ngoài sạp hợp ca quán ăn và phát tờ rơi, bảng giá ghi rõ từng bộ.",
+        life: "Cần mai có áo sạch thì để cô giặt ủi, mười lăm nghìn một lượt. Chỗ nhà thuốc ở bên kia sạp, từ đây nhìn đã thấy biển.",
+        story: "Cô còn giữ chiếc áo đầu tiên tự may bằng vải thừa. Lúc mới ra chợ không đủ vải may hai tay giống nhau, vậy mà mặc đi mở hàng cả mùa.",
       },
     },
     cu_kinh: {
@@ -101,10 +95,9 @@
       spriteIdx: 3,
       tint: null,
       topics: {
-        work: "Ngồi đánh cờ với ta tăng Thông minh (+2), lên Thông minh >= 10 biết Soi Cầu Lô Đề và dễ bắt bài lắc bát ở sới Bầu Cua / Tài Xỉu đấy!",
-        life: 'Nếu lỡ sa đà đỏ đen mà bị "Say máu đỏ đen", cứ ra Ghế Đá hóng gió hồ là đầu óc thanh thản lại ngay.',
-        story:
-          "Tập xà đơn ở đây miễn phí lại tăng Thể chất để đủ sức đi phụ hồ công trường. Người trẻ có chí là quý lắm.",
+        work: "Ngồi một ván với ta, chậm tay lại và nghĩ xem đối phương muốn gì. Tập được thói ấy đi làm cũng bớt hấp tấp.",
+        life: "Thấy nóng ruột muốn gỡ tiền thì ngồi ghế đá một lúc. Ngày trước ta cũng từng mất cả tiền chợ vì cái ý chơi thêm một ván.",
+        story: "Bên hồ có một bác đánh cờ kém mà ngày nào cũng đến. Sau này ta mới biết bác ra để có người hỏi hôm nay đã ăn cơm chưa.",
       },
     },
     be_linh: {
@@ -116,10 +109,9 @@
       spriteIdx: 1,
       tint: null,
       topics: {
-        work: "Ngõ này chỉ mở từ 18:00 đến 24:00 thôi anh ơi. Ban ngày cứ đi cày kiếm tiền trả nợ đã nha!",
-        life: "Stress quá thì ghé Tẩm quất thư giãn (180k, hồi +32 Tinh thần) cho khỏe người, chứ đi Karaoke (350k) nhiều dễ bị đồn làm tụt Uy tín lắm.",
-        story:
-          "Ánh đèn hồng tối nhìn vui vậy thôi chứ ai cũng có nỗi niềm mưu sinh cả anh ạ.",
+        work: "Em đến thay cô ca từ sáu giờ tối. Khách thấy đèn sáng tưởng ai ở đây cũng nhàn, chứ hết ca em còn ghi sổ từng chai rồi mới về.",
+        life: "Anh cần nghỉ vai thì có quán tẩm quất, giá ghi ở cửa. Nếu chỉ cần ngồi yên, ghế đầu ngõ vẫn còn, khỏi chi tiền hát.",
+        story: "Có chị bên quán hát làm hai ca để gửi tiền về nuôi con. Em nhìn chị đếm từng tờ mới hiểu cuối tháng ai cũng có một khoản đang đợi.",
       },
     },
   };
@@ -439,7 +431,7 @@
 
     if (npcId === "ba_tam") {
       if ((sim.statuses?.injured || 0) > 0 || sim.health <= 45) {
-        return "Nhìn cậu đi đứng nhăn nhó chắc vừa va chạm hay đau lưng rồi. Chạy sang Nhà Thuốc đầu Chợ (Khu 6) băng bó lấy liều thuốc cho lành hẳn kẻo mất công nhé!";
+        return "Ơ, cháu chống tay vào tường thế kia, lưng đau lắm à? Vào ngồi đi, bà rót chén nước ấm rồi mình tính.";
       }
       if (sim.hunger <= 35) {
         return "Mặt mày xanh xao thế kia là bụng đói lả rồi đấy! Ghé ngay Quán Cơm Bình Dân ở Mặt Phố Cổ (Khu 2) làm suất cơm nóng lấy sức đi!";
@@ -486,13 +478,11 @@
         return "Còn một điểm chưa giao nên chị phải nhờ hàng bên. Sáng hôm sau ghé trước 10:00 rửa nồi giúp chị để mình làm lại nhé.";
       if (b?.status === "declined")
         return "Em đã nói rõ không nhận chuyến, chị nhờ người khác rồi. Khi rảnh vẫn ghé quán nhé.";
-      if (sim.keyErrand?.status === "completed_ontime")
-        return "Chùm chìa tới trước 10 giờ giúp chị mở ngăn tiền lẻ kịp. Chị vẫn nhớ việc ấy.";
-      if (sim.keyErrand?.status === "completed_late")
-        return "Chìa tới muộn, chị đã xoay tiền lẻ hàng bên. Cảm ơn em vẫn quay lại trả nhé.";
       if (sim.keyErrand?.status === "missed")
         return "Hôm hẹn chìa khóa chị đã đợi rồi phải nhờ người khác. Còn giữ thì mang trả giúp chị nhé.";
-      return "Khi đủ bằng Shipper, Vận hành 15 và có xe, ghé chị xem chuyến nước dùng. Chưa nhận thì cứ làm ca quen cho vững đã.";
+      return sim.hour < 11
+        ? "Nồi nước vừa sôi. Em ngồi trong hiên đợi chị vớt bọt rồi mình nói chuyện nhé."
+        : "Qua giờ đông rồi, chị mới kịp ngồi xuống. Em hôm nay chạy được mấy việc?";
     }
 
     if (npcId === "anh_tuan") {
@@ -551,7 +541,15 @@
       return "Làm bãi xe văn phòng nhớ đọc đúng số vé phấn kẻo đền 90.000đ oan. Nếu chưa quen, vào bãi bấm tập thử 1 lượt miễn phí trước rồi hãy bấm ca thật!";
     }
 
-    return null;
+    if (sim.statuses?.injured > 0) {
+      const concern = {
+        co_lan: "Cổ tay còn sưng thì đừng xách túi nặng. Cháu đặt xuống đây, cô gói lại cho nhẹ tay.",
+        cu_kinh: "Ngồi xuống chơi với ta một ván. Tay còn đau thì cứ chỉ quân, ta đi hộ.",
+        be_linh: "Anh tựa lưng vào ghế nhé. Đau kiểu ấy thì em gọi cốc nước, anh khoan vào tẩm quất."
+      };
+      if (concern[npcId]) return concern[npcId];
+    }
+    return NAMED_NPCS[npcId]?.topics.story || null;
   }
 
   /**
@@ -564,11 +562,6 @@
       : { dueDay: 7, remainingMin: 2000000 };
     const daysLeft = dl.dueDay - sim.day;
 
-    if (sim.statuses?.injured > 0) {
-      tips.push(
-        "⚠️ Chú ý: Bạn đang bị chấn thương (giảm 20% tiền công)! Hãy sang Khu 6 Chợ vào Nhà Thuốc băng bó (90.000đ).",
-      );
-    }
     if ((sim.hygiene ?? 100) < 55) {
       tips.push(
         "🧼 Người đang bẩn (< 55): Về Khu 1 Ngõ Trọ tắm giặt miễn phí ở Bể Nước trước khi xin việc Bưng bê hoặc Pha chế!",
@@ -601,21 +594,6 @@
             `⭐ Mục tiêu: Còn thiếu ${formatVND(wDef.cost - sim.money)} nữa là mua được "${wDef.name}" ở Khu 6 Chợ.`,
           );
         }
-      }
-    }
-    if (tips.length === 0) {
-      if ((sim.skills?.logistics || 5) < 15 && !sim.certificates?.delivery) {
-        tips.push(
-          "💡 Gợi ý thăng tiến: Chăm làm Trông xe máy (Khu 4) để tăng Giao tiếp & Vận hành, rồi học chứng chỉ mở nghề Bưng bê / Shipper!",
-        );
-      } else if ((sim.skills?.intelligence || 5) < 10) {
-        tips.push(
-          "💡 Gợi ý: Ra Công Viên Bờ Hồ (Khu 7) đánh cờ với Cụ Kính để nâng Thông minh >= 10, giúp tăng tỷ lệ thắng Lô Đề & Bầu Cua!",
-        );
-      } else {
-        tips.push(
-          "👍 Phong độ ổn định! Nhấn [M] để mở Bản Đồ tổng quan chọn tuyến xe buýt/xe máy di chuyển nhanh.",
-        );
       }
     }
     return tips;

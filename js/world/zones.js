@@ -8,6 +8,7 @@
   const ZONES = {
     alley: {
       id: 'alley',
+      journal: 'Qua bể nước chung đã nghe tiếng người gọi nhau về ăn.',
       order: 0,
       mapPos: { col: 1, row: 1 },
       name: 'Ngõ Trọ Bình Dân',
@@ -24,6 +25,7 @@
     },
     street: {
       id: 'street',
+      journal: 'Mùi trà mới rót kéo mình chậm lại một nhịp.',
       order: 1,
       mapPos: { col: 2, row: 1 },
       name: 'Mặt Phố Cổ & Trà Đá',
@@ -40,6 +42,7 @@
     },
     food_street: {
       id: 'food_street',
+      journal: 'Mùi nước dùng len qua cả dãy hiên.',
       order: 2,
       mapPos: { col: 3, row: 1 },
       name: 'Phố Ẩm Thực & Trà Sữa',
@@ -57,6 +60,7 @@
     },
     parking_office: {
       id: 'parking_office',
+      journal: 'Tiếng chân chống xe lách cách ngoài bãi.',
       order: 3,
       mapPos: { col: 4, row: 1 },
       name: 'Phố Văn Phòng & Bãi Xe',
@@ -72,6 +76,7 @@
     },
     construction: {
       id: 'construction',
+      journal: 'Bụi vữa bám ngay lên gấu quần.',
       order: 4,
       mapPos: { col: 4, row: 2 },
       name: 'Công Trường & Bãi Phế Liệu',
@@ -87,6 +92,7 @@
     },
     market: {
       id: 'market',
+      journal: 'Người bán vải vẫn ngồi kiên nhẫn bên xấp hàng.',
       order: 5,
       mapPos: { col: 3, row: 2 },
       name: 'Khu Chợ, Tiệm Sửa Xe & Bến Xe',
@@ -104,6 +110,7 @@
     },
     park: {
       id: 'park',
+      journal: 'Đứng bên hồ một lúc, mình nghe rõ tiếng gió.',
       order: 6,
       mapPos: { col: 2, row: 2 },
       name: 'Công Viên & Vườn Hoa Bờ Hồ',
@@ -121,6 +128,7 @@
     },
     night_alley: {
       id: 'night_alley',
+      journal: 'Ban ngày cửa xếp im ắng, tối mới nghe tiếng người gọi nhau.',
       order: 7,
       mapPos: { col: 1, row: 2 },
       name: 'Ngõ Đèn Mờ (Tẩm Quất & Karaoke)',

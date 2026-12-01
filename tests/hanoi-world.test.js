@@ -166,3 +166,11 @@ test('Click-to-walk still crosses a district edge without held movement keys', (
   world.step(1 / 60);
   assert.equal(target, zone.rightExit.target);
 });
+
+test('A hungry player can still walk across a district in under 6 seconds', () => {
+  const world = new World({ getHunger: () => 19 });
+  world.moveToZone('alley', 70, { instant: true });
+  world.keys.right = true;
+  for (let i = 0; i < 360 && world.zoneId === 'alley'; i++) world.step(1 / 60);
+  assert.equal(world.zoneId, 'street');
+});

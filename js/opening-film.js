@@ -168,7 +168,6 @@
       image.src = scene.picture;
       image.alt = "";
       image.style.transformOrigin = scene.origin;
-      stage.appendChild(image);
       return image;
     });
     const effects = element("canvas", "opening-effects");
@@ -181,7 +180,7 @@
     caption.setAttribute("aria-live", "polite");
     const title = element("div", "opening-title", "Ngõ Nhỏ, Đời Lớn");
     title.setAttribute("aria-hidden", "true");
-    stage.append(effects, place, title, caption);
+    stage.append(images[0], effects, place, title, caption);
 
     let elapsed = 0;
     let previous = null;
@@ -238,6 +237,7 @@
       const lineIndex = captions.findLastIndex(([start]) => elapsed >= start);
       const scene = scenes[sceneIndex];
       if (sceneIndex !== currentScene) {
+        stage.replaceChild(images[sceneIndex], stage.firstElementChild);
         place.textContent = scene.place;
         currentScene = sceneIndex;
       }
@@ -256,14 +256,13 @@
       }
       const local = elapsed - scene.start;
       const phase = Math.min(1, local / (scene.end - scene.start));
-      const fade = sceneIndex === 0 || reduced ? 1 : Math.min(1, local / 0.75);
-      images.forEach((image, i) => {
-        image.style.opacity =
-          i === sceneIndex ? fade : i === sceneIndex - 1 && fade < 1 ? 1 : 0;
-        if (i === sceneIndex && !reduced) {
-          image.style.transform = `translateX(${scene.tilt * (phase - 0.5) * 2}%) scale(${1.045 + phase * 0.09})`;
-        }
-      });
+      const image = images[sceneIndex];
+      if (!reduced) {
+        const fadeIn = sceneIndex === 0 ? 1 : local / 0.35;
+        const fadeOut = sceneIndex === scenes.length - 1 ? 1 : (scene.end - elapsed) / 0.25;
+        image.style.opacity = Math.min(1, fadeIn, fadeOut);
+        image.style.transform = `translateX(${scene.tilt * (phase - 0.5) * 2}%) scale(${1.045 + phase * 0.09})`;
+      }
       title.style.opacity =
         !chapter && sceneIndex === scenes.length - 1
           ? reduced

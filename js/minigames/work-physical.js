@@ -23,10 +23,17 @@
           `Chuyến ${s.round + 1}/3 · ${(s.seed + s.round) % 2 ? "Gió ngang trên ván: tải nặng lắc nhanh hơn." : "Ván khô, vẫn cần giữ thăng bằng."}`,
         ),
       );
-      actions.append(
-        item("2 chồng nhỏ — vùng giữ rộng, công chắc", 16, () => startCarry(2)),
-        item("4 chồng đầy — công cao, vùng giữ hẹp", 16, () => startCarry(4)),
-      );
+      for (const [count, label] of [
+        [2, "2 chồng nhỏ — vùng giữ rộng, công chắc"],
+        [4, "4 chồng đầy — công cao, vùng giữ hẹp"],
+      ]) {
+        const choice = item(label, 16, () => startCarry(count));
+        const illustration = el("span", "work-brick-piles");
+        illustration.setAttribute("aria-hidden", "true");
+        choice.firstElementChild.replaceWith(illustration);
+        for (let i = 0; i < count; i++) illustration.append(art.prop(16, ""));
+        actions.append(choice);
+      }
       return;
     }
     board.append(art.prop(16, "Chồng gạch đang vác"));

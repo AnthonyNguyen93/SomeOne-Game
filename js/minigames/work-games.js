@@ -139,11 +139,7 @@
       pause = el("button", "btn", "Tạm dừng");
     pause.type = "button";
     hud.append(timer, score, pause);
-    const status = el(
-      "p",
-      "work-feedback",
-      "Đọc hướng dẫn rồi chọn bắt đầu ca.",
-    );
+    const status = el("p", "work-feedback", s.started ? s.activePrompt || "" : "");
     status.setAttribute("aria-live", "polite");
     const board = el("div", "work-board"),
       actions = el("div", "work-actions");

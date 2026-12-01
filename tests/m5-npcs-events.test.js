@@ -25,7 +25,7 @@ test('M5: Every Hanoi zone has 1 calm painted interactive NPC with 3 guidance to
   }
 });
 
-test('M5: NPC contextual guidance adapts to hygiene, injury, wishlist, and debt deadline', () => {
+test('M5: NPC contextual guidance adapts to hygiene and wishlist without repeating the injury badge', () => {
   const sim = new NobodySim();
   const npc = Npcs.NAMED_NPCS.chu_hung;
 
@@ -36,7 +36,7 @@ test('M5: NPC contextual guidance adapts to hygiene, injury, wishlist, and debt 
   sim.hygiene = 100;
   sim.statuses.injured = 2;
   tips = Npcs.buildContextualAdvice(npc, sim, CFG);
-  assert.ok(tips.some((t) => t.includes('chấn thương')));
+  assert.ok(!tips.some((t) => t.includes('chấn thương')));
 
   sim.statuses.injured = 0;
   sim.inspectOutfit('vest_turnaround');

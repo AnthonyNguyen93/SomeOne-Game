@@ -120,6 +120,7 @@
         seenStories: [],
         parkingPracticeDone: false,
         morningBanner: null,
+        nightAlleyChoice: null,
         ending: null
       };
 
@@ -416,15 +417,22 @@
         : { ok: false, reason: 'ACTION_FAILED' };
     }
 
+    getInjuryTreatmentCost() {
+      return this.day <= 2 ? CFG.EARLY_CLINIC_HEAL_COST : CFG.CLINIC_HEAL_COST;
+    }
+
     treatInjury() {
-      if (this.money < CFG.CLINIC_HEAL_COST) return { ok: false, reason: 'NO_MONEY' };
+      if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
+      if (this.statuses.injured <= 0) return { ok: false, reason: 'NO_INJURY' };
+      const cost = this.getInjuryTreatmentCost();
+      if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
       this.statuses.injured = 0;
       return this.applyAction({
         hours: 1,
-        moneyDelta: -CFG.CLINIC_HEAL_COST,
+        moneyDelta: -cost,
         healthDelta: 24,
         moodDelta: 5,
-        logText: 'Khám và băng bó vết thương ở nhà thuốc, người khỏe khoắn lại bình thường.',
+        logText: `Mình trả ${formatVND(cost)} để băng bó. Tay đã đỡ nhức khi cử động.`,
         tone: 'good'
       });
     }
@@ -519,7 +527,7 @@
       if (firstToday) {
         this.talkedNpcsToday.push(npcId);
         this.mood = clamp(this.mood + 2);
-        this.addLog(`Trò chuyện hỏi thăm ${npcName || npcId}, nghe nhiều chỉ dẫn hữu ích (+2 Tinh thần).`, 'info');
+        this.addLog(`Mình nán lại nghe ${npcName || npcId} kể chuyện. Có người hỏi han, thấy trong lòng nhẹ đi một chút (+2 Tinh thần).`, 'info');
       }
       return { ok: true, firstToday };
     }
@@ -997,7 +1005,7 @@
       let healthDelta = 0;
       let moodDelta = -3;
       let repDelta = 1;
-      let logText = `Hoàn thành ca ${job.name}, nhận ${formatVND(pay)}.`;
+      let logText = `Mình xong ca ${job.name}. Cầm ${formatVND(pay)} tiền công, mình nhẩm xem còn thiếu bao nhiêu cho kỳ nợ.`;
       let tone = 'good';
 
       if (triggeredRisk && job.risk) {
@@ -1010,7 +1018,7 @@
           this.statuses.injured = Math.max(this.statuses.injured, 2);
         }
         tone = 'danger';
-        logText = `Sự cố khi ${job.name}: ${job.risk.label}! Công còn ${formatVND(pay)}${fine ? `, đền ${formatVND(fine)}` : ''}.`;
+        logText = `Ca ${job.name} hôm nay vấp chuyện: ${job.risk.label}. Mình nhận ${formatVND(pay)} tiền công${fine ? `, phải đền ${formatVND(fine)}` : ''}.`;
       }
 
       // A missed delivery costs commission, never invented property damage.
@@ -1367,6 +1375,20 @@
       });
     }
 
+    resolveNightAlleyOffer(choice) {
+      if (this.isGameOver() || this.hour < 18 || this.flags.nightAlleyChoice) return { ok: false };
+      if (choice !== 'hand_out' && choice !== 'decline') return { ok: false };
+      if (choice === 'hand_out' && !this.checkVitalGate('game').ok) return { ok: false };
+      this.flags.nightAlleyChoice = choice;
+      return this.applyAction(choice === 'hand_out' ? {
+        hours: 1, moneyDelta: 80000, staminaDelta: -8, reputationDelta: -2,
+        logText: 'Mình nhận 80.000đ để phát tờ mời vào sới. Gặp người quen, mình gấp vội xấp giấy lại cũng đã muộn.'
+      } : {
+        moodDelta: 4,
+        logText: 'Mình trả lại xấp giấy mời. Linh kéo ghế ra, hai đứa ngồi một lát rồi mình về.'
+      });
+    }
+
     relaxAtPark(kind = 'bench') {
       if (kind === 'workout') {
         return this.applyAction({
@@ -1396,7 +1418,7 @@
         hours: 1,
         staminaDelta: 4,
         moodDelta: 7,
-        logText: 'Ngồi ghế đá công viên hóng gió mát, đầu óc thanh thản bớt nghĩ quẩn.',
+        logText: 'Mình tựa lưng vào ghế đá. Nhìn mặt hồ một lúc, những con số trong đầu mới chịu lắng xuống.',
         tone: 'good'
       });
     }
@@ -1441,7 +1463,7 @@
         staminaDelta: stamGain,
         moodDelta: moodGain,
         healthDelta: tier.id >= 2 ? 3 : 0,
-        logText: `Về ${tier.name} chợp mắt nghỉ trưa 2 tiếng (+${stamGain} Thể lực, +${moodGain} Tinh thần).`,
+        logText: `Mình chợp mắt ở ${tier.name} hai tiếng. Lúc tỉnh dậy đã đỡ rã rời (+${stamGain} Thể lực, +${moodGain} Tinh thần).`,
         tone: 'good'
       });
     }
@@ -1579,10 +1601,12 @@
         morningHook = `Hôm qua Minh ${this.stats.yesterdaySummary}. Hôm nay ghé Khu 4 Bãi Xe nói chuyện với Anh Tuấn xem có việc gửi gắm nhé.`;
         this.addLog(morningHook, 'info');
       }
-      this.flags.morningBanner = morningHook;
+      const message = global.HanoiStory?.familyMessage(this);
+      if (message) this.addLog(message, 'info');
+      this.flags.morningBanner = [morningHook, message].filter(Boolean).join('\n\n') || null;
 
       this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội (${this.getWeatherLabel()}).`, 'info');
-      return { ok: true, ended: false, morningHook, nightStay: stay };
+      return { ok: true, ended: false, morningHook: this.flags.morningBanner, nightStay: stay };
     }
 
     serialize() {

@@ -179,7 +179,7 @@ test('Phase 2: Chìa khóa để quên handles before_due, 10:00 late threshold,
   simDec.hunger = 25;
   assert.ok(Npcs.buildPersonalNpcReaction('ba_tam', simDec).includes('Quán Cơm'));
   simDec.statuses.injured = 2;
-  assert.ok(Npcs.buildPersonalNpcReaction('ba_tam', simDec).includes('Nhà Thuốc'));
+  assert.ok(Npcs.buildPersonalNpcReaction('ba_tam', simDec).includes('lưng đau'));
   simDec.money = 500000;
   simDec.payDebt(200000);
   assert.ok(Npcs.buildPersonalNpcReaction('chu_hung', simDec).includes('200.000đ'));

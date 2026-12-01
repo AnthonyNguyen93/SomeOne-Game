@@ -156,9 +156,13 @@
         places.appendChild(button);
         return button;
       });
-      this.go.addEventListener("click", () =>
-        this.app.travelToZone(this.selected, this.app.travelMode),
-      );
+      this.go.addEventListener("click", () => {
+        const zone = global.HanoiZones.getZone(this.selected);
+        const pin = app.sim.pinnedDest;
+        const pinnedSpot = pin?.zoneId === zone.id && zone.spots.find(s => s.id === pin.spotId);
+        const foodSpot = zone.spots.find(s => s.id === "rice_shop" || s.id === "banhmi_cart");
+        app.travelToZone(zone.id, app.travelMode, { spawnX: (pinnedSpot || foodSpot)?.x });
+      });
       this.pin.addEventListener("click", () => {
         const zone = global.HanoiZones.ZONES[this.selected];
         const sim = this.app.sim;
@@ -238,7 +242,7 @@
       const unaffordable = plan.ok && plan.cost > sim.money;
       this.fare.textContent = here
         ? "Chạm tên phố để chọn điểm đến."
-        : `${cost} · ${plan.hours ? plan.hours + " giờ" : "Đến ngay"}${plan.staminaDelta ? " · " + plan.staminaDelta + " thể lực" : ""}${unaffordable ? " · Không đủ tiền" : ""}`;
+        : `${cost} · ${plan.hours} giờ · ${plan.staminaDelta} thể lực${unaffordable ? " · Không đủ tiền" : ""}`;
       this.go.disabled = !plan.ok || unaffordable;
       this.go.textContent = here ? "Đang ở đây" : "Đi tới";
       this.pin.textContent = pinned === zone.id ? "Bỏ ghim" : "Ghim";

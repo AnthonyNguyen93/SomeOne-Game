@@ -5,7 +5,8 @@
   const Loader = global.HanoiSpriteLoader;
   const Npcs = global.HanoiNpcs;
 
-  const WALK_SPEED = 225;
+  const WALK_SPEED = 250;
+  const HUNGRY_WALK_SPEED = 230;
 
   class HanoiWorld {
     constructor(opts = {}) {
@@ -31,6 +32,7 @@
         }));
       this.onStepAudio = opts.onStepAudio || null;
       this.onAmbientClickAudio = opts.onAmbientClickAudio || null;
+      this.getHunger = opts.getHunger || (() => 100);
       this.onEdgeExit = opts.onEdgeExit || null;
       this.onTransitionEnd = opts.onTransitionEnd || null;
       this.getPinnedDest = opts.getPinnedDest || (() => null);
@@ -160,14 +162,7 @@
         .getElementById("world-interact")
         ?.addEventListener("click", () => {
           if (this.paused) return;
-          const npc = Npcs.getZoneNpcs(this.zoneId, this.getHour()).find(
-            (n) =>
-              Math.abs(n.x - this.playerX) <= 95 &&
-              !(n.id === "be_linh" && this.getHour() < 18),
-          );
-          if (npc && this.onInteractNpc) this.onInteractNpc(npc);
-          else if (this.nearbySpot && this.onInteractSpot)
-            this.onInteractSpot(this.nearbySpot);
+          this._interactNearby();
         });
       window.addEventListener("keydown", (e) => {
         if (
@@ -209,18 +204,10 @@
                 ? zone.rightExit
                 : null;
           if (edge) {
-            this._activateEdge(edge);
+            if (!e.repeat) this._activateEdge(edge);
             return;
           }
-          const npc = Npcs.getZoneNpcs(this.zoneId, this.getHour()).find(
-            (n) =>
-              Math.abs(n.x - this.playerX) <= 95 &&
-              !(n.id === "be_linh" && this.getHour() < 18),
-          );
-          if (npc && typeof this.onInteractNpc === "function")
-            this.onInteractNpc(npc);
-          else if (this.nearbySpot && typeof this.onInteractSpot === "function")
-            this.onInteractSpot(this.nearbySpot);
+          if (!e.repeat) this._interactNearby();
         }
       });
 
@@ -308,6 +295,23 @@
       }
     }
 
+    nearbyNpc() {
+      const npc = Npcs?.getZoneNpcs(this.zoneId, this.getHour()).find(
+        n => Math.abs(n.x - this.playerX) <= 95,
+      );
+      if (!npc || !this.nearbySpot) return npc;
+      return Math.abs(npc.x - this.playerX) <= Math.abs(this.nearbySpot.x - this.playerX)
+        ? npc
+        : null;
+    }
+
+    _interactNearby() {
+      if (this.transition) return;
+      const npc = this.nearbyNpc();
+      if (npc) this.onInteractNpc?.(npc);
+      else if (this.nearbySpot) this.onInteractSpot?.(this.nearbySpot);
+    }
+
     _findNpcAt(wx, sy) {
       if (!Npcs) return null;
       for (const npc of Npcs.getZoneNpcs(this.zoneId, this.getHour())) {
@@ -363,6 +367,8 @@
     _applyZoneSwap(nextZone, spawnX) {
       this.zoneId = nextZone.id;
       this.streetSpeech = null;
+      this.ambientBubble = null;
+      this.hoveredNpcId = null;
       this.velocity = 0;
       this.pendingNpc = null;
       this.playerX = Math.max(70, Math.min(nextZone.width - 70, spawnX));
@@ -470,7 +476,9 @@
           }
         } else dir = diff > 0 ? 1 : -1;
       }
-      const desired = dir * WALK_SPEED;
+      // Hunger affects pace without making recovery trips take too long.
+      const speed = this.getHunger() <= 19 ? HUNGRY_WALK_SPEED : WALK_SPEED;
+      const desired = dir * speed;
       this.velocity += (desired - this.velocity) * (1 - Math.exp(-dt * 17));
       if (!dir && Math.abs(this.velocity) < 2) this.velocity = 0;
       let delta = this.velocity * dt;
@@ -626,10 +634,12 @@
     }
 
     _stepLighting(dt) {
-      const phase = this._getDayPhase(this.getHour()).id;
+      const hour = this.getHour();
+      const phase = this._getDayPhase(hour).id;
       if (
         phase !== this._lastPhase ||
-        Math.abs(this.getHour() - this._lastHour) >= 2
+        Math.abs(hour - this._lastHour) >= 2 ||
+        (hour !== this._lastHour && [11, 18, 19, 20].includes(hour))
       ) {
         this.timeCue = {
           hour: this.getHour(),
@@ -751,7 +761,7 @@
       this._drawPlayer(ctx, now, light);
 
       // Ambient citizen speech bubble (if recently clicked)
-      if (this.ambientBubble) {
+      if (!this.transition && this.ambientBubble) {
         if (now <= this.ambientBubble.until) {
           this._drawAmbientBubble(ctx, this.ambientBubble);
         } else {
@@ -1165,9 +1175,12 @@
       ctx.save();
       if (isNear || isPinned) {
         const prefix = isNear ? "[E]" : "📌 Đích ghim:";
-        const text = `${prefix} ${sp.label}`;
+        const npc = isNear && this.nearbyNpc();
+        const text = `${npc ? '' : prefix + ' '}${sp.label}`;
         ctx.font = "bold 16px 'Noto Sans VN', system-ui, sans-serif";
         const tw = ctx.measureText(text).width + 28;
+        const x = Math.max(this.cameraX + tw / 2 + 8,
+          Math.min(this.cameraX + Zones.VIEW_W - tw / 2 - 8, mx));
         ctx.fillStyle =
           isPinned && !isNear
             ? "rgba(42, 32, 14, 0.94)"
@@ -1176,7 +1189,7 @@
         ctx.lineWidth = isPinned ? 2.4 : 1.8;
         ctx.beginPath();
         ctx.roundRect(
-          mx - tw / 2,
+          x - tw / 2,
           (isPinned && !isNear ? 238 : 284) + bob,
           tw,
           36,
@@ -1188,7 +1201,7 @@
         ctx.fillStyle = isPinned ? "#fff1b8" : "#ffe9b2";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(text, mx, (isPinned && !isNear ? 256 : 302) + bob);
+        ctx.fillText(text, x, (isPinned && !isNear ? 256 : 302) + bob);
 
         if (isPinned) {
           ctx.fillStyle = "#ffd269";

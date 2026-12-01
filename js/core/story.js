@@ -8,6 +8,20 @@
 
   const DEBT_ORIGIN = 'Dì Liên ứng 9 triệu tiền mổ cổ tay cho mẹ Minh, rồi cho mượn thêm 6 triệu đóng học phí kỳ đầu. Dì cũng đi vay khoản này. Hẹn cuối tháng bị đổi thành nộp từng kỳ từ ngày 7.';
 
+  function familyMessage(sim) {
+    switch (sim.day) {
+      case 4: return 'Mẹ nhắn: “Mẹ cầm được bát cơm bằng tay đau rồi. Con ở trên ấy ăn uống thế nào? Hôm nào rảnh gọi mẹ nghe giọng một chút.”';
+      case 6:
+        return sim.debt > 0
+          ? 'Dì Liên nhắn: “Mai đến ngày góp kỳ đầu. Dì cũng lo, nhưng con cứ nói thật với dì nếu còn thiếu. Ăn một bữa nóng trước đã.”'
+          : 'Dì Liên nhắn: “Dì đã đối chiếu sổ, khoản ấy xong rồi. Tuần này con thu xếp giờ đi học nhé.”';
+      case 13: return 'Mẹ gọi: “Mẹ cất tờ giấy báo nhập học trong ngăn tủ. Hôm qua lau tủ lại lấy ra đọc. Con kể mẹ nghe phố con ở đi.”';
+      case 20: return 'Dì Liên nhắn: “Hôm nay dì đưa mẹ con đi khám lại. Về qua đầu làng mẹ cứ hỏi không biết Hà Nội có mưa như ở đây không.”';
+      case 27: return 'Mẹ nhắn: “Cuối tháng có về thì báo mẹ để mẹ nấu cơm. Chưa về được, gọi một tiếng cũng được con ạ.”';
+      default: return null;
+    }
+  }
+
   const STORY_BEATS = {
     week1_reminder: {
       id: 'week1_reminder',
@@ -179,6 +193,7 @@
 
   global.HanoiStory = {
     DEBT_ORIGIN,
+    familyMessage,
     STORY_BEATS,
     getStoryState,
     checkPendingStoryBeat

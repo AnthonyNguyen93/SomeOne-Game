@@ -430,15 +430,14 @@
       return;
     }
     const pinned = world.getPinnedDest?.()?.npcId === n.id;
-    const near =
-      Math.abs(world.playerX - n.x) < 110 || world.hoveredNpcId === n.id;
+    const near = world.nearbyNpc()?.id === n.id;
     ctx.save();
     ctx.font = (near ? "600 15px" : "14px") + " 'Noto Serif VN', Georgia, serif";
     const text = (near ? "E · " : pinned ? "↗ " : "") + n.name,
       width = ctx.measureText(text).width + 24,
       y = foot - height - 36;
     ctx.fillStyle = "#20332be8";
-    ctx.strokeStyle = near ? "#dcc083" : "#a28b5d";
+    ctx.strokeStyle = near || world.hoveredNpcId === n.id ? "#dcc083" : "#a28b5d";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(n.x - width / 2, y, width, 27, 4);
@@ -471,13 +470,14 @@
         strength: 0.62,
       });
     }
-    shadow(world, ctx, frame, st.x, 638, 214, st.facing || 1, light);
+    const height = 174;
+    shadow(world, ctx, null, st.x, 632, height, st.facing || 1, light);
     drawSprite(
       ctx,
-      illuminated(world, frame, st.x, light, 214),
+      illuminated(world, frame, st.x, light, height),
       st.x,
-      638,
-      214,
+      632,
+      height,
       st.facing || 1,
       walking ? 0 : Math.sin(t * 1.8 + loc.x) * 0.002,
     );
