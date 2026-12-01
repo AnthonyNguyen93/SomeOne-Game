@@ -74,9 +74,9 @@
   for (const [id, scene] of Object.entries(SCENES))
     scene.src = global.HanoiZones.ZONES[id].segments[0].img;
   const FILES = {
-    rig: "assets/painted/minh-rig.webp",
+    walk: "assets/painted/full-body-walk.webp",
+    idle: "assets/painted/full-body-idle.webp",
     npcs: "assets/painted/npcs.webp",
-    crowdIdle: "assets/painted/crowd-idle.webp",
     tam: "assets/painted/ba-tam.webp",
     portraits: "assets/painted/portraits.webp",
   };
@@ -175,6 +175,34 @@
       return c;
     });
   }
+  // Each atlas cell is registered to the same torso origin and ground line.
+  // These are complete figures, including the arm swing and both shoes.
+  function walkAtlas(image, columns, rows) {
+    const width = image.naturalWidth / columns;
+    const height = image.naturalHeight / rows;
+    return Array.from({ length: columns * rows }, (_, i) => {
+      const frame = document.createElement("canvas");
+      frame.width = width;
+      frame.height = height;
+      frame.anchorX = 104;
+      frame.footY = 268;
+      frame.bodyHeight = 253;
+      frame
+        .getContext("2d")
+        .drawImage(
+          image,
+          (i % columns) * width,
+          Math.floor(i / columns) * height,
+          width,
+          height,
+          0,
+          0,
+          width,
+          height,
+        );
+      return frame;
+    });
+  }
   async function load(world, ready) {
     world.art = {
       ready: false,
@@ -193,14 +221,15 @@
       const keys = Object.keys(FILES),
         images = await Promise.all(keys.map((k) => loadImage(FILES[k])));
       const raw = Object.fromEntries(keys.map((k, i) => [k, images[i]]));
-      const rig = global.HanoiCharacterRig.build(raw.rig);
-      world.walkFrames = rig.walk;
-      world.art.idle = rig.idle;
-      world.art.motionRig = true;
+      const walking = walkAtlas(raw.walk, 16, 10);
+      const standing = walkAtlas(raw.idle, 5, 1);
+      const posesPerCycle = 32;
+      world.walkFrames = walking.slice(0, posesPerCycle);
+      world.art.idle = standing[0];
       world.npcFrames = extractGrid(raw.npcs, 4, 2);
-      world.art.crowdIdle = extractGrid(raw.crowdIdle, 4, 1);
-      world.art.crowdWalk = world.art.crowdIdle.map((frame, index) =>
-        global.HanoiCharacterRig.crowd(frame, index),
+      world.art.crowdIdle = standing.slice(1);
+      world.art.crowdWalk = world.art.crowdIdle.map((_, i) =>
+        walking.slice((i + 1) * posesPerCycle, (i + 2) * posesPerCycle),
       );
       world.crowdFrames = world.art.crowdWalk.flat();
       world.art.tam = extractGrid(raw.tam, 4, 1);
@@ -349,8 +378,8 @@
     const index =
       Math.floor((world.walkAnim / 12) * world.walkFrames.length) %
       world.walkFrames.length;
-    let frame = world.isMoving ? world.walkFrames[index] : world.art.idle[0];
-    frame._artId = world.isMoving ? "rig-" + index : "rig-idle";
+    let frame = world.isMoving ? world.walkFrames[index] : world.art.idle;
+    frame._artId = world.isMoving ? "walk-" + index : "idle";
     frame = tinted(world, frame, app.outfit || "workwear", app.tint);
     shadow(world, ctx, frame, world.playerX, 661, 260, world.facing, light);
     const breath = reduced || world.isMoving ? 0 : Math.sin(t * 2.1) * 0.0025;
@@ -428,7 +457,8 @@
       row = (loc.spriteIdx || 0) % 4;
     const frames = world.art.crowdWalk[row];
     const idx =
-      Math.floor(((st.distance || 0) / 89) * frames.length) % frames.length;
+      Math.floor(((st.distance || 0) / 112 + 0.25) * frames.length) %
+      frames.length;
     let frame = walking
       ? world.art.crowdWalk[row][idx]
       : world.art.crowdIdle[row];

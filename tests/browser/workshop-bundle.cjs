@@ -30,7 +30,7 @@ fs.mkdirSync(out, { recursive: true });
   try {
     await p.goto(url, { waitUntil: "networkidle" });
     await p.waitForFunction(
-      () => window.NobodyApp?.world.walkFrames.length === 64,
+      () => window.NobodyApp?.world.art?.ready,
     );
     await p
       .getByRole("button", { name: "Bỏ qua vào ngõ", exact: true })

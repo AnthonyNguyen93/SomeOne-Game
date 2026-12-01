@@ -29,7 +29,7 @@ fs.mkdirSync(out, { recursive: true });
     });
     await p.waitForFunction(
       () =>
-        NobodyApp.world.art?.motionRig &&
+        NobodyApp.world.art?.ready &&
         Object.values(NobodyApp.world.imageCache).every(
           (i) => i.complete && i.naturalWidth,
         ),
@@ -49,7 +49,7 @@ fs.mkdirSync(out, { recursive: true });
         return { top, bottom };
       }),
     );
-    assert.equal(bounds.length, 64);
+    assert.equal(bounds.length, 32);
     assert.ok(
       Math.max(...bounds.map((b) => b.top)) -
         Math.min(...bounds.map((b) => b.top)) <=
@@ -61,7 +61,7 @@ fs.mkdirSync(out, { recursive: true });
         3,
     );
     results.push({
-      rig: "64 poses, smooth body weight transfer and planted-foot baseline",
+      walk: "32 full-body poses registered to the street",
     });
     for (const hour of [6, 12, 16, 20]) {
       await p.evaluate((hour) => {

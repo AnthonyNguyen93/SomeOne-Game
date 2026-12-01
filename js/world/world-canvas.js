@@ -5,7 +5,7 @@
   const Loader = global.HanoiSpriteLoader;
   const Npcs = global.HanoiNpcs;
 
-  const WALK_SPEED = 175;
+  const WALK_SPEED = 225;
 
   class HanoiWorld {
     constructor(opts = {}) {
@@ -468,11 +468,12 @@
         this.velocity = 0;
       const wasMoving = this.isMoving;
       this.isMoving = Math.abs(this.playerX - before) > 0.02;
+      const previousFacing = this.facing;
       if (Math.abs(this.velocity) > 2) this.facing = Math.sign(this.velocity);
       else if (dir) this.facing = dir;
       if (this.isMoving) {
         // Distance-driven gait keeps planted feet in sync with movement at any FPS.
-        if (!wasMoving) {
+        if (!wasMoving || this.facing !== previousFacing) {
           this.walkAnim = 3;
           this._lastWalkStep = 0;
         }
@@ -538,7 +539,7 @@
               facing: loc.facing || 1,
               pause: 0,
               velocity: 0,
-              distance: 89 * 0.25,
+              distance: 0,
             };
             this.ambientState[loc.id] = st;
           }
@@ -554,6 +555,7 @@
               if (st.pause <= 0.7 && st.nextFacing) {
                 st.facing = st.nextFacing;
                 st.nextFacing = 0;
+                st.distance = 0;
               }
             } else {
               const remaining =
