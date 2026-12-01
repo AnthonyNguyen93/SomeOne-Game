@@ -256,6 +256,121 @@ fs.mkdirSync(out, { recursive: true });
         Math.abs(n.ground - n.foot) <= 2,
         "standing NPC has clipped feet",
       );
+    const proportions = await p.evaluate(async () => {
+      const image = new Image();
+      image.src = HanoiPaintedWorld.FILES.rig;
+      await image.decode();
+      const reference = HanoiCharacterRig.part(image, 3, 2);
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 292;
+      const scale = 267 / reference.height;
+      c.getContext("2d").drawImage(
+        reference,
+        128 - (reference.width * scale) / 2,
+        14,
+        reference.width * scale,
+        267,
+      );
+      c.bodyHeight = 267;
+      c.footY = 281;
+      function hand(f) {
+        const pixels = f
+          .getContext("2d")
+          .getImageData(0, 0, f.width, f.height).data;
+        const skin = new Uint8Array(f.width * f.height),
+          queue = new Int32Array(skin.length);
+        const top = f.footY - f.bodyHeight;
+        for (
+          let y = Math.floor(top + f.bodyHeight * 0.5);
+          y < top + f.bodyHeight * 0.65;
+          y++
+        )
+          for (let x = 0; x < f.width; x++) {
+            const i = (y * f.width + x) * 4;
+            if (
+              pixels[i + 3] > 140 &&
+              pixels[i] >= 145 &&
+              pixels[i] - pixels[i + 1] >= 18 &&
+              pixels[i + 1] - pixels[i + 2] >= 12 &&
+              pixels[i] - pixels[i + 2] >= 45
+            )
+              skin[y * f.width + x] = 1;
+          }
+        let largest = { area: 0, width: 0, height: 0 };
+        for (let i = 0; i < skin.length; i++) {
+          if (!skin[i]) continue;
+          let head = 0,
+            tail = 1,
+            x1 = f.width,
+            y1 = f.height,
+            x2 = 0,
+            y2 = 0;
+          queue[0] = i;
+          skin[i] = 0;
+          while (head < tail) {
+            const at = queue[head++],
+              x = at % f.width,
+              y = Math.floor(at / f.width);
+            x1 = Math.min(x1, x);
+            x2 = Math.max(x2, x);
+            y1 = Math.min(y1, y);
+            y2 = Math.max(y2, y);
+            for (let dy = -1; dy <= 1; dy++)
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx,
+                  ny = y + dy,
+                  next = ny * f.width + nx;
+                if (
+                  nx < 0 ||
+                  nx >= f.width ||
+                  ny < 0 ||
+                  ny >= f.height ||
+                  !skin[next]
+                )
+                  continue;
+                skin[next] = 0;
+                queue[tail++] = next;
+              }
+          }
+          if (tail > largest.area)
+            largest = { area: tail, width: x2 - x1 + 1, height: y2 - y1 + 1 };
+        }
+        return largest;
+      }
+      const expected = hand(c),
+        poses = [
+          NobodyApp.world.art.idle[0],
+          ...NobodyApp.world.walkFrames,
+        ].map(hand);
+      return {
+        reference: expected,
+        smallest: poses.reduce((a, b) => (a.area < b.area ? a : b)),
+        minAreaRatio: Math.min(...poses.map((p) => p.area / expected.area)),
+        maxAreaRatio: Math.max(...poses.map((p) => p.area / expected.area)),
+        minWidthRatio: Math.min(...poses.map((p) => p.width / expected.width)),
+      };
+    });
+    fs.writeFileSync(
+      `${out}/hand-proportions.json`,
+      JSON.stringify(proportions, null, 2),
+    );
+    console.log(
+      "Hand proportions against original painting:",
+      JSON.stringify(proportions),
+    );
+    assert.ok(
+      proportions.reference.area > 50,
+      "reference hand was not detected",
+    );
+    assert.ok(
+      proportions.minAreaRatio >= 0.85 && proportions.maxAreaRatio <= 1.2,
+      "hand shrank or grew relative to the original painting",
+    );
+    assert.ok(
+      proportions.minWidthRatio >= 0.85,
+      "hand is squeezed horizontally",
+    );
     const rendered = await p.evaluate(() => {
       const a = NobodyApp,
         w = a.world,
