@@ -2,7 +2,9 @@
 
 [Chơi ngay](https://anthonynguyen93.github.io/SomeOne-Game/)
 
-Bản dựng từ commit nguồn [`ffbc013`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/ffbc013ebd2c709a02dd9c93bfbee63cc42612f1) trên nhánh `main`.
+Bản dựng từ commit nguồn [`be33fe2`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/be33fe25db4289407ee7daaae8b86b243796c74a) trên nhánh `main`.
+
+PC: ngày/giờ, tiền/nợ, Về trọ và Nhiệm vụ nằm trong khung chơi; tiện ích gom vào Cài đặt, Nhân vật mở kỹ năng/trang phục/nhật ký. Khung 16:9 lớn hơn, có chỉ số và hướng dẫn ở mép dưới.
 
 Năm chỉ số thể trạng luôn hiện trên màn hình điện thoại ngang, kể cả trong tương tác và minigame. Có số /100, thanh mức và cảnh báo thấp; thanh điều hướng gọn hơn trên điện thoại rộng.
 
