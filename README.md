@@ -1,9 +1,7 @@
-# Vô Danh — bản chơi trên điện thoại
+# Vô Danh
 
-Dựng từ commit `9525965` trên nhánh `codex/grounded-gait`.
+Bản dựng từ commit `dd7d675` trên nhánh `codex/painted-walk-cycles`.
 
-Hông liền với thân và phủ cả hai gốc đùi; hai khớp háng theo cùng tọa độ gốc. Đùi/cẳng chân giữ chiều dài cố định. Chân trụ bám nền, có pha chạm gót/đặt phẳng/nhấc gót; giày đi cùng mắt cá đã giải được. Nhịp đi khớp quãng đường; NPC dừng rồi mới quay và tăng tốc đi tiếp. Tay giữ tỷ lệ hình gốc.
+Minh và NPC dùng lại tranh đi nguyên người từ bản đầu. Các khung đã căn theo thân và mặt đường, có thêm tư thế trung gian ở các đoạn chuyển phù hợp. Minh đi lại ở tốc độ của bản đầu. Cảm ứng và xoay ngang đã được kiểm tra trong trình duyệt.
 
-Đã kiểm tra 82 ca logic/cơ học chuyển động, cả chu kỳ bước, trang phục, ánh sáng, điện thoại và quay video đi/dừng/đổi hướng trong cảnh phố. Báo cáo ở `CHARACTER_AUDIT.md` trên nhánh mã nguồn.
-
-Website: https://anthonynguyen93.github.io/SomeOne-Game/
+[Chơi Vô Danh](https://anthonynguyen93.github.io/SomeOne-Game/)
