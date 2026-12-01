@@ -1,0 +1,146 @@
+/* Explicit foreground/background pairs for buttons inside cinematic surfaces. */
+.opening-controls .btn,
+.sleep-controls .btn {
+  color: #f4e8c9;
+  background: #20372b;
+  border-color: #b59b64;
+}
+.opening-controls .btn.primary,
+.sleep-controls .btn.primary {
+  color: #282719;
+  background: #d9bb79;
+  border-color: #ead29a;
+}
+.opening-controls .btn:hover,
+.sleep-controls .btn:hover {
+  color: #fff3d4;
+  background: #354b36;
+}
+.opening-controls .btn.primary:hover,
+.sleep-controls .btn.primary:hover {
+  color: #282719;
+  background: #ead29a;
+}
+.sleep-morning-hook {
+  padding: 10px;
+  border-left: 3px solid #d3b576;
+  background: #253d30;
+  color: #f4e6c3;
+  line-height: 1.5;
+}
+@media (min-width: 961px) {
+  .sleep-modal-card .sleep-art {
+    height: min(24vh, 220px);
+    aspect-ratio: auto;
+  }
+}
+@media (max-width: 960px) and (orientation: landscape) {
+  .sleep-modal-card {
+    padding: 10px;
+    gap: 6px;
+  }
+  .sleep-scene {
+    display: grid;
+    grid-template-columns: 38% 62%;
+    min-height: 0;
+  }
+  .sleep-copy {
+    padding: 8px 12px;
+  }
+  .sleep-copy h3 {
+    margin-bottom: 4px;
+  }
+  .sleep-line {
+    margin-bottom: 6px;
+  }
+  .sleep-tag {
+    margin-bottom: 4px;
+  }
+  .sleep-morning-hook {
+    margin: 6px 0;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
+.sleep-scene[data-phase="dawn"] .sleep-picture {
+  position: static;
+  opacity: 1;
+  filter: none;
+  animation: none;
+  transition: none;
+}
+#world-canvas:focus {
+  outline: none;
+}
+@media (min-width: 961px) {
+  .modal-card:has(.work-scene[data-job="parking"]) {
+    width: min(960px, 96vw);
+    max-width: 960px;
+    padding: 10px;
+    gap: 6px;
+  }
+  .work-scene[data-job="parking"] .work-scene-art {
+    min-height: 54px;
+    height: 54px;
+    aspect-ratio: auto;
+  }
+  .work-scene[data-job="parking"] .work-scene-caption {
+    padding: 6px 10px;
+    gap: 1px;
+  }
+  .work-scene[data-job="parking"] .work-scene-caption strong {
+    font-size: 18px;
+  }
+  .work-scene[data-job="parking"] .work-content {
+    padding: 8px;
+    gap: 6px;
+  }
+  .work-scene[data-job="parking"] .mg-parking-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .work-scene[data-job="parking"] .mg-bike-card {
+    padding: 6px;
+    gap: 4px;
+  }
+  .work-scene[data-job="parking"] .mg-bike-card > .work-prop {
+    height: 60px;
+    width: 60px;
+    max-width: 60px;
+    flex: 0 0 60px;
+  }
+  .work-scene[data-job="parking"] .mg-wrap {
+    gap: 6px;
+  }
+  .work-scene[data-job="parking"] .mg-feedback,
+  .work-scene[data-job="parking"] .mg-parking-prompt {
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .work-scene[data-job="parking"] .mg-actions {
+    gap: 6px;
+    margin: 0;
+  }
+  .work-scene[data-job="parking"] .work-parking-lanes {
+    width: 100%;
+    gap: 6px;
+  }
+  .work-scene[data-job="parking"] .work-parking-lane .work-prop {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+  }
+  .work-scene[data-job="parking"] .work-parking-lane {
+    min-height: 42px;
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+.btn.primary:hover:not(:disabled),
+.btn.primary:focus-visible,
+.btn.primary:active {
+  background: #ead29a;
+  color: #282719;
+}

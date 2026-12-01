@@ -25,7 +25,7 @@
       );
       actions.append(
         item("2 chồng nhỏ — vùng giữ rộng, công chắc", 16, () => startCarry(2)),
-        item("4 chồng đầy — công cao, vùng giữ hẹp", 17, () => startCarry(4)),
+        item("4 chồng đầy — công cao, vùng giữ hẹp", 16, () => startCarry(4)),
       );
       return;
     }

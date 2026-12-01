@@ -10,6 +10,7 @@
       return;
     const stay = this.sim.getNightStay(),
       oldDay = this.sim.day;
+    let nightZone = stay.tier.id === 0 ? "park" : "alley";
     const state = { committed: false, frame: 0 };
     this._sleepTransition = state;
     this.openModal("Một chỗ nghỉ cuối ngày", (body) => {
@@ -31,13 +32,7 @@
       room.src = "assets/lodging/sleep.webp";
       room.alt =
         "Minh ngủ trên chiếc giường nhỏ, ngoài cửa sổ là ngõ trọ Hà Nội";
-      const dawn = picture(
-        this.world,
-        stay.tier.id === 0 ? "park" : "alley",
-        6,
-      );
-      dawn.classList.add("sleep-dawn");
-      art.append(home, room, dawn);
+      art.replaceChildren(home);
       const copy = document.createElement("div");
       copy.className = "sleep-copy";
       const tag = document.createElement("p");
@@ -71,6 +66,10 @@
         this.refreshAll();
       };
       const wake = () => {
+        if (scene.dataset.phase === "dawn") return;
+        cancelAnimationFrame(state.frame);
+        art.replaceChildren(picture(this.world, nightZone, 6));
+        tag.textContent = `NGÀY ${this.sim.day} · PHỐ THỨC GIẤC`;
         scene.dataset.phase = "dawn";
         heading.textContent = this.sim.isGameOver()
           ? "Một chặng đường khép lại"
@@ -85,7 +84,32 @@
             finish,
           ),
         );
-        controls.firstElementChild.focus({ preventScroll: true });
+        const hook = this.sim.flags.morningBanner;
+        if (hook) {
+          const reminder = document.createElement("p");
+          reminder.className = "sleep-morning-hook";
+          reminder.textContent = hook;
+          controls.before(reminder);
+          this.sim.flags.morningBanner = null;
+          this.sim.saveToStorage();
+        }
+        if (
+          this.sim.keyErrand?.status === "accepted" &&
+          this.sim.day === this.sim.keyErrand.dueDay
+        ) {
+          controls.prepend(
+            this._makeBtn("Ghim Quán Phở Chị Hoa", "", () => {
+              this.sim.setPinnedDest({
+                zoneId: "food_street",
+                spotId: "waiter_job",
+                label: "Quán Phở Chị Hoa (trước 10:00)",
+              });
+              this.sim.saveToStorage();
+              this.renderStoryBanner();
+            }),
+          );
+        }
+        controls.lastElementChild.focus({ preventScroll: true });
       };
       const sleep = this._makeBtn(
         stay.tier.id === 0 ? "Nghỉ qua đêm" : "Tắt đèn, đi ngủ",
@@ -108,21 +132,10 @@
           );
           if (actual) fees.textContent = actual.text;
           const outdoors = result.nightStay.tier.id === 0;
-          if (outdoors !== (stay.tier.id === 0)) {
-            const actualHome = picture(
-              this.world,
-              outdoors ? "park" : "alley",
-              20,
-            );
-            const actualDawn = picture(
-              this.world,
-              outdoors ? "park" : "alley",
-              6,
-            );
-            actualDawn.classList.add("sleep-dawn");
-            art.replaceChild(actualHome, home);
-            art.replaceChild(actualDawn, dawn);
-          }
+          nightZone = outdoors ? "park" : "alley";
+          art.replaceChildren(
+            outdoors ? picture(this.world, nightZone, 20) : room,
+          );
           scene.dataset.phase = outdoors ? "outdoors" : "sleep";
           heading.textContent = "Phố lặng dần…";
           line.textContent = outdoors

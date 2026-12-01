@@ -22,7 +22,7 @@ Mở [http://127.0.0.1:4175/](http://127.0.0.1:4175/). Dùng Node.js 22 trở l�
 - **Về Trọ → Ngủ qua đêm** mở tranh ngõ trọ và dự kiến phí. Xác nhận **Tắt đèn, đi ngủ** để qua đêm, rồi xem cảnh thức dậy. Có thể bỏ qua chuyển cảnh; ván vẫn tự lưu ngay khi xác nhận ngủ.
 - Bấm **Bắt đầu phim** để nghe nhạc mở đầu. Với ván đang chơi, chọn **Nhiệm vụ → Xem lại → Xem lại phim mở đầu**.
 - Bảng **Nhiệm vụ** chỉ hiện việc trước mắt và những lời hẹn hoặc mục tiêu Minh đang theo dõi. Hỏi người trong phố để tìm thêm việc.
-- Dùng **A/D** để di chuyển, **E** để tương tác, **M** hoặc bản đồ thu nhỏ để chọn khu.
+- Dùng **A/D** để di chuyển, **E** để tương tác, **M** hoặc bản đồ thu nhỏ để chọn khu. Đến mép khu, giữ hướng đi thêm 0,3 giây hoặc bấm **E** để sang; cũng có thể bấm biển chỉ đường. Đóng bảng hoặc đi bằng bản đồ xong có thể dùng phím ngay.
 
 ## Kiểm thử
 

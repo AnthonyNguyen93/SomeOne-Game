@@ -170,7 +170,12 @@
             this.onInteractSpot(this.nearbySpot);
         });
       window.addEventListener("keydown", (e) => {
-        if (this.paused) return;
+        if (
+          this.paused ||
+          this.transition ||
+          document.getElementById("hud-utils")?.classList.contains("open")
+        )
+          return;
         if (
           ["INPUT", "SELECT", "TEXTAREA"].includes(
             document.activeElement?.tagName,
@@ -190,8 +195,23 @@
           this.pendingSpot = null;
         } else if (code === "KeyE" || code === "Enter" || code === "Space") {
           const tag = document.activeElement && document.activeElement.tagName;
-          if (tag === "BUTTON" || tag === "INPUT" || tag === "SELECT") return;
+          if (
+            code !== "KeyE" &&
+            (tag === "BUTTON" || tag === "INPUT" || tag === "SELECT")
+          )
+            return;
           e.preventDefault();
+          const zone = Zones.getZone(this.zoneId);
+          const edge =
+            this.playerX <= 34
+              ? zone.leftExit
+              : this.playerX >= zone.width - 34
+                ? zone.rightExit
+                : null;
+          if (edge) {
+            this._activateEdge(edge);
+            return;
+          }
           const npc = Npcs.getZoneNpcs(this.zoneId, this.getHour()).find(
             (n) =>
               Math.abs(n.x - this.playerX) <= 95 &&
@@ -428,6 +448,7 @@
           }
         }
       let dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+      const walkTarget = this.targetX;
       const before = this.playerX;
       if (!dir && this.targetX !== null) {
         const diff = this.targetX - this.playerX;
@@ -487,30 +508,35 @@
         this._lastWalkStep = stepIdx;
       } else this._lastWalkStep = -1;
 
-      if (this.playerX <= 34 && z.leftExit) {
-        if (typeof this.onEdgeExit === "function") {
-          this.onEdgeExit(
-            z.leftExit.target,
-            z.leftExit.spawnX,
-            z.leftExit.label,
-          );
-        } else {
-          this.moveToZone(z.leftExit.target, z.leftExit.spawnX);
-        }
-      } else if (this.playerX >= z.width - 34 && z.rightExit) {
-        if (typeof this.onEdgeExit === "function") {
-          this.onEdgeExit(
-            z.rightExit.target,
-            z.rightExit.spawnX,
-            z.rightExit.label,
-          );
-        } else {
-          this.moveToZone(z.rightExit.target, z.rightExit.spawnX);
+      const edge =
+        this.playerX <= 34 && this.keys.left
+          ? z.leftExit
+          : this.playerX >= z.width - 34 && this.keys.right
+            ? z.rightExit
+            : null;
+      const clickedEdge =
+        walkTarget !== null && this.playerX <= 34 && walkTarget <= 34
+          ? z.leftExit
+          : walkTarget !== null &&
+              this.playerX >= z.width - 34 &&
+              walkTarget >= z.width - 34
+            ? z.rightExit
+            : null;
+      if (clickedEdge) {
+        this.targetX = null;
+        this._activateEdge(clickedEdge);
+      } else if (edge) {
+        this._edgeHold = (this._edgeHold || 0) + dt;
+        if (this._edgeHold >= 0.3 && !this._edgeLatched) {
+          this._edgeLatched = true;
+          this._activateEdge(edge);
         }
       } else {
-        this._updateCamera();
-        this.nearbySpot = Zones.findNearbySpot(this.zoneId, this.playerX);
+        this._edgeHold = 0;
+        this._edgeLatched = false;
       }
+      this._updateCamera();
+      this.nearbySpot = Zones.findNearbySpot(this.zoneId, this.playerX);
 
       for (const d of this.dust) {
         if (this._prefersReducedMotion()) continue;
@@ -743,57 +769,59 @@
         this._drawRainWeatherOverlay(ctx, light);
       }
 
-      // Interaction text is UI: keep it readable after night/rain grading.
-      ctx.save();
-      ctx.translate(-camX, 0);
-      for (const sp of z.spots) {
-        const near = this.nearbySpot && this.nearbySpot.id === sp.id;
-        const isPinned = Boolean(
-          pinned && pinned.zoneId === z.id && pinned.spotId === sp.id,
-        );
-        this._drawSpotMarker(ctx, sp, near, now, isPinned);
-      }
-      if (Npcs)
-        for (const npc of Npcs.getZoneNpcs(this.zoneId, this.getHour()))
-          global.HanoiPaintedWorld.npc(this, ctx, npc, now, light, true);
-      this._drawStreetSpeech(ctx);
-      ctx.restore();
-      global.HanoiTimeScenes.cue(ctx, this);
+      // Give transitions their own layer, without scene labels underneath.
+      if (!this.transition) {
+        // Interaction text is UI: keep it readable after night/rain grading.
+        ctx.save();
+        ctx.translate(-camX, 0);
+        for (const sp of z.spots) {
+          const near = this.nearbySpot && this.nearbySpot.id === sp.id;
+          const isPinned = Boolean(
+            pinned && pinned.zoneId === z.id && pinned.spotId === sp.id,
+          );
+          this._drawSpotMarker(ctx, sp, near, now, isPinned);
+        }
+        if (Npcs)
+          for (const npc of Npcs.getZoneNpcs(this.zoneId, this.getHour()))
+            global.HanoiPaintedWorld.npc(this, ctx, npc, now, light, true);
+        this._drawStreetSpeech(ctx);
+        ctx.restore();
+        global.HanoiTimeScenes.cue(ctx, this);
 
-      // Screen-edge navigation signs + scroll indicator
-      const pinnedZone =
-        pinned && pinned.zoneId && pinned.zoneId !== z.id
-          ? Zones.getZone(pinned.zoneId)
-          : null;
-      const pinLeft = Boolean(
-        pinnedZone && (pinnedZone.order ?? 0) < (z.order ?? 0),
-      );
-      const pinRight = Boolean(
-        pinnedZone && (pinnedZone.order ?? 0) > (z.order ?? 0),
-      );
-      if (z.leftExit)
-        this._drawExitBadge(ctx, 20, z.leftExit.label, false, pinLeft);
-      if (z.rightExit)
-        this._drawExitBadge(
-          ctx,
-          Zones.VIEW_W - 20,
-          z.rightExit.label,
-          true,
-          pinRight,
+        // Screen-edge navigation signs + scroll indicator
+        const pinnedZone =
+          pinned && pinned.zoneId && pinned.zoneId !== z.id
+            ? Zones.getZone(pinned.zoneId)
+            : null;
+        const pinLeft = Boolean(
+          pinnedZone && (pinnedZone.order ?? 0) < (z.order ?? 0),
         );
-      if (z.width > Zones.VIEW_W) {
-        const ratio = camX / (z.width - Zones.VIEW_W);
-        ctx.fillStyle = "rgba(12, 14, 20, 0.65)";
-        ctx.fillRect(Zones.VIEW_W / 2 - 90, 14, 180, 6);
-        ctx.fillStyle = "#e5b869";
-        ctx.fillRect(
-          Zones.VIEW_W / 2 - 90 + Math.round(ratio * 130),
-          14,
-          50,
-          6,
+        const pinRight = Boolean(
+          pinnedZone && (pinnedZone.order ?? 0) > (z.order ?? 0),
         );
+        if (z.leftExit)
+          this._drawExitBadge(ctx, 20, z.leftExit.label, false, pinLeft);
+        if (z.rightExit)
+          this._drawExitBadge(
+            ctx,
+            Zones.VIEW_W - 20,
+            z.rightExit.label,
+            true,
+            pinRight,
+          );
+        if (z.width > Zones.VIEW_W) {
+          const ratio = camX / (z.width - Zones.VIEW_W);
+          ctx.fillStyle = "rgba(12, 14, 20, 0.65)";
+          ctx.fillRect(Zones.VIEW_W / 2 - 90, 14, 180, 6);
+          ctx.fillStyle = "#e5b869";
+          ctx.fillRect(
+            Zones.VIEW_W / 2 - 90 + Math.round(ratio * 130),
+            14,
+            50,
+            6,
+          );
+        }
       }
-
       // Smooth fade-to-black & Hanoi district transition card
       if (this.transition) {
         const tr = this.transition;
@@ -1109,6 +1137,24 @@
       );
     }
 
+    _activateEdge(edge) {
+      if (this.onEdgeExit)
+        this.onEdgeExit(edge.target, edge.spawnX, edge.label);
+      else this.moveToZone(edge.target, edge.spawnX);
+    }
+
+    hudSafeTop() {
+      if (typeof document === "undefined" || !this.canvas) return 24;
+      const canvas = this.canvas.getBoundingClientRect();
+      const hud = document.querySelector(".top-hud")?.getBoundingClientRect();
+      return hud &&
+        canvas.height &&
+        hud.top >= canvas.top &&
+        hud.bottom < canvas.bottom
+        ? Math.max(24, ((hud.bottom - canvas.top) * 720) / canvas.height + 16)
+        : 24;
+    }
+
     _drawSpotMarker(ctx, sp, isNear, now, isPinned = false) {
       const bob = this._prefersReducedMotion()
         ? 0
@@ -1131,7 +1177,7 @@
         ctx.beginPath();
         ctx.roundRect(
           mx - tw / 2,
-          (isPinned && !isNear ? 342 : 350) + bob,
+          (isPinned && !isNear ? 238 : 284) + bob,
           tw,
           36,
           7,
@@ -1142,7 +1188,7 @@
         ctx.fillStyle = isPinned ? "#fff1b8" : "#ffe9b2";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(text, mx, (isPinned && !isNear ? 360 : 368) + bob);
+        ctx.fillText(text, mx, (isPinned && !isNear ? 256 : 302) + bob);
 
         if (isPinned) {
           ctx.fillStyle = "#ffd269";
@@ -1164,7 +1210,12 @@
 
     _drawExitBadge(ctx, edgeX, label, alignRight, isPinnedDir = false) {
       ctx.save();
-      const displayLabel = isPinnedDir ? `📌 ${label}` : label;
+      const zone = Zones.getZone(this.zoneId);
+      const near = alignRight
+        ? this.playerX >= zone.width - 80
+        : this.playerX <= 80;
+      const displayLabel =
+        (near ? "[E] Sang khu · " : "") + (isPinnedDir ? `📌 ${label}` : label);
       ctx.font = "bold 14.5px 'Noto Sans VN', system-ui, sans-serif";
       const w = ctx.measureText(displayLabel).width + 26;
       const bx = alignRight ? edgeX - w : edgeX;
@@ -1421,10 +1472,14 @@
 
     _drawStreetSpeech(ctx) {
       const bubble = this.streetSpeech;
-      if (!bubble || bubble.until < this.visualTime) return;
-      const npc = Npcs.NAMED_NPCS[bubble.npcId],
-        x = Math.max(168, Math.min(1112, bubble.x));
-      const y = npc.id === "ba_tam" ? 340 : 272;
+      if (
+        !bubble ||
+        bubble.until < this.visualTime ||
+        (this.timeCue && this.timeCue.until > this.visualTime)
+      )
+        return;
+      const x = Math.max(168, Math.min(1112, bubble.x));
+      const y = Math.min(140, this.hudSafeTop() + 12);
       ctx.save();
       ctx.font = "15px 'Noto Serif VN', Georgia, serif";
       const words = bubble.text.split(" "),
@@ -1438,6 +1493,10 @@
         } else line = next;
       }
       if (line) lines.push(line);
+      if (lines.length > 3) {
+        lines.length = 3;
+        lines[2] += "…";
+      }
       const height = lines.length * 21 + 22;
       ctx.fillStyle = "#e5d2a7f5";
       ctx.strokeStyle = "#9b8556";

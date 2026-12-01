@@ -8,6 +8,12 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 
 ## Bản hiện tại
 
+- Đợt sửa UX theo checklist: bỏ nhãn phiên bản kỹ thuật trên minigame, chỉnh tương phản nút cinematic/ngủ và trạng thái hover. Trông xe desktop dùng bốn cột với ảnh xe gọn, các nút và lối dắt nằm trong modal không cuộn tại 1024×768, 1015×922, 1280×800; đọc bãi không đếm giờ, feedback được thay ở mỗi khách, tiền dùng định dạng VND. Phụ hồ dùng ảnh gạch cho cả hai lựa chọn tải; thông báo đang chơi lưu ở `activePrompt`, kết quả dùng số liệu và `summaryText`, không kéo câu hướng dẫn vào phiếu công.
+- Cảnh ngủ chỉ gắn một ảnh vào DOM ở mỗi trạng thái. Khi sáng, cập nhật eyebrow theo ngày mới và gộp nhắc nhủ/nút ghim chìa khóa vào cùng màn sáng; xác nhận ra phố một lần. Ảnh trên PC và lời nhắc trên điện thoại được thu gọn để giữ nút xác nhận trong khung. Đóng sớm bằng Escape vẫn có luồng nhắc sáng dự phòng như trước. Giá trọ, hồi phục, kỳ nợ và mọi phép tính giữ nguyên. `tests/browser/sleep-dawn.cjs` kiểm tra ảnh/ngày, nút đóng/ghim/ra phố và focus ở ba kích thước PC, ba điện thoại ngang.
+- Đóng UI trả focus về canvas có `tabindex=0`; E hoạt động ngay sau đi bằng bản đồ. Ở mép khu, giữ A/D thêm 0,3 giây hoặc bấm E để sang; mỗi lần giữ chỉ kích hoạt một lần, vẫn dùng hàm tính phí/thời gian di chuyển cũ. Gợi ý E hiện tại mép. Bấm biển chỉ đường vẫn đi tới mép rồi chuyển như trước. Canvas không nhận điều khiển khi đang có chuyển cảnh hoặc Cài đặt.
+- Nhãn điểm tương tác, tên NPC và đích ghim tách các hàng; lời chào ở hàng trên, tạm nhường banner thời gian. Banner 11/18/20h căn dưới đáy HUD thực tế. Chuyển khu tạm ẩn nhãn cảnh. CSS ghi đè tại `ux-fixes.css`; nghiệm thu `tests/browser/ux-acceptance.cjs` và `scene-notices.cjs`.
+
+
 - Chân dung Minh là nút mở nhân vật ở góc trái trên HUD, trước ngày/giờ, trên PC và điện thoại ngang. Canvas HUD 96×96 hiển thị 32px (PC), 24px (mobile), cập nhật cùng portrait theo tâm trạng/trang phục. Avatar trong hộp thoại được nhóm với tên trong `.character-summary`, chốt kích thước 72px/56px và `flex: none`, không còn bị flex kéo ngang. CSS ở `character-ui.css`; kiểm tra `tests/browser/character-ui.cjs` trên bảy kích thước PC/mobile, DPR 2, thay tâm trạng và resize.
 
 

@@ -106,7 +106,8 @@
     ctx.strokeStyle = "#d8bf85";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(365, 24, 550, 80, 5);
+    const top = world.hudSafeTop?.() ?? 24;
+    ctx.roundRect(365, top, 550, 80, 5);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = "center";
@@ -115,11 +116,11 @@
     ctx.fillText(
       `${String(notice.hour).padStart(2, "0")}:00 · ${p.title}`,
       640,
-      55,
+      top + 31,
     );
     ctx.fillStyle = "#cbd1b8";
     ctx.font = "14px 'Noto Serif VN', Georgia, serif";
-    ctx.fillText(p.line, 640, 82);
+    ctx.fillText(p.line, 640, top + 58);
     ctx.restore();
   }
   global.HanoiTimeScenes = {

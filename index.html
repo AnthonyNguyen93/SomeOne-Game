@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="mobile-vitals.css" />
   <link rel="stylesheet" href="desktop-play.css" />
   <link rel="stylesheet" href="character-ui.css" />
+  <link rel="stylesheet" href="ux-fixes.css" />
 </head>
 <body>
   <section id="orientation-gate" class="orientation-gate" hidden role="alertdialog" aria-modal="true" aria-labelledby="orientation-title" tabindex="-1">
@@ -113,7 +114,7 @@
 
     <div class="main-grid">
       <main class="stage-wrap">
-        <canvas id="world-canvas" width="1280" height="720" aria-label="Phố cổ Hà Nội"></canvas>
+        <canvas id="world-canvas" tabindex="0" width="1280" height="720" aria-label="Phố cổ Hà Nội"></canvas>
         <p id="street-subtitle" class="street-subtitle" role="status" hidden></p>
         <button id="btn-map" class="street-map-toggle" type="button" aria-controls="map-modal" aria-haspopup="dialog" aria-expanded="false" aria-label="Mở bản đồ phố cổ">
           <canvas id="street-mini-map" width="168" height="84" aria-hidden="true"></canvas>

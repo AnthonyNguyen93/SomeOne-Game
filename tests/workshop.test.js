@@ -175,3 +175,9 @@ test("Flyer recipient needs change each round, so one fixed portrait cannot be c
   }
   assert.equal(names.size, 3);
 });
+
+test("Shift result text excludes active instructions from current and legacy saves", () => {
+  const result = Work.evaluate('mason', {total:3,completed:2,quality:1.6,damages:1,activePrompt:'Gạch đã lên vai. Giữ con trỏ trong vùng sáng để không đổ.',lastReason:'Gạch đã lên vai. Giữ con trỏ trong vùng sáng để không đổ.'});
+  assert.match(result.detail,/Hoàn thành 2\/3/);
+  assert.doesNotMatch(result.detail,/Gạch đã lên vai|Giữ con trỏ/);
+});

@@ -77,7 +77,7 @@ fs.mkdirSync(out, { recursive: true });
       assert.ok(await panel.isHidden());
       assert.equal(
         await page.evaluate(() => document.activeElement.id),
-        "btn-hud-tools",
+        "world-canvas",
       );
       // Touching outside dismisses the panel and still activates the chosen action.
       await toggle.tap();

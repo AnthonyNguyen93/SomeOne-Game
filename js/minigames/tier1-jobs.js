@@ -55,7 +55,7 @@
       return {
         performanceRatio: Number(ratio.toFixed(2)), triggeredRisk: damaged > 0, parking,
         gradeLabel: damaged ? 'Giao nhầm làm trầy xe — có tiền đền' : (timedOut ? 'Khách bỏ lượt — giảm công, không đền xe' : 'Đối chiếu đủ, trả xe an toàn'),
-        detail: `Đúng trực tiếp ${direct} · Tra sổ rồi đúng ${checked} · Khách bỏ lượt ${timedOut} · Giao nhầm gây trầy xe ${damaged}. Tra sổ mất thưởng tốc độ lượt đó; chỉ thiệt hại thật mới đền ${global.NobodyConfig?.JOB_DEFS.parking.risk.fine || 90000}đ/ca.`
+        detail: `Đúng trực tiếp ${direct} · Tra sổ rồi đúng ${checked} · Khách bỏ lượt ${timedOut} · Giao nhầm gây trầy xe ${damaged}. Tra sổ mất thưởng tốc độ lượt đó; chỉ thiệt hại thật mới đền ${global.NobodyFormatVND(global.NobodyConfig?.JOB_DEFS.parking.risk.fine || 90000)}/ca.`
       };
     }
 
@@ -456,7 +456,7 @@
       card.addEventListener('click', () => {
         paired = true;
         feedback.className = 'mg-feedback good';
-        feedback.textContent = 'Chuẩn rồi! Vào ca thật sẽ có 4 chiếc xe để bạn ghi nhớ 7 giây trước khi trả đúng xe cho 3 khách.';
+        feedback.textContent = 'Chuẩn rồi! Vào ca thật sẽ có 4 chiếc xe để bạn đọc bãi xe không giới hạn giờ, bấm Đã nhớ xong rồi trả đúng xe cho 3 khách.';
         retryBtn.classList.remove('hidden');
         renderPracticeCard();
       });
@@ -620,6 +620,9 @@
         endGame();
         return;
       }
+      feedback.className = 'mg-feedback';
+      feedback.textContent = 'Lượt khách mới: đọc vé, chọn xe rồi chọn lối dắt an toàn.';
+      peekBtn.classList.add('hidden');
       phase = 'pickup';
       timeLeft = restoring ? Math.max(0, saved.timeLeft) : pickupBudget;
       timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;

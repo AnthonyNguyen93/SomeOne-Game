@@ -1,6 +1,7 @@
 (function (global) {
   "use strict";
-  const gameNow = () => global.NobodyMobileOrientation?.now?.() ?? performance.now();
+  const gameNow = () =>
+    global.NobodyMobileOrientation?.now?.() ?? performance.now();
   const JOBS = ["scrap", "flyer", "mason", "waiter", "barista", "mechanic"];
   const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
   const instructions = {
@@ -76,7 +77,7 @@
           : completed < total
             ? "Ca còn việc chưa xong"
             : "Xong việc, còn chỗ cần làm tốt hơn",
-      detail: `Hoàn thành ${completed}/${total} ${labels[jobId]}. Chất lượng ${Math.round((quality / total) * 100)}% · Sai sót ${s.mistakes || 0} · Muộn ${s.late || 0} · Thiệt hại ${damages}${s.caught ? " · Bị tịch thu tờ rơi" : ""}. ${s.lastReason || "Công theo chất lượng, không thưởng thêm khi xác nhận."}`,
+      detail: `Hoàn thành ${completed}/${total} ${labels[jobId]}. Chất lượng ${Math.round((quality / total) * 100)}% · Sai sót ${s.mistakes || 0} · Muộn ${s.late || 0} · Thiệt hại ${damages}${s.caught ? " · Bị tịch thu tờ rơi" : ""}. ${s.summaryText || "Công theo chất lượng, không thưởng thêm khi xác nhận."}`,
     };
   }
   function seedState(jobId, sim) {
@@ -87,14 +88,15 @@
       started: false,
       paused: false,
       elapsed: 0,
-      budget: ({
-        scrap: 70,
-        flyer: 65,
-        mason: 65,
-        waiter: 65,
-        barista: 100,
-        mechanic: 110,
-      }[jobId] || 65) - (sim.activeShift?.conditions?.rain ? 8 : 0),
+      budget:
+        ({
+          scrap: 70,
+          flyer: 65,
+          mason: 65,
+          waiter: 65,
+          barista: 100,
+          mechanic: 110,
+        }[jobId] || 65) - (sim.activeShift?.conditions?.rain ? 8 : 0),
       stage: "choose",
       round: 0,
       completed: 0,
@@ -137,7 +139,11 @@
       pause = el("button", "btn", "Tạm dừng");
     pause.type = "button";
     hud.append(timer, score, pause);
-    const status = el("p", "work-feedback", instructions[jobId][1]);
+    const status = el(
+      "p",
+      "work-feedback",
+      "Đọc hướng dẫn rồi chọn bắt đầu ca.",
+    );
     status.setAttribute("aria-live", "polite");
     const board = el("div", "work-board"),
       actions = el("div", "work-actions");
@@ -153,7 +159,7 @@
       }
     };
     const say = (text) => {
-      s.lastReason = text;
+      s.activePrompt = text;
       status.textContent = text;
     };
     function button(label, fn, tile, cls = "") {
@@ -357,12 +363,12 @@
           if (s.cursor < 4 || s.cursor > 96) {
             s.damages++;
             s.combo = 0;
-            s.lastReason = "Gạch rơi trên ván, có gạch vỡ và đau lưng thật.";
+            s.summaryText = "Gạch rơi trên ván, có gạch vỡ và đau lưng thật.";
             s.round++;
             s.stage = "choose";
             if (s.round >= 3) finish();
             else {
-              say(s.lastReason);
+              say(s.summaryText);
               render();
             }
           } else if (s.carryLeft <= 0) {

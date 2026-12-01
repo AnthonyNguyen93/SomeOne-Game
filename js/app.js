@@ -370,8 +370,14 @@
       } else {
         this.elHudUtils.querySelectorAll('details').forEach(details => { details.open = false; });
         this.elHudUtils.scrollTop = 0;
-        if (restoreFocus) this.elMobileToolsBtn.focus({ preventScroll: true });
+        if (restoreFocus) this._focusGame();
       }
+    }
+
+    _focusGame() {
+      if (this._isModalOpen() || this.elHudUtils?.classList.contains('open') || global.NobodyMobileOrientation?.blocked) return;
+      document.activeElement?.blur?.();
+      this.world?.canvas?.focus({ preventScroll: true });
     }
 
     openMapModal() {
@@ -393,6 +399,7 @@
       this.world.paused = this._isModalOpen();
       this.sound?.setActivity(this.world.paused ? 'menu' : 'street');
       this.streetMap.close();
+      this._focusGame();
     }
 
     _isModalOpen() {
@@ -723,6 +730,7 @@
       if (!skipAlerts && !this.sim.isGameOver() && !paused) {
         this._maybeShowPendingAlertsOrBeats();
       }
+      this._focusGame();
     }
 
     _appendActionPreview(body, opts, isEstimated = false) {
@@ -1019,7 +1027,7 @@
           } else if (runner) {
             const note = document.createElement('p');
             note.className = 'modal-note';
-            note.textContent = `Ca tranh 2.0 • Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
+            note.textContent = `Ca làm • Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
             this._appendActionPreview(body, { hours: job.hours, hungerDelta: -job.hungerCost, staminaDelta: -job.staminaCost - this.sim.getShiftConditions(jobId).extraStamina }, true);
             this.appendShiftRisk(body, jobId);
@@ -1032,7 +1040,7 @@
               actions.appendChild(this._makeBtn('Ca có lời hẹn — Nồi nước dùng Chị Hoa (xem trước)', '', () => this._openSpecialBrief('broth')));
             }
             if (jobId === 'mechanic') actions.appendChild(this._makeBtn('Ca có tình huống — Wave của khách đón con', '', () => this._launchJobMinigame(global.NobodyCampaignJobs, jobId, job, 'diagnostic')));
-            actions.prepend(this._makeBtn(`🎮 Ca thường — ${job.name} (${job.hours}h) • Tranh 2.0`, 'primary', () => {
+            actions.prepend(this._makeBtn(`🎮 Ca thường — ${job.name} (${job.hours}h)`, 'primary', () => {
               const liveGate = this.sim.checkVitalGate('job', jobId);
               if (!liveGate.ok) {
                 this._openVitalWarningModal(liveGate);
@@ -1043,7 +1051,7 @@
           } else {
             const note = document.createElement('p');
             note.className = 'modal-note';
-            note.textContent = `Ca tranh 2.0 • Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
+            note.textContent = `Ca làm • Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
             this._appendActionPreview(body, { hours: job.hours, hungerDelta: -job.hungerCost, staminaDelta: -job.staminaCost - this.sim.getShiftConditions(jobId).extraStamina }, true);
             this.appendShiftRisk(body, jobId);
@@ -1164,7 +1172,7 @@
       if (!shift || shift.jobId !== jobId) return;
       const id = shift.id;
       this.sim.saveToStorage();
-      this.openModal(`Ca làm 2.0: ${job.name}`, () => {});
+      this.openModal(`Ca làm: ${job.name}`, () => {});
       this.elModal.querySelector('.modal-card')?.classList.add('minigame-card');
       const complete = outcome => {
         const res = this.sim.settleShift(id, outcome);

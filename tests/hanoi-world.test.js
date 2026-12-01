@@ -138,3 +138,31 @@ test('M2.5: Camera scrolls smoothly across wide zones and transitions cleanly to
   assert.strictEqual(world.zoneId, 'food_street');
   assert.strictEqual(world.transition, null);
 });
+
+test('Keyboard edge hold activates once after 0.3s and releases cleanly', () => {
+  let calls=0;
+  const world=new World({onEdgeExit:()=>calls++});
+  world.moveToZone('alley', globalThis.HanoiZones.ZONES.alley.width-25, {instant:true});
+  world.playerX=globalThis.HanoiZones.ZONES.alley.width-25;
+  world.keys.right=true;
+  world.step(.1);world.step(.1);assert.equal(calls,0);
+  world.step(.11);world.step(.3);assert.equal(calls,1);
+  world.keys.right=false;world.step(.1);
+  world.keys.right=true;world.step(.31);assert.equal(calls,2);
+});
+
+test('Click-to-walk still crosses a district edge without held movement keys', () => {
+  let target = null;
+  const world = new World({ onEdgeExit: id => { target = id; } });
+  const zone = Zones.getZone('alley');
+  world.moveToZone('alley', zone.width - 80, { instant: true });
+  world.walkTo(zone.width - 16, null);
+  for (let i = 0; i < 120 && !target; i++) world.step(1 / 60);
+  assert.equal(target, zone.rightExit.target);
+  assert.equal(world.targetX, null);
+  target = null;
+  world.playerX = zone.width - 16;
+  world.walkTo(zone.width - 16, null);
+  world.step(1 / 60);
+  assert.equal(target, zone.rightExit.target);
+});

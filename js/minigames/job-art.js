@@ -44,7 +44,7 @@
     hero.style.backgroundPosition = `${(n % 2) * 100}% ${(Math.floor(n / 2) * 100) / 3}%`;
     const caption = element("div", "work-scene-caption");
     caption.append(
-      element("span", "work-edition", "CA LÀM • BẢN TRANH 2.0"),
+      element("span", "work-edition", "CA LÀM"),
       element("strong", "", global.NobodyConfig.JOB_DEFS[jobId].name),
     );
     hero.append(caption);
@@ -73,7 +73,7 @@
     hero.style.backgroundPosition = "center 60%";
     const caption = element("div", "work-scene-caption");
     caption.append(
-      element("span", "work-edition", "GÓC PHỐ • BẢN TRANH 2.0"),
+      element("span", "work-edition", "GÓC PHỐ"),
       element("strong", "", title),
     );
     hero.append(caption);
