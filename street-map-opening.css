@@ -47,12 +47,13 @@
 .street-map-paper {
   position: relative;
   min-width: 0;
-  aspect-ratio: 760 / 372;
+  aspect-ratio: 2 / 1;
   align-self: center;
-  border: 1px solid #ae936c;
-  border-radius: 7px 5px 9px 4px;
+  border: 1px solid #b89c69;
+  border-radius: 10px 7px 10px 7px;
   overflow: hidden;
-  background: #eee1bc;
+  background: #e9d2a5 url("assets/maps/hoan-kiem.webp") center / 100% 100%
+    no-repeat;
 }
 #street-map-drawing,
 #street-map-places {
@@ -61,12 +62,30 @@
   width: 100%;
   height: 100%;
 }
+.street-map-lake {
+  position: absolute;
+  top: 51%;
+  left: 33%;
+  transform: translate(-50%, -50%);
+  color: #fdf4d7;
+  text-shadow:
+    0 1px 3px #1b4942,
+    0 1px 6px #1b4942;
+  font:
+    italic 700 clamp(12px, 1.9vw, 21px) / 1.2 "Noto Serif VN",
+    Georgia,
+    serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .street-map-paper::after {
   pointer-events: none;
   position: absolute;
   inset: 0;
   content: "";
-  box-shadow: inset 0 0 34px #80603b26;
+  box-shadow:
+    inset 0 0 2px 1px #7252314d,
+    inset 0 0 26px #80603b24;
 }
 .street-map-place {
   position: absolute;
@@ -85,11 +104,15 @@
   cursor: pointer;
   touch-action: manipulation;
 }
+.street-map-place.label-above {
+  flex-direction: column-reverse;
+  transform: translate(-50%, calc(-100% + 8px));
+}
 .street-map-dot {
   width: 16px;
   height: 16px;
   border: 2px solid #fdf2d4;
-  background: #986149;
+  background: #8c4934;
   border-radius: 50%;
   box-shadow: 0 0 0 1px #845e43;
 }
@@ -99,27 +122,30 @@
     Georgia,
     serif;
   text-align: center;
-  background: #fbefcf;
-  border: 1px solid #beab83;
-  border-radius: 5px 3px 5px 3px;
-  padding: 3px 5px;
+  background: #fff1d3;
+  border: 1px solid #96754e;
+  border-radius: 6px 4px 6px 4px;
+  padding: 4px 7px;
   white-space: nowrap;
-  box-shadow: 0 1px 2px #5f4c3130;
+  box-shadow: 0 2px 5px #39281545;
 }
 .street-map-place[aria-current="location"] .street-map-dot {
   background: #206b51;
   box-shadow: 0 0 0 2px #458770;
 }
 .street-map-place[aria-pressed="true"] .street-map-name {
-  background: #2b604d;
+  background: #215345;
   color: #fff4d0;
-  border-color: #2b604d;
+  border-color: #f5d595;
 }
 .street-map-place:hover .street-map-name {
   border-color: #27664f;
 }
-.street-map-place.is-pinned .street-map-name::after {
-  content: " · ◇";
+.street-map-place.is-pinned .street-map-dot {
+  border-radius: 3px;
+  outline: 2px solid #ae803b;
+  outline-offset: 1px;
+  transform: rotate(45deg);
 }
 .street-map-info {
   display: flex;
@@ -146,6 +172,12 @@
   color: #ded5b9;
   font-size: 13px;
   line-height: 1.35;
+}
+#street-map-origin {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d8c292;
 }
 .street-map-info .map-travel-modes {
   display: flex;
@@ -312,6 +344,18 @@
     gap: 7px;
     padding: 8px;
   }
+  .street-map-info .map-travel-modes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .street-map-info .map-travel-modes .btn {
+    min-width: 0;
+    padding: 4px 2px;
+    font-size: 11px;
+    line-height: 1.1;
+    white-space: normal;
+  }
   #street-map-destination h4 {
     font-size: 15px;
   }
@@ -326,6 +370,9 @@
   .street-map-place {
     gap: 2px;
     transform: translate(-50%, -6px);
+  }
+  .street-map-place.label-above {
+    transform: translate(-50%, calc(-100% + 6px));
   }
   .street-map-dot {
     width: 12px;
@@ -346,6 +393,18 @@
   }
   .opening-controls .btn {
     min-height: 36px;
+  }
+}
+@media (orientation: landscape) and (max-width: 620px) {
+  .street-map-info {
+    gap: 5px;
+  }
+  .street-map-name {
+    font-size: 11px;
+  }
+  .street-map-place[data-map-zone="park"] .street-map-name,
+  .street-map-place[data-map-zone="market"] .street-map-name {
+    margin-top: 17px;
   }
 }
 

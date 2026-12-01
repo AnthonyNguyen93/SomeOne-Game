@@ -46,6 +46,15 @@ fs.mkdirSync(out, { recursive: true });
     await page.screenshot({ path: `${out}/portrait.png` });
     await rotate(844, 390);
     assert.ok(await page.locator("#orientation-gate").isHidden());
+    await page.getByRole("button", { name: "Bắt đầu phim", exact: true }).tap();
+    await page.waitForFunction(() => !NobodyApp.sound._openingAudio.paused);
+    await rotate(390, 844);
+    assert.equal(
+      await page.evaluate(() => NobodyApp.sound._openingAudio.paused),
+      true,
+    );
+    await rotate(844, 390);
+    await page.waitForFunction(() => !NobodyApp.sound._openingAudio.paused);
     await page.evaluate(() => {
       NobodyApp.closeModal();
       NobodyApp.sim.flags.morningBanner = null;

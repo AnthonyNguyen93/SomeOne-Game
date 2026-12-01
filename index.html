@@ -88,7 +88,7 @@
       <main class="stage-wrap">
         <canvas id="world-canvas" width="1280" height="720" aria-label="Phố cổ Hà Nội"></canvas>
         <button id="btn-map" class="street-map-toggle" type="button" aria-controls="map-modal" aria-haspopup="dialog" aria-expanded="false" aria-label="Mở bản đồ phố cổ">
-          <canvas id="street-mini-map" width="168" height="82" aria-hidden="true"></canvas>
+          <canvas id="street-mini-map" width="168" height="84" aria-hidden="true"></canvas>
           <span>Bản đồ</span>
         </button>
         <div class="world-controls" aria-label="Điều khiển nhân vật"><button id="world-left" type="button" aria-label="Đi sang trái">←</button><button id="world-interact" type="button">E · Tương tác</button><button id="world-right" type="button" aria-label="Đi sang phải">→</button></div>
@@ -171,10 +171,12 @@
       </div>
       <div class="street-map-layout">
         <div class="street-map-paper">
-          <canvas id="street-map-drawing" width="760" height="372" aria-hidden="true"></canvas>
+          <canvas id="street-map-drawing" width="1520" height="760" aria-hidden="true"></canvas>
+          <span class="street-map-lake">Hồ Hoàn Kiếm</span>
           <div id="street-map-places" role="group" aria-label="Chọn điểm đến"></div>
         </div>
         <div class="street-map-info">
+          <p id="street-map-origin" hidden></p>
           <div id="street-map-destination" aria-live="polite"></div>
           <div class="map-travel-modes" role="group" aria-label="Phương tiện">
             <button class="btn active" data-travel-mode="walk" type="button" aria-pressed="true">Đi bộ</button>

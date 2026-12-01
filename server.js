@@ -17,6 +17,7 @@ const MIME = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.woff': 'font/woff',
+  '.mp3': 'audio/mpeg',
   '.svg': 'image/svg+xml'
 };
 

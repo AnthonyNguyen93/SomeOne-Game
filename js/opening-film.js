@@ -142,6 +142,7 @@
       replay = false,
       chapter = null,
       onDismiss = null,
+      onPlayback = null,
       finishLabel = "Ghi nhớ manh mối",
     } = {},
   ) {
@@ -184,7 +185,8 @@
 
     let elapsed = 0;
     let previous = null;
-    let paused = false;
+    let paused = Boolean(onPlayback);
+    let wasPlaying = false;
     let finished = false;
     let request = 0;
     let currentCaption = -1;
@@ -202,19 +204,26 @@
     progress.max = duration;
     progress.value = 0;
     progress.setAttribute("aria-label", "Tiến độ phim");
-    const playback = button("Tạm dừng", () => {
-      if (finished) {
-        elapsed = 0;
-        finished = false;
-        exit.textContent = exitLabel;
-        exit.disabled = Boolean(chapter);
-      } else {
-        paused = !paused;
-      }
-      playback.textContent = paused ? "Tiếp tục" : "Tạm dừng";
-      previous = null;
-    });
-    const exit = button(exitLabel, onFinish, true);
+    const playback = button(
+      paused ? "Bắt đầu phim" : "Tạm dừng",
+      () => {
+        if (finished) {
+          elapsed = 0;
+          finished = false;
+          exit.textContent = exitLabel;
+          exit.disabled = Boolean(chapter);
+          exit.classList.toggle("primary", !onPlayback);
+          playback.classList.toggle("primary", Boolean(onPlayback));
+        } else {
+          paused = !paused;
+        }
+        playback.textContent = paused ? "Tiếp tục" : "Tạm dừng";
+        previous = null;
+        syncPlayback(isPlaying());
+      },
+      Boolean(onPlayback),
+    );
+    const exit = button(exitLabel, onFinish, !onPlayback);
     exit.disabled = Boolean(chapter);
     controls.append(playback, progress);
     if (onDismiss) controls.append(button("Để sau", onDismiss));
@@ -266,22 +275,44 @@
       progress.value = elapsed;
     }
 
-    function tick(now) {
-      if (
+    function isPlaying() {
+      return (
         !paused &&
         !finished &&
         !document.hidden &&
         !global.NobodyMobileOrientation?.blocked
-      ) {
+      );
+    }
+
+    function syncPlayback(playing) {
+      if (playing === wasPlaying) return;
+      wasPlaying = playing;
+      onPlayback?.(elapsed, playing);
+    }
+
+    function resetPlaybackClock() {
+      previous = null;
+      syncPlayback(isPlaying());
+    }
+
+    function tick(now) {
+      const playing = isPlaying();
+      syncPlayback(playing);
+      if (playing) {
         const art = images[Math.max(0, currentScene)];
-        if (art.complete && previous !== null)
+        if (art.complete && previous !== null) {
+          const delta = (now - previous) / 1000;
           elapsed = Math.min(
             duration,
-            elapsed + Math.min(0.08, (now - previous) / 1000),
+            elapsed + (onPlayback ? delta : Math.min(0.08, delta)),
           );
+        }
         if (elapsed >= duration) {
           finished = true;
+          syncPlayback(false);
           playback.textContent = "Xem lại";
+          playback.classList.remove("primary");
+          exit.classList.add("primary");
           exit.disabled = false;
           exit.textContent = chapter
             ? finishLabel
@@ -297,7 +328,16 @@
 
     paint();
     request = global.requestAnimationFrame(tick);
-    return { dispose: () => global.cancelAnimationFrame(request) };
+    document.addEventListener("visibilitychange", resetPlaybackClock);
+    global.addEventListener("nobody:orientation", resetPlaybackClock);
+    return {
+      dispose: () => {
+        syncPlayback(false);
+        global.cancelAnimationFrame(request);
+        document.removeEventListener("visibilitychange", resetPlaybackClock);
+        global.removeEventListener("nobody:orientation", resetPlaybackClock);
+      },
+    };
   }
 
   global.HanoiOpeningFilm = { mount };

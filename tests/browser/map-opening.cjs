@@ -48,11 +48,22 @@ fs.mkdirSync(out, { recursive: true });
     assert.ok(await page.locator("#map-modal").isHidden());
 
     const progress = film.locator("progress");
+    assert.equal(await progress.evaluate((node) => node.value), 0);
+    await film.getByRole("button", { name: "Bắt đầu phim", exact: true }).tap();
+    await page.waitForFunction(() => {
+      const score = NobodyApp.sound._openingAudio;
+      return !score.paused && score.currentTime > 0 && score.duration > 41;
+    });
     await film.getByRole("button", { name: "Tạm dừng" }).tap();
+    assert.equal(
+      await page.evaluate(() => NobodyApp.sound._openingAudio.paused),
+      true,
+    );
     const stopped = await progress.evaluate((node) => node.value);
     await page.clock.runFor(1000);
     assert.equal(await progress.evaluate((node) => node.value), stopped);
     await film.getByRole("button", { name: "Tiếp tục" }).tap();
+    await page.waitForFunction(() => !NobodyApp.sound._openingAudio.paused);
     await page.clock.runFor(14500);
     assert.match(await caption.innerText(), /6 triệu đóng học phí/);
     await page.screenshot({ path: `${out}/opening-debt.png` });
@@ -68,12 +79,27 @@ fs.mkdirSync(out, { recursive: true });
       true,
     );
     assert.equal(await page.evaluate(() => NobodyApp.world.zoneId), "alley");
+    assert.equal(
+      await page.evaluate(() => NobodyApp.sound._openingAudio.paused),
+      true,
+    );
+    await page.waitForFunction(() => NobodyApp.sound._ambienceClips.size === 6);
 
     const opener = page.locator("#btn-map");
     assert.ok(await opener.isVisible());
     await opener.tap();
     const modal = page.locator("#map-modal");
     assert.equal(await modal.locator("[data-map-zone]").count(), 8);
+    const artWidth = await modal
+      .locator(".street-map-paper")
+      .evaluate(async (paper) => {
+        const src = getComputedStyle(paper).backgroundImage.slice(5, -2);
+        const art = new Image();
+        art.src = src;
+        await art.decode();
+        return art.naturalWidth;
+      });
+    assert.equal(artWidth, 1600);
     assert.equal(
       await modal
         .locator('[aria-current="location"]')
@@ -83,6 +109,18 @@ fs.mkdirSync(out, { recursive: true });
     await modal
       .getByRole("button", { name: "Chợ & Bến Xe", exact: true })
       .tap();
+    assert.equal(
+      await modal.locator("#street-map-origin").innerText(),
+      "Từ Ngõ Trọ",
+    );
+    assert.ok(
+      await modal.locator("#street-map-drawing").evaluate((canvas) => {
+        const route = canvas
+          .getContext("2d")
+          .getImageData(480, 200, 20, 35).data;
+        return route.some((value, i) => i % 4 === 3 && value > 0);
+      }),
+    );
     assert.match(
       await modal.locator("#street-map-fare").innerText(),
       /0đ.*1 giờ.*-5 thể lực/,
@@ -109,6 +147,7 @@ fs.mkdirSync(out, { recursive: true });
     await modal.getByRole("button", { name: "Đi tới", exact: true }).tap();
     await page.clock.runFor(2000);
     assert.equal(await page.evaluate(() => NobodyApp.world.zoneId), "market");
+    assert.equal(await page.evaluate(() => NobodyApp.sound.activity), "street");
     assert.equal(await page.evaluate(() => NobodyApp.sim.money), money - 7000);
     assert.ok(await modal.isHidden());
     await page.reload();
@@ -124,7 +163,7 @@ fs.mkdirSync(out, { recursive: true });
     assert.equal(await page.evaluate(() => NobodyApp.world.zoneId), "market");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS: opening, pause, captions, completion, replay, map selection, pin, price, travel and persistence on a small phone.",
+      "PASS: score playback and pause, ambience decoding, illustrated map and route, travel and persistence on a small phone.",
     );
   } finally {
     await browser.close();

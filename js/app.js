@@ -1662,9 +1662,13 @@
     openOpeningStoryModal() {
       if (!global.HanoiOpeningFilm) return;
       this.closeMapModal();
+      this.sound?.prepareOpening();
       this.openModal('Vô Danh · Đời Phố Cổ', (body) => {
         this.elModal.querySelector('.modal-card')?.classList.add('intro-modal-card');
-        const film = global.HanoiOpeningFilm.mount(body, () => this.closeModal(), { replay: this.sim.hasSeenStory('intro_done') });
+        const film = global.HanoiOpeningFilm.mount(body, () => this.closeModal(), {
+          replay: this.sim.hasSeenStory('intro_done'),
+          onPlayback: (elapsed, playing) => this.sound?.setOpeningPlayback(elapsed, playing),
+        });
         this.openingFilm = film;
         this._modalCleanup = () => {
           film.dispose();
