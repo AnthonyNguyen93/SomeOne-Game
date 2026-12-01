@@ -1,4 +1,7 @@
 node_modules/
+.test-output/
+/dist/
+/scripts/audio/.work/
 .DS_Store
 Thumbs.db
 *.log

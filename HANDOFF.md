@@ -1,56 +1,90 @@
-# HANDOFF — Tiếp tục phát triển **Vô Danh — Đời Phố Cổ (Nobody: Hanoi Turnaround)**
+# Bàn giao Vô Danh — Đời Phố Cổ
 
-Tài liệu bàn giao nhanh để tiếp tục làm việc trên máy khác qua Antigravity / AI Coding Agent mà không mất ngữ cảnh.
+## Bắt đầu ở workspace mới
 
----
+Repo là [AnthonyNguyen93/SomeOne-Game](https://github.com/AnthonyNguyen93/SomeOne-Game). Mã nguồn làm việc nằm trên `main`. Mở `README.md` để chạy từ một bản clone. Sau khi sửa, commit mã nguồn và tài sản thực tế được game sử dụng. Nhánh `gh-pages` chứa bản HTML đã dựng để phục vụ [link chơi online](https://anthonynguyen93.github.io/SomeOne-Game/). README trên nhánh đó ghi commit nguồn của bản đã phát hành.
 
-## 1. Repository & Môi trường
-- **GitHub Repo:** `https://github.com/AnthonyNguyen93/SomeOne-Game.git` (nhánh `main`)
-- **Công nghệ:** Pure HTML5 Canvas 2D + Vanilla JavaScript (ES/IIFE modular, chạy trực tiếp qua `node server.js`, test qua Node `node:test`).
-- **Port dev server:** `http://127.0.0.1:4175/`
+Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đời riêng. Game chạy bằng Node.js 22+ khi vừa clone. Gói npm ở thư mục gốc dành cho kiểm thử trình duyệt. Tiến độ ván chơi và âm lượng nằm trong `localStorage` của từng trang và trình duyệt. Khóa lưu ván là `nobody_hanoi_save_v1`. Khi mở từ địa chỉ mới, trình duyệt dùng dữ liệu lưu riêng cho địa chỉ đó.
 
-### Khởi động trên máy nhà:
-```bash
-git clone https://github.com/AnthonyNguyen93/SomeOne-Game.git
-# (nếu đã clone sẵn chỉ cần: git pull)
-cd SomeOne-Game
-node --test tests/*.test.js
-node server.js
+## Bản hiện tại
+
+- Minh lên Hà Nội nhập học. Dì Liên vay nặng lãi 15 triệu đồng để lo tiền mổ cho mẹ Minh và học phí. Các kỳ góp rơi vào ngày 7, 14 và 21. Ván chính chốt vào cuối ngày 30.
+- Các phim giữa game dẫn tới việc tìm và đối chiếu biên nhận. Kết cục phụ thuộc vào việc trả đủ đúng kỳ, trả trễ hoặc thương lượng gia hạn, hay phải bảo lưu. Ngày 37 là mốc hẹn được nhắc ở kết gia hạn.
+- Mỗi khu có tranh và ánh sáng theo buổi. Bản đồ màu nước quanh hồ Hoàn Kiếm cho chọn, ghim và di chuyển giữa tám khu. Chi phí đi bộ, xe buýt và xe máy lấy từ cùng quy tắc di chuyển với giao diện chính.
+- Các nghề có minigame, kết quả theo thao tác và phiếu ca được lưu. Ca ngoài trời khó hơn khi mưa. Làm quá sức có thể khiến Minh phải dưỡng thương và lỡ kỳ nợ.
+- Phim mở đầu dùng bản nhạc 42 giây `ve-pho.mp3`. Tiếng chim và các mẩu hội thoại tiếng Việt tổng hợp được trộn theo khu vực, buổi và thời tiết. Điện thoại dùng giao diện ngang và tạm dừng phiên chơi khi xoay dọc.
+
+## Tìm phần cần sửa
+
+| Phần | Mã nguồn và tài sản |
+|---|---|
+| Giao diện, điều hướng, thoại và nhiệm vụ | `index.html`, `js/app.js`, `js/debt-story-ui.js`, `styles.css`, `painted-ui.css`, `mobile-landscape.css` |
+| Quy tắc ván, nợ, thời tiết và lưu game | `js/core/sim.js`, `js/core/config.js`, `js/core/story.js`, `js/core/debt-arc.js`, `js/core/street-life.js` |
+| Cảnh phố, nhân vật và ánh sáng | `js/world/`, `assets/painted/`, `assets/painted-times/` |
+| Tọa độ, tuyến và tranh bản đồ | `js/world/street-map.js`, `js/world/zones.js`, `street-map-opening.css`, `assets/maps/hoan-kiem.webp` |
+| Phim, lời thoại và manh mối | `js/opening-film.js`, `js/core/debt-arc.js`, `assets/opening/` |
+| Nghề nghiệp và minigame | `js/minigames/`, `work-games.css`, các tệp `assets/work-*` và `assets/workplaces-atlas.png` |
+| Nhạc và tiếng phố | `js/audio/soundscape.js`, `assets/audio/`, `scripts/audio/` |
+| Phông tiếng Việt | `fonts.css`, `assets/fonts/` |
+
+`SPEC.md`, các tệp `HANDOFF_*.md` và `AUDIT_*.md` ghi lại các mốc phát triển cũ. Dùng bảng trên và mã nguồn trên `main` để tra hành vi hiện tại.
+
+## Kiểm tra sau khi sửa
+
+```sh
+npm ci
+npm test
+npx playwright install chromium
+npm run test:browser
 ```
 
----
+Chạy `node server.js` ở terminal riêng trước khi chạy nhóm Playwright. Mặc định test gọi `http://127.0.0.1:4175/`. Có thể đặt `PORT` cho máy chủ, `GAME_TEST_URL` cho đường dẫn kiểm thử và `GAME_TEST_OUTPUT` cho thư mục ảnh chụp. Nếu workspace đã có Chromium, dùng `CHROMIUM_PATH` trỏ đến tệp thực thi. Ví dụ trên Linux:
 
-## 2. Trạng thái hiện tại (Tính tới sau M5 — Hoàn thiện Core Gameplay Loop)
+```sh
+CHROMIUM_PATH=/usr/bin/chromium npm run test:browser
+```
 
-### Đã hoàn thành ✅
-- **M0 — Art Benchmark:** Phong cách tranh sơn dầu / màu nước 2D u ám kiểu *Nobody: The Turnaround* bối cảnh Phố cổ Hà Nội, nhân vật **Nguyễn Văn Minh** (`assets/minh_walk.jpg`, `assets/benchmark_protagonist.jpg`).
-- **M1 & M1.5 — `js/core/config.js` & `js/core/sim.js`:**
-  - Đồng hồ Ngày/Giờ (`06:00–24:00`), `30` ngày, nợ `15.000.000đ`, chốt hạn tuần (Ngày `7 / 14 / 21 / 30`).
-  - Chỉ số sinh tồn (`stamina`, `mood`, `hunger`, `health`, `hygiene` Sạch sẽ), 6 kỹ năng/thuộc tính (`physical`, `social`, `craft`, `logistics`, `dexterity` Khéo léo, `intelligence` Thông minh), chấn thương, trạng thái tâm lý (*Say máu đỏ đen*), chứng chỉ nghề, thuê/mua xe máy, **4 bộ trang phục (`OUTFIT_DEFS`)** + nhánh truyện phụ ngắm/mua đồ (`outfitWishlist`).
-- **M2 & M2.5 — `js/world/` & UI (`index.html`, `styles.css`, `js/app.js`):**
-  - **8 khu vực Phố cổ Hà Nội** nối 2 chiều với đầy đủ **8 bức tranh nền 2D đồng bộ** + hiệu ứng chuyển cảnh + Bản Đồ `[M]` + giao diện **tràn toàn màn hình (`100vw × 100dvh`)** & nút Fullscreen.
-  - **Ngoại hình & Vầng sáng động:** Sprite đi bộ & chân dung tự đổi màu áo theo `outfit`, kèm vầng sáng vàng ấm / hạt sáng khi Tinh thần cao (`>= 75`), sương xám u ám khi Tinh thần thấp (`< 40`), vết bụi khi Sạch sẽ thấp (`< 45`).
-- **M3-A & M3-B — 8 Minigame Nghề Nghiệp Tương Tác (`js/minigames/tier1-jobs.js`, `tier23-jobs.js`):**
-  - Đủ 8 nghề Bậc 1–3 với thử thách & rủi ro thật.
-- **M4 — Công Viên, Trò Chơi Dân Gian, Lô Đề & Shop Quần Áo (`js/minigames/park-gambling.js`):**
-  - **Ném vòng**, **Bầu Cua & Tài Xỉu**, **Lô Đề 19h (có Soi Cầu)**, **Sạp Quần Áo Cô Lan**, **Tắm rửa/Giặt đồ**, **Đánh cờ tướng**, nâng cấp trọ, mua xe Wave, trả nợ tùy chọn.
-- **M5 — Phố Sống Động, NPC, Nhiệm vụ & Biến Cố (`js/world/npcs.js`, `assets/hanoi_npcs.jpg`):**
-  - **8 NPC định danh vẽ tay đồng bộ style (`assets/hanoi_npcs.jpg`)** đứng đúng vị trí tại 8 khu (*Bà Tâm*, *Chú Hùng*, *Chị Hoa*, *Anh Tuấn*, *Bác Ba*, *Cô Lan*, *Cụ Kính*, *Bé Linh*): Click trực tiếp vào NPC trên phố để nói chuyện (`+2 Tinh thần`/ngày), xem **Chỉ dẫn thông minh theo trạng thái hiện tại của Minh** & hỏi 3 chủ đề (*Việc làm*, *Ăn ở*, *Chuyện phố cổ*).
-  - **3 Nhiệm vụ NPC (`QUEST_DEFS`) & Bảng `📜 Nhiệm Vụ`:** *Chữ Tín Đầu Phố* (Chú Hùng), *Phụ Quán Giờ Cao Điểm* (Chị Hoa), *Tay Lái 36 Phố Phường* (Anh Tuấn) với phần thưởng tiền mặt, độ no, kỹ năng & uy tín.
-  - **Thời tiết 3 trạng thái** (Nắng nhẹ, Gió mát, Mưa phùn Hà Nội), **biến cố ngẫu nhiên + cột mốc Ngày 15/25**, và đa kết cục (`TURNAROUND_KING`, `PROUD_CRAFTSMAN`, `DEBT_FREE_SURVIVOR`, `DEBT_CRUSHED`, `HEALTH_COLLAPSE`, `MOOD_BURNOUT`, `TIME_UP_DEBT`).
-- **M6 (Audio) — `js/audio/soundscape.js`:**
-  - Nhạc nền ngũ cung Hà Nội theo khu vực/tâm trạng, âm thanh môi trường & đầy đủ SFX + nút `🔊 Âm thanh`.
-- **Kiểm thử hiện có:** `node --test tests/*.test.js` -> **34/34** pass (bao gồm giả lập cân bằng kinh tế 30 ngày với toàn bộ nghề & nhiệm vụ thực tế).
+Trên Windows PowerShell, đặt biến bằng `$env:CHROMIUM_PATH = "C:\đường-dẫn\chrome.exe"` trước khi chạy lệnh npm. Có thể chạy riêng từng kịch bản bằng `node tests/browser/tên-kịch-bản.cjs`.
 
----
+## Dựng và phát hành
 
-## 3. Việc có thể mở rộng tiếp (Playtest & Polish nâng cao)
-- Playtest cân bằng toàn bộ 30 ngày qua nhiều lối chơi (cày công nhân lương thiện vs vay mượn/cờ bạc/nâng cấp Vest & Wave).
-- Thêm các tuyến nhiệm vụ NPC nhiều ngày nối tiếp (VD: giúp Chị Hoa / Anh Tuấn / Cô Lan mở thêm phần thưởng uy tín hoặc giảm giá).
+Dùng Python 3.10 trở lên để dựng một HTML chứa các tài sản mà game tải khi chơi. Dựng từ thư mục repo. Trên Windows có thể dùng `py -3` thay cho `python3`.
 
----
+```sh
+python3 scripts/build-playtest.py --output dist/index.html
+npm run test:bundle
+```
 
-## 4. Quy tắc làm việc bắt buộc
-- Làm từng module nhỏ gọn, có **Quality Gate**: chạy `node --test tests/*.test.js` + kiểm tra trực quan bằng trình duyệt thật + đọc screenshot kiểm chứng trước khi commit & `git push`.
-- Giữ ngôn ngữ tiếng Việt tự nhiên, chân thực đời sống sinh viên/lao động phổ thông ở Hà Nội.
-- Khu `Ngõ Đèn Mờ` chỉ làm phong cách gợi cảm nhẹ **PG-13**, tuyệt đối không nội dung `18+`.
+Giữ máy chủ dev đang chạy để test mở `/dist/index.html`. `GAME_BUNDLE_URL` có thể trỏ sang một URL bản dựng khác.
+
+Để cập nhật link online, dựng từ commit nguồn đã kiểm thử, rồi tạo một worktree cho nhánh xuất bản. Nếu đã có worktree, cập nhật nó tới `origin/gh-pages` trước khi dựng.
+
+```sh
+git fetch origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+git worktree add --detach ../SomeOne-Game-pages origin/gh-pages
+python3 scripts/build-playtest.py --output ../SomeOne-Game-pages/index.html
+git rev-parse --short HEAD
+```
+
+Ghi commit nguồn vừa in ở trên vào `README.md` trong worktree xuất bản, sau đó commit và push.
+
+```sh
+git -C ../SomeOne-Game-pages add index.html README.md
+git -C ../SomeOne-Game-pages commit -m "Publish playtest"
+git -C ../SomeOne-Game-pages push origin HEAD:gh-pages
+```
+
+Kiểm tra workflow **pages build and deployment** của đúng commit xuất bản. [GitHub Actions](https://github.com/AnthonyNguyen93/SomeOne-Game/actions/workflows/pages/pages-build-deployment)
+
+## Dựng lại nhạc và tiếng phố
+
+Các tệp MP3 đã nằm trong `assets/audio/` và được nhúng khi dựng game. Khi cần chỉnh bản nhạc hoặc câu thoại, sửa nốt nhạc trong `scripts/audio/render.py` hoặc lời tiếng Việt trong `scripts/audio/voices.mjs`. Các lệnh sau dùng Python 3.12 với NumPy và SciPy theo `requirements.txt`, Node.js và FFmpeg có thể gọi từ terminal. Chạy lệnh pip trong môi trường Python dành cho dự án.
+
+```sh
+npm ci --prefix scripts/audio
+python3 -m pip install -r scripts/audio/requirements.txt
+node scripts/audio/voices.mjs
+python3 scripts/audio/render.py
+```
+
+Script tạo WAV tạm trong `scripts/audio/.work/` và ghi lại MP3 trong `assets/audio/`. Hãy thử lại phim mở đầu và tiếng phố nếu thay tài sản âm thanh.

@@ -1,14 +1,12 @@
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { chromium } = require("playwright");
-const out = "/workspace/playtest/mobile-qa";
+const { launchBrowser, gameUrl, outputDir } = require("./environment.cjs");
+
+const out = outputDir("mobile-qa");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
-  const browser = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
-    args: ["--no-sandbox"],
-  });
+  const browser = await launchBrowser();
   const errors = [];
   try {
     const page = await browser.newPage({
@@ -35,7 +33,7 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForTimeout(180);
     }
     await rotate(390, 844);
-    await page.goto(process.env.GAME_TEST_URL || "http://127.0.0.1:3000/", {
+    await page.goto(gameUrl, {
       waitUntil: "networkidle",
     });
     await page.waitForFunction(
@@ -160,7 +158,7 @@ fs.mkdirSync(out, { recursive: true });
     const desktop = await browser.newPage({
       viewport: { width: 500, height: 850 },
     });
-    await desktop.goto(process.env.GAME_TEST_URL || "http://127.0.0.1:3000/", {
+    await desktop.goto(gameUrl, {
       waitUntil: "networkidle",
     });
     assert.ok(await desktop.locator("#orientation-gate").isHidden());

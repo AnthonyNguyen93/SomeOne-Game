@@ -2,15 +2,13 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { chromium } = require("playwright");
-const out = "/workspace/playtest/debt-arc";
+const { launchBrowser, gameUrl, outputDir } = require("./environment.cjs");
+
+const out = outputDir("debt-arc");
 fs.mkdirSync(out, { recursive: true });
 
 (async () => {
-  const browser = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
-    args: ["--no-sandbox"],
-  });
+  const browser = await launchBrowser();
   const errors = [];
   try {
     const page = await browser.newPage({
@@ -20,8 +18,8 @@ fs.mkdirSync(out, { recursive: true });
     });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.clock.install();
-    const url = process.env.GAME_TEST_URL || "http://127.0.0.1:3000/";
-    await page.goto(url);
+
+    await page.goto(gameUrl);
     await page.waitForFunction(() => NobodyApp.world.art?.ready);
     const fonts = await page.evaluate(async () => {
       const sample = "Mở sổ nợ. Đối chiếu. Tất toán. Ngày 37.";

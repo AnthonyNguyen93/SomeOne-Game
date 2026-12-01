@@ -1,11 +1,11 @@
 "use strict";
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const { chromium } = require("playwright");
+const { launchBrowser, outputDir } = require("./environment.cjs");
+
 const h = require("./campaign.cjs");
 const workshop = require("./workshop-v2.cjs");
-const out =
-  process.env.GAME_TEST_OUTPUT || "/workspace/setup-validation/campaign";
+const out = outputDir("campaign");
 fs.mkdirSync(out, { recursive: true });
 const driver = {
   vehicle: "owned_bike",
@@ -14,10 +14,7 @@ const driver = {
   money: 3000000,
 };
 (async () => {
-  const b = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
-    args: ["--no-sandbox"],
-  });
+  const b = await launchBrowser();
   h.init(b);
   const results = [];
   try {

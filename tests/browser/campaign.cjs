@@ -1,9 +1,9 @@
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { chromium } = require("playwright");
-const out =
-  process.env.GAME_TEST_OUTPUT || "/workspace/setup-validation/campaign";
+const { launchBrowser, gameUrl, outputDir } = require("./environment.cjs");
+
+const out = outputDir("campaign");
 fs.mkdirSync(out, { recursive: true });
 let browser;
 const results = [],
@@ -17,7 +17,7 @@ async function pageFor(fixture, mobile = false) {
     hasTouch: mobile,
   });
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto("http://127.0.0.1:4175/", { waitUntil: "networkidle" });
+  await p.goto(gameUrl, { waitUntil: "networkidle" });
   if (fixture) {
     await p.evaluate((data) => {
       const s = new NobodySim(data);
@@ -228,11 +228,7 @@ async function shipper(p, expected = "ontime", mode = "broth") {
 }
 if (require.main === module)
   (async () => {
-    browser = await chromium.launch({
-      executablePath: "/usr/bin/chromium",
-      headless: true,
-      args: ["--no-sandbox"],
-    });
+    browser = await launchBrowser();
     // Two uninterrupted Day 1 -> morning Day 3 paths, real world navigation and canvas entry.
     for (const choice of ["accept", "decline"]) {
       const p = await pageFor();

@@ -1,9 +1,9 @@
 "use strict";
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const { chromium } = require("playwright"),
-  h = require("./campaign.cjs");
-const out = process.env.GAME_TEST_OUTPUT || "/workspace/playtest/workshop-qa";
+const { launchBrowser, outputDir } = require("./environment.cjs");
+const h = require("./campaign.cjs");
+const out = outputDir("workshop-qa");
 fs.mkdirSync(out, { recursive: true });
 const capable = {
   money: 3000000,
@@ -271,10 +271,7 @@ async function playShipper(p, wrongParcel = false) {
 }
 if (require.main === module)
   (async () => {
-    const browser = await chromium.launch({
-      executablePath: "/usr/bin/chromium",
-      args: ["--no-sandbox"],
-    });
+    const browser = await launchBrowser();
     h.init(browser);
     const results = [];
     try {

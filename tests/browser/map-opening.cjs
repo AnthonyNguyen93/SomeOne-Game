@@ -2,17 +2,13 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { chromium } = require("playwright");
+const { launchBrowser, gameUrl, outputDir } = require("./environment.cjs");
 
-const url = process.env.GAME_TEST_URL || "http://127.0.0.1:3000/";
-const out = process.env.GAME_TEST_OUTPUT || "/workspace/playtest/map-opening";
+const out = outputDir("map-opening");
 fs.mkdirSync(out, { recursive: true });
 
 (async () => {
-  const browser = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
-    args: ["--no-sandbox"],
-  });
+  const browser = await launchBrowser();
   const errors = [];
   try {
     const page = await browser.newPage({
@@ -22,7 +18,7 @@ fs.mkdirSync(out, { recursive: true });
     });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.clock.install();
-    await page.goto(url);
+    await page.goto(gameUrl);
     await page.waitForFunction(() => NobodyApp.world.art?.ready);
     // Advance the cutscene clock without redrawing the blurred, paused street.
     await page.evaluate(() => {

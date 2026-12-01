@@ -1,18 +1,14 @@
 "use strict";
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const { chromium } = require("playwright");
+const { launchBrowser, bundleUrl, outputDir } = require("./environment.cjs");
+
 const h = require("./campaign.cjs"),
   w = require("./workshop-v2.cjs");
-const url =
-  process.env.GAME_BUNDLE_URL || "http://127.0.0.1:4177/VoDanh-PhoSong.html";
-const out = process.env.GAME_TEST_OUTPUT || "/workspace/playtest/workshop-qa";
+const out = outputDir("workshop-qa");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
-  const b = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
-    args: ["--no-sandbox"],
-  });
+  const b = await launchBrowser();
   h.init(b);
   const p = await b.newPage({ viewport: { width: 1440, height: 1000 } }),
     errors = [],
@@ -22,13 +18,13 @@ fs.mkdirSync(out, { recursive: true });
   p.on("request", (r) => {
     if (
       /^https?:/.test(r.url()) &&
-      r.url() !== url &&
+      r.url() !== bundleUrl &&
       !r.url().endsWith("/favicon.ico")
     )
       external.push(r.url());
   });
   try {
-    await p.goto(url, { waitUntil: "networkidle" });
+    await p.goto(bundleUrl, { waitUntil: "networkidle" });
     await p.waitForFunction(
       () => window.NobodyApp?.world.art?.ready,
     );

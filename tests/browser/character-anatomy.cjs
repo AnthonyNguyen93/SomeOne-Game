@@ -1,13 +1,11 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { chromium } = require("playwright");
+const { launchBrowser, gameUrl } = require("./environment.cjs");
+
 
 (async () => {
-  const browser = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
-    args: ["--no-sandbox"],
-  });
+  const browser = await launchBrowser();
   try {
     const page = await browser.newPage({
       viewport: { width: 844, height: 390 },
@@ -16,7 +14,7 @@ const { chromium } = require("playwright");
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(process.env.GAME_TEST_URL || "http://127.0.0.1:3000/");
+    await page.goto(gameUrl);
     await page.waitForFunction(() => NobodyApp.world.art?.ready);
 
     // Check every decoded frame. A transparent gap at the waist or a detached

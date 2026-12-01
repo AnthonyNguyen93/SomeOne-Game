@@ -37,7 +37,7 @@ def build(output: Path) -> None:
     if re.search(r'<script[^>]+src=|<link[^>]+stylesheet', html):
         raise ValueError('Unbundled external dependency remains')
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(html, encoding='utf-8')
+    output.write_text(html, encoding='utf-8', newline='\n')
     print(f'{output}: {output.stat().st_size:,} bytes; {len(assets)} embedded assets')
 
 

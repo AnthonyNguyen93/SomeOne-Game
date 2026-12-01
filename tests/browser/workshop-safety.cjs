@@ -1,16 +1,14 @@
 "use strict";
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
-const { chromium } = require("playwright");
+const { launchBrowser, outputDir } = require("./environment.cjs");
+
 const h = require("./campaign.cjs"),
   w = require("./workshop-v2.cjs");
-const out = process.env.GAME_TEST_OUTPUT || "/workspace/playtest/workshop-qa";
+const out = outputDir("workshop-qa");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
-  const b = await chromium.launch({
-    executablePath: "/usr/bin/chromium",
-    args: ["--no-sandbox"],
-  });
+  const b = await launchBrowser();
   h.init(b);
   const results = [];
   try {

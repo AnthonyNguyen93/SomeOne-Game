@@ -1,0 +1,7 @@
+{
+  "name": "vo-danh-audio-tools",
+  "private": true,
+  "dependencies": {
+    "espeak-ng": "1.0.2"
+  }
+}
