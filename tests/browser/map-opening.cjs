@@ -1,0 +1,133 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { chromium } = require("playwright");
+
+const url = process.env.GAME_TEST_URL || "http://127.0.0.1:3000/";
+const out = process.env.GAME_TEST_OUTPUT || "/workspace/playtest/map-opening";
+fs.mkdirSync(out, { recursive: true });
+
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: "/usr/bin/chromium",
+    args: ["--no-sandbox"],
+  });
+  const errors = [];
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 667, height: 375 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.clock.install();
+    await page.goto(url);
+    await page.waitForFunction(() => NobodyApp.world.art?.ready);
+    // Advance the cutscene clock without redrawing the blurred, paused street.
+    await page.evaluate(() => {
+      const world = NobodyApp.world;
+      const render = world.render;
+      world.render = function (...args) {
+        if (!NobodyApp.openingFilm) render.apply(this, args);
+      };
+    });
+    const film = page.locator(".opening-film");
+    const caption = film.locator(".opening-caption");
+    assert.match(await caption.innerText(), /đỗ đại học/);
+    assert.ok(
+      await film
+        .locator("img")
+        .evaluateAll((images) =>
+          images.every((image) => image.complete && image.naturalWidth === 768),
+        ),
+    );
+    assert.equal(await page.evaluate(() => NobodyApp.world.paused), true);
+    await page.screenshot({ path: `${out}/opening-phone.png` });
+    await page.keyboard.press("m");
+    assert.ok(await page.locator("#map-modal").isHidden());
+
+    const progress = film.locator("progress");
+    await film.getByRole("button", { name: "Tạm dừng" }).tap();
+    const stopped = await progress.evaluate((node) => node.value);
+    await page.clock.runFor(1000);
+    assert.equal(await progress.evaluate((node) => node.value), stopped);
+    await film.getByRole("button", { name: "Tiếp tục" }).tap();
+    await page.clock.runFor(14500);
+    assert.match(await caption.innerText(), /6 triệu đóng học phí.*15 triệu/);
+    await page.screenshot({ path: `${out}/opening-debt.png` });
+    await page.clock.runFor(14500);
+    assert.match(await caption.innerText(), /Mẹ dúi gói cơm/);
+    await page.clock.runFor(15000);
+    assert.match(await caption.innerText(), /Hà Nội còn 350.000đ/);
+    await film.getByRole("button", { name: "Vào ngõ trọ", exact: true }).tap();
+    assert.equal(
+      await page.evaluate(() => NobodyApp.sim.hasSeenStory("intro_done")),
+      true,
+    );
+    assert.equal(await page.evaluate(() => NobodyApp.world.zoneId), "alley");
+
+    const opener = page.locator("#btn-map");
+    assert.ok(await opener.isVisible());
+    await opener.tap();
+    const modal = page.locator("#map-modal");
+    assert.equal(await modal.locator("[data-map-zone]").count(), 8);
+    assert.equal(
+      await modal
+        .locator('[aria-current="location"]')
+        .getAttribute("data-map-zone"),
+      "alley",
+    );
+    await modal
+      .getByRole("button", { name: "Chợ & Bến Xe", exact: true })
+      .tap();
+    assert.match(
+      await modal.locator("#street-map-fare").innerText(),
+      /0đ.*1 giờ.*-5 thể lực/,
+    );
+    await modal.getByRole("button", { name: "Ghim", exact: true }).tap();
+    assert.equal(
+      await page.evaluate(() => NobodyApp.sim.pinnedDest.zoneId),
+      "market",
+    );
+    await modal.getByRole("button", { name: "Xe buýt", exact: true }).tap();
+    assert.match(
+      await modal.locator("#street-map-fare").innerText(),
+      /7\.000đ/,
+    );
+    assert.ok(
+      await modal
+        .locator("#street-map-go")
+        .evaluate(
+          (button) => button.getBoundingClientRect().bottom <= innerHeight - 3,
+        ),
+    );
+    await page.screenshot({ path: `${out}/map-phone.png` });
+    const money = await page.evaluate(() => NobodyApp.sim.money);
+    await modal.getByRole("button", { name: "Đi tới", exact: true }).tap();
+    await page.clock.runFor(2000);
+    assert.equal(await page.evaluate(() => NobodyApp.world.zoneId), "market");
+    assert.equal(await page.evaluate(() => NobodyApp.sim.money), money - 7000);
+    assert.ok(await modal.isHidden());
+    await page.reload();
+    await page.waitForFunction(() => NobodyApp.world.art?.ready);
+    assert.ok(await film.isHidden());
+    assert.match(await opener.getAttribute("aria-label"), /Khu Chợ/);
+    await page.locator("#btn-quests").tap();
+    await page
+      .getByRole("button", { name: "Xem lại phim mở đầu", exact: true })
+      .tap();
+    assert.match(await caption.innerText(), /đỗ đại học/);
+    await film.getByRole("button", { name: "Quay lại phố", exact: true }).tap();
+    assert.equal(await page.evaluate(() => NobodyApp.world.zoneId), "market");
+    assert.deepEqual(errors, []);
+    console.log(
+      "PASS: opening, pause, captions, completion, replay, map selection, pin, price, travel and persistence on a small phone.",
+    );
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

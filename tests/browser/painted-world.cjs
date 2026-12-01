@@ -98,7 +98,7 @@ fs.mkdirSync(out, { recursive: true });
     await h.dismiss(p);
     results.push({ interaction: "E talks to real NPC beside player" });
     await p.locator("#btn-map").click();
-    assert.equal(await p.locator(".painted-map-scene").count(), 8);
+    assert.equal(await p.locator("[data-map-zone]").count(), 8);
     await p.screenshot({ path: `${out}/map.png`, fullPage: true });
     await p.locator("#map-close").click();
     results.push({ map: "eight illustrated destinations" });

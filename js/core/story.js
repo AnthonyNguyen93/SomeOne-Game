@@ -6,30 +6,14 @@
     return (amount < 0 ? '-' : '') + abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
   }
 
-  const OPENING_SLIDES = [
-    {
-      tag: 'Mở Đầu — Đêm Mưa Bến Xe',
-      title: 'Từ Quê Ra Phố Cổ Tay Trắng',
-      body: 'Minh rời quê lên Hà Nội chỉ còn đúng 350.000đ nhàu nát trong túi và tờ giấy nợ 15.000.000đ cho gia đình. Chủ nợ cho đúng 30 ngày — cứ mỗi cuối tuần (Ngày 7, 14, 21) phải nộp tối thiểu 2.000.000đ.'
-    },
-    {
-      tag: 'Chốn Nương Thân — Ngõ Trọ Bà Tâm',
-      title: 'Từng Bữa Cơm, Từng Giọt Mồ Hôi',
-      body: 'Bà Tâm thương tình cho thuê tạm giường tầng giá 35.000đ/đêm trong ngõ sâu. Muốn trụ lại, Minh phải giữ Thể lực, Độ no, Tinh thần và sự Sạch sẽ — nếu kiệt sức hay quá đói, cơ thể sẽ không thể làm việc tiếp.'
-    },
-    {
-      tag: 'Hướng Đi Sống Còn',
-      title: 'Từ Phố Cổ Đi Lên Bằng Đôi Tay',
-      body: 'Hãy bắt đầu bằng việc hỏi thăm Bà Tâm ngay tại Ngõ Trọ hoặc sang Bãi Xe (Khu 4) thử trông xe máy. Sau ca làm đầu tiên, đừng quên nói chuyện lại với Anh Tuấn ở Bãi Xe!'
-    }
-  ];
+  const DEBT_ORIGIN = 'Dì Liên ứng 9 triệu tiền mổ cổ tay cho mẹ Minh, rồi cho mượn thêm 6 triệu đóng học phí kỳ đầu. Dì cần thu lại vốn nhập hàng trong 30 ngày. Mỗi kỳ ngày 7, 14 và 21 phải trả ít nhất 2 triệu.';
 
   const STORY_BEATS = {
     week1_reminder: {
       id: 'week1_reminder',
       chapter: 'Chương 2 • Hạn Chốt Tuần Đầu',
       title: 'Tiếng Gõ Cửa Nhắc Nợ Ngày 7',
-      body: 'Bà Tâm ghé tai dặn nhỏ: ngày mai là Ngày 7 chốt nợ tuần đầu tiên rồi đấy! Nếu chưa nộp đủ 2.000.000đ trong tuần, bọn đòi nợ sẽ tính thêm 1.000.000đ tiền phạt lãi.\n\n👉 Kiểm tra ngay số còn thiếu ở thanh Nợ phía trên và tới Bảng Tin Sổ Nợ (Khu 1) để nộp kịp!'
+      body: 'Bà Tâm ghé tai dặn nhỏ: ngày mai là Ngày 7 chốt nợ tuần đầu tiên rồi đấy! Nếu chưa nộp đủ 2.000.000đ trong tuần, khoản nợ sẽ cộng thêm 1.000.000đ tiền phạt lãi.\n\n👉 Kiểm tra ngay số còn thiếu ở thanh Nợ phía trên và tới Bảng Tin Sổ Nợ (Khu 1) để nộp kịp!'
     },
     day15_hotpot: {
       id: 'day15_hotpot',
@@ -125,7 +109,7 @@
     if (attempted === 0 && (sim.talkedNpcsToday || []).length === 0) {
       return {
         chapter: 'Chương 1 • Ngày Đầu',
-        objective: 'Hỏi thăm Bà Tâm trong ngõ hoặc sang Khu 4 Bãi Xe thử lượt tập & làm ca đầu tiên.',
+        objective: 'Hỏi Bà Tâm về việc làm đầu tiên, hoặc mở bản đồ sang Phố Bãi Xe thử trông xe.',
         zoneHint: 'alley'
       };
     }
@@ -191,7 +175,7 @@
   }
 
   global.HanoiStory = {
-    OPENING_SLIDES,
+    DEBT_ORIGIN,
     STORY_BEATS,
     getStoryState,
     checkPendingStoryBeat

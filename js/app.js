@@ -43,7 +43,6 @@
       this.elModalTitle = document.getElementById('modal-title');
       this.elModalBody = document.getElementById('modal-body');
       this.elMapModal = document.getElementById('map-modal');
-      this.elMapGrid = document.getElementById('map-grid');
       this.elStoryChapter = document.getElementById('story-chapter');
       this.elStoryObjective = document.getElementById('story-objective');
       this.elPinBadge = document.getElementById('pin-badge');
@@ -144,6 +143,7 @@
         syncAudioBtn();
       });
 
+      this.streetMap = new global.HanoiStreetMap(this);
       this.world.loadAssets((portraits) => {
         this.portraits = portraits;
         this.renderPortrait();
@@ -222,13 +222,25 @@
           this.travelMode = btn.getAttribute('data-travel-mode');
           document.querySelectorAll('[data-travel-mode]').forEach((b) => {
             b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-pressed', String(b === btn));
           });
-          this.renderMapGrid();
+          this.streetMap.render();
         });
       });
 
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'KeyM') {
+        if (e.code === 'Tab') {
+          const mapOpen = this.elMapModal && !this.elMapModal.classList.contains('hidden');
+          const dialog = mapOpen ? this.elMapModal : this.openingFilm ? this.elModal : null;
+          if (dialog) {
+            const buttons = [...dialog.querySelectorAll('button:not([disabled])')].filter(button => button.getClientRects().length);
+            const first = buttons[0], last = buttons[buttons.length - 1];
+            if (!dialog.contains(document.activeElement) || (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+              e.preventDefault();
+              (e.shiftKey ? last : first)?.focus();
+            }
+          }
+        } else if (e.code === 'KeyM' && !e.repeat) {
           const tag = document.activeElement && document.activeElement.tagName;
           if (tag === 'INPUT' || tag === 'TEXTAREA') return;
           if (this.elMapModal && !this.elMapModal.classList.contains('hidden')) {
@@ -237,8 +249,8 @@
             this.openMapModal();
           }
         } else if (e.code === 'Escape') {
-          this.closeModal();
-          this.closeMapModal();
+          if (this.elMapModal && !this.elMapModal.classList.contains('hidden')) this.closeMapModal();
+          else this.closeModal();
         }
       });
 
@@ -325,106 +337,23 @@
     }
 
     openMapModal() {
-      if (!this.elMapModal) return;
-      this.closeModal();
+      if (!this.elMapModal || !this.elMapModal.classList.contains('hidden') ||
+          this.openingFilm || this.sim.activeShift || this.world.transition || this.sim.isGameOver()) return;
+      this.closeModal({ skipAlerts: true });
       this.world.paused = true;
       this.sound?.setActivity('menu');
       const bikeBtn = document.getElementById('btn-mode-bike');
-      if (bikeBtn) {
-        bikeBtn.textContent = this.sim.hasBike() ? '🏍️ Tự lái xe (0đ)' : '🏍️ Xe ôm (20.000đ)';
-      }
-      this.renderMapGrid();
+      if (bikeBtn) bikeBtn.textContent = this.sim.hasBike() ? 'Xe máy' : 'Xe ôm';
       this.elMapModal.classList.remove('hidden');
+      this.streetMap.open();
     }
 
     closeMapModal() {
-      if (this.elMapModal) this.elMapModal.classList.add('hidden');
-      if (this.world) this.world.paused = false;
-      this.sound?.setActivity('street');
-    }
-
-    renderMapGrid() {
-      if (!this.elMapGrid) return;
-      this.elMapGrid.innerHTML = '';
-
-      for (const z of Object.values(Zones.ZONES)) {
-        const isCurrent = z.id === this.world.zoneId;
-        const card = document.createElement('div');
-        card.className = 'map-node' + (isCurrent ? ' current' : '');
-        if (global.HanoiPaintedWorld) {
-          const picture = global.HanoiTimeScenes.imageElement(this.world,z.id,this.sim.hour,'painted-map-scene');
-          picture.loading = 'lazy';
-          card.appendChild(picture);
-        }
-
-        const title = document.createElement('h4');
-        title.textContent = (isCurrent ? '📍 ' : '') + z.name;
-        card.appendChild(title);
-
-        const sub = document.createElement('p');
-        sub.style.fontSize = '11.5px';
-        sub.style.color = '#98a0b2';
-        sub.textContent = z.subtitle;
-        card.appendChild(sub);
-        const neighbor = Npcs.getZoneNpcs(z.id)[0];
-        if(neighbor){const availability=document.createElement('p');availability.className='map-neighbor';availability.textContent=`${neighbor.name.split(' (')[0]} · ${Npcs.visitingHint(neighbor,this.sim.hour)}`;card.appendChild(availability);}
-
-        const spotsDiv = document.createElement('div');
-        spotsDiv.className = 'map-spots';
-        for (const sp of z.spots) {
-          const tag = document.createElement('span');
-          tag.className = 'map-tag';
-          if (sp.jobId && !this.sim.canDoJob(sp.jobId).ok) {
-            tag.classList.add('locked');
-            tag.textContent = `🔒 ${sp.label}`;
-          } else {
-            tag.textContent = sp.label;
-          }
-          spotsDiv.appendChild(tag);
-        }
-        card.appendChild(spotsDiv);
-
-        const isPinned = Boolean(this.sim.pinnedDest && this.sim.pinnedDest.zoneId === z.id);
-        const btnRow = document.createElement('div');
-        btnRow.className = 'mg-actions';
-        btnRow.style.justifyContent = 'stretch';
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn' + (isCurrent ? '' : ' primary');
-        btn.style.flex = '1';
-        if (isCurrent) {
-          btn.textContent = 'Đang đứng tại đây';
-          btn.disabled = true;
-        } else {
-          const plan = Zones.computeTravelCost(this.world.zoneId, z.id, this.travelMode, this.sim);
-          const costPart = plan.cost > 0 ? fmt(plan.cost) : '0đ';
-          const timePart = plan.hours ? `${plan.hours}h` : 'Nhanh';
-          const stamPart = plan.staminaDelta < 0 ? ` · ${plan.staminaDelta} Thể lực` : '';
-          btn.textContent = `Đi tới (${costPart} • ${timePart}${stamPart})`;
-          btn.addEventListener('click', () => this.travelToZone(z.id, this.travelMode));
-        }
-        btnRow.appendChild(btn);
-
-        const pinBtn = document.createElement('button');
-        pinBtn.type = 'button';
-        pinBtn.className = 'btn' + (isPinned ? ' active' : '');
-        pinBtn.textContent = isPinned ? '✖ Bỏ ghim' : '📌 Ghim';
-        pinBtn.addEventListener('click', () => {
-          if (isPinned) {
-            this.sim.setPinnedDest(null);
-          } else {
-            this.sim.setPinnedDest({ zoneId: z.id, spotId: z.spots?.[0]?.id || null, label: z.name });
-          }
-          this.renderMapGrid();
-          this.renderStoryBanner();
-          this.sim.saveToStorage();
-        });
-        btnRow.appendChild(pinBtn);
-        card.appendChild(btnRow);
-
-        this.elMapGrid.appendChild(card);
-      }
+      if (!this.elMapModal || this.elMapModal.classList.contains('hidden')) return;
+      this.elMapModal.classList.add('hidden');
+      this.world.paused = this._isModalOpen();
+      this.sound?.setActivity(this.world.paused ? 'menu' : 'street');
+      this.streetMap.close();
     }
 
     _isModalOpen() {
@@ -518,6 +447,7 @@
       if (this.elClock) this.elClock.textContent = this.sim.getFormattedClock();
       if (this.elWeather && this.sim.getWeatherLabel) this.elWeather.textContent = this.sim.getWeatherLabel();
       if (this.elZone) this.elZone.textContent = z.name;
+      this.streetMap?.updateMini();
       if (this.elMoney) this.elMoney.textContent = fmt(this.sim.money);
       if (this.elDebt) this.elDebt.textContent = fmt(this.sim.debt);
       if (this.elDeadline) {
@@ -705,7 +635,7 @@
         this._modalCleanup();
         this._modalCleanup = null;
       }
-      this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card');
+      this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card', 'intro-modal-card');
       this.world.paused = true;
       this.sound?.setActivity('menu');
       this.elModalTitle.textContent = title;
@@ -714,18 +644,19 @@
       this.elModal.classList.remove('hidden');
     }
 
-    closeModal() {
+    closeModal({ skipAlerts = false } = {}) {
       if (this._modalCleanup) {
         this._modalCleanup();
         this._modalCleanup = null;
       }
       if (this.elModal) {
-        this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card');
+        this.elModal.querySelector('.modal-card')?.classList.remove('minigame-card', 'intro-modal-card');
         this.elModal.classList.add('hidden');
       }
-      if (this.world) this.world.paused = false;
-      this.sound?.setActivity('street');
-      if (!this.sim.isGameOver() && !this._isModalOpen()) {
+      const paused = this._isModalOpen();
+      if (this.world) this.world.paused = paused;
+      this.sound?.setActivity(paused ? 'menu' : 'street');
+      if (!skipAlerts && !this.sim.isGameOver() && !paused) {
         this._maybeShowPendingAlertsOrBeats();
       }
     }
@@ -826,6 +757,10 @@
           info.className = 'modal-note';
           info.textContent = `${this.sim.formatDebtProgressText()} · Tổng nợ còn lại: ${fmt(this.sim.debt)} (Mốc Ngày ${dl.dueDay}).`;
           body.appendChild(info);
+          const note = document.createElement('p');
+          note.className = 'modal-desc';
+          note.textContent = Story?.DEBT_ORIGIN || '';
+          body.appendChild(note);
 
           const customRow = document.createElement('div');
           customRow.className = 'mg-actions';
@@ -1525,6 +1460,7 @@
           <p>${this.sim.formatDebtProgressText()} • Tổng nợ còn: ${fmt(this.sim.debt)} • Mốc tiếp theo: Ngày ${dl.dueDay}</p>
         `;
         body.appendChild(mainGoal);
+        body.appendChild(this._makeBtn('Xem lại phim mở đầu', '', () => this.openOpeningStoryModal()));
 
         const list = document.createElement('div');
         list.className = 'mg-outfit-list';
@@ -1594,7 +1530,7 @@
         TURNAROUND_KING: 'ĐỔI ĐỜI GIỮA LÒNG HÀ NỘI!',
         PROUD_CRAFTSMAN: 'THỢ CỨNG TRỤ CỘT PHỐ CỔ!',
         DEBT_FREE_SURVIVOR: 'TRẢ SẠCH NỢ — TRỤ LẠI THÀNH CÔNG',
-        DEBT_CRUSHED: 'VỠ NỢ — BỊ CHỦ NỢ SIẾT',
+        DEBT_CRUSHED: 'LỠ HAI KỲ TRẢ NỢ',
         HEALTH_COLLAPSE: 'KIỆT SỨC NHẬP VIỆN',
         MOOD_BURNOUT: 'SUY SỤP TINH THẦN',
         TIME_UP_DEBT: 'HẾT HẠN 30 NGÀY'
@@ -1711,53 +1647,20 @@
     }
 
     openOpeningStoryModal() {
-      if (!Story || !Story.OPENING_SLIDES?.length) return;
-      let idx = 0;
-      const slides = Story.OPENING_SLIDES;
-
-      this.openModal('📖 Vô Danh — Đời Phố Cổ', (body) => {
-        const renderSlide = () => {
-          body.innerHTML = '';
-          this._appendPlaceArtwork(body,'alley');
-          const s = slides[idx];
-          const card = document.createElement('div');
-          card.className = 'story-intro-card';
-          card.innerHTML = `
-            <span class="story-intro-tag">${s.tag} (${idx + 1}/${slides.length})</span>
-            <h3 class="story-intro-title">${s.title}</h3>
-            <p class="story-intro-body">${s.body}</p>
-          `;
-          body.appendChild(card);
-
-          const actions = document.createElement('div');
-          actions.className = 'mg-actions';
-          if (idx > 0) {
-            actions.appendChild(this._makeBtn('◀ Quay lại', '', () => {
-              idx--;
-              renderSlide();
-            }));
-          }
-          if (idx < slides.length - 1) {
-            actions.appendChild(this._makeBtn('Tiếp tục ▶', 'primary', () => {
-              idx++;
-              renderSlide();
-            }));
-            actions.appendChild(this._makeBtn('Bỏ qua vào ngõ', '', () => {
-              this.sim.markStorySeen('intro_done');
-              this.sim.saveToStorage();
-              this.closeModal();
-            }));
-          } else {
-            actions.appendChild(this._makeBtn('🚶 Bắt đầu mưu sinh tại Ngõ Trọ', 'primary', () => {
-              this.sim.markStorySeen('intro_done');
-              this.sim.saveToStorage();
-              this.closeModal();
-            }));
-          }
-          body.appendChild(actions);
+      if (!global.HanoiOpeningFilm) return;
+      this.closeMapModal();
+      this.openModal('Vô Danh · Đời Phố Cổ', (body) => {
+        this.elModal.querySelector('.modal-card')?.classList.add('intro-modal-card');
+        const film = global.HanoiOpeningFilm.mount(body, () => this.closeModal(), this.sim.hasSeenStory('intro_done'));
+        this.openingFilm = film;
+        this._modalCleanup = () => {
+          film.dispose();
+          this.openingFilm = null;
+          this.sim.markStorySeen('intro_done');
+          this.sim.saveToStorage();
         };
-        renderSlide();
       });
+      this.elModalBody.querySelector('.opening-controls button')?.focus({ preventScroll: true });
     }
 
     openStoryBeatModal(beat) {

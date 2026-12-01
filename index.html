@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="work-games.css" />
   <link rel="stylesheet" href="painted-ui.css" />
   <link rel="stylesheet" href="mobile-landscape.css" />
+  <link rel="stylesheet" href="street-map-opening.css" />
 </head>
 <body>
   <section id="orientation-gate" class="orientation-gate" hidden role="alertdialog" aria-modal="true" aria-labelledby="orientation-title" tabindex="-1">
@@ -30,7 +31,6 @@
       <div class="hud-actions">
         <button id="btn-home" class="btn" type="button" title="Về phòng trọ nghỉ ngơi">🏠 Về Trọ</button>
         <button id="btn-quests" class="btn" type="button" title="Xem nhiệm vụ & mục tiêu phố cổ">📜 Nhiệm Vụ</button>
-        <button id="btn-map" class="btn primary" type="button">🗺️ Bản Đồ<span class="kb-hint"> [M]</span></button>
         <button id="btn-phone-stats" class="btn phone-stats-button" type="button">Thể trạng</button>
         <button id="btn-hud-tools" class="btn mobile-tools-btn" type="button" aria-expanded="false" aria-controls="hud-utils" title="Âm thanh, toàn màn hình, lưu & phím tắt">⚙️ Tiện ích</button>
         <div id="hud-utils" class="hud-utils">
@@ -86,6 +86,10 @@
     <div class="main-grid">
       <main class="stage-wrap">
         <canvas id="world-canvas" width="1280" height="720" aria-label="Phố cổ Hà Nội"></canvas>
+        <button id="btn-map" class="street-map-toggle" type="button" aria-controls="map-modal" aria-haspopup="dialog" aria-expanded="false" aria-label="Mở bản đồ phố cổ">
+          <canvas id="street-mini-map" width="168" height="82" aria-hidden="true"></canvas>
+          <span>Bản đồ</span>
+        </button>
         <div class="world-controls" aria-label="Điều khiển nhân vật"><button id="world-left" type="button" aria-label="Đi sang trái">←</button><button id="world-interact" type="button">E · Tương tác</button><button id="world-right" type="button" aria-label="Đi sang phải">→</button></div>
         <div class="world-caption"><span id="world-scene-name">Ngõ Trọ Bình Dân</span><span>A D · Di chuyển &nbsp; E · Trò chuyện &nbsp; M · Bản đồ</span></div>
       </main>
@@ -159,18 +163,30 @@
 
   <!-- Hanoi Old Quarter Overview Map Modal [M] -->
   <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
-    <div class="modal-card map-card">
+    <div class="modal-card map-card street-map-card">
       <div class="modal-head">
-        <h3 id="map-modal-title">🗺️ Bản Đồ 36 Phố Phường Hà Nội</h3>
+        <h3 id="map-modal-title">Bản đồ phố cổ</h3>
         <button id="map-close" class="btn" type="button">Đóng ✕</button>
       </div>
-      <div class="map-travel-modes">
-        <span>Chọn phương tiện đi lại:</span>
-        <button class="btn active" data-travel-mode="walk" type="button">🚶 Đi bộ (0đ)</button>
-        <button class="btn" data-travel-mode="bus" type="button">🚌 Xe buýt (7.000đ)</button>
-        <button class="btn" data-travel-mode="bike" type="button" id="btn-mode-bike">🏍️ Xe ôm (20.000đ)</button>
+      <div class="street-map-layout">
+        <div class="street-map-paper">
+          <canvas id="street-map-drawing" width="760" height="372" aria-hidden="true"></canvas>
+          <div id="street-map-places" role="group" aria-label="Chọn điểm đến"></div>
+        </div>
+        <div class="street-map-info">
+          <div id="street-map-destination" aria-live="polite"></div>
+          <div class="map-travel-modes" role="group" aria-label="Phương tiện">
+            <button class="btn active" data-travel-mode="walk" type="button" aria-pressed="true">Đi bộ</button>
+            <button class="btn" data-travel-mode="bus" type="button" aria-pressed="false">Xe buýt</button>
+            <button class="btn" data-travel-mode="bike" type="button" id="btn-mode-bike" aria-pressed="false">Xe ôm</button>
+          </div>
+          <p id="street-map-fare"></p>
+          <div class="street-map-actions">
+            <button id="street-map-go" class="btn primary" type="button">Đi tới</button>
+            <button id="street-map-pin" class="btn" type="button">Ghim</button>
+          </div>
+        </div>
       </div>
-      <div id="map-grid" class="map-grid"></div>
     </div>
   </div>
 
@@ -195,6 +211,8 @@
   <script defer src="js/minigames/work-physical.js"></script>
   <script defer src="js/minigames/work-craft.js"></script>
   <script defer src="js/minigames/work-games.js"></script>
+  <script defer src="js/world/street-map.js"></script>
+  <script defer src="js/opening-film.js"></script>
   <script defer src="js/app.js"></script>
   <script defer src="js/campaign-ui.js"></script>
 </body>

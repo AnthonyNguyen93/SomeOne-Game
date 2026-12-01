@@ -754,50 +754,6 @@ kbd {
   padding-bottom: 4px;
 }
 
-.map-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-@media (max-width: 680px) {
-  .map-grid { grid-template-columns: 1fr; }
-}
-
-.map-node {
-  background: #13161e;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.map-node.current {
-  border-color: var(--gold);
-  background: rgba(229, 184, 105, 0.1);
-}
-
-.map-node h4 {
-  font-size: 13.5px;
-  color: var(--gold);
-}
-
-.map-spots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.map-tag {
-  font-size: 10.5px;
-  background: #202532;
-  color: #cdd4e2;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-.map-tag.locked { color: #ff9c9c; background: rgba(217, 76, 76, 0.14); }
 
 /* M3-A Tier-1 Job Minigames */
 .mg-wrap { display: flex; flex-direction: column; gap: 10px; }

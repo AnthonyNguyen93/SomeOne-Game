@@ -127,7 +127,7 @@
           day: 1,
           hour: 6,
           tone: 'info',
-          text: 'Đặt chân tới bến xe Hà Nội với 350.000đ trong túi và món nợ 15.000.000đ cần trả trong 30 ngày.'
+          text: 'Minh đến Hà Nội nhập học với 350.000đ. Cậu phải trả lại dì Liên 15.000.000đ tiền thuốc thang cho mẹ và học phí trong 30 ngày.'
         }
       ];
     }
@@ -657,8 +657,8 @@
     sendSupportHome() {
       if (this.isGameOver() || this.activeShift || this.campaign.homeSupport || this.money < 1500000) return { ok: false };
       this.campaign.homeSupport = true;
-      this.remember('Minh gửi 1.500.000đ về quê để mẹ khám bệnh, sau khi tự cân đối kỳ nợ.');
-      return this.applyAction({ hours: 0, moneyDelta: -1500000, moodDelta: 15, reputationDelta: 3, logText: 'Mẹ: Mẹ nhận được rồi. Con nhớ chừa tiền ăn ở, đừng làm quá sức.' });
+      this.remember('Minh gửi 1.500.000đ về quê để mẹ tái khám cổ tay, sau khi tự cân đối kỳ nợ.');
+      return this.applyAction({ hours: 0, moneyDelta: -1500000, moodDelta: 15, reputationDelta: 3, logText: 'Mẹ: Mẹ nhận được rồi. Cổ tay đỡ đau nhiều. Con nhớ chừa tiền ăn ở và đi học đều nhé.' });
     }
 
     getEndingReflection() {
@@ -666,7 +666,7 @@
       if (!memories.length && this.stats.shiftsAttempted) memories.push(`Minh đã thử ${this.stats.shiftsAttempted} ca để trụ lại phố cổ.`);
       if (memories.length < 3 && this.keyErrand.status === 'completed_ontime') memories.push('Chị Hoa còn nhớ chùm chìa khóa Minh mang tới trước 10:00.');
       if (memories.length < 3 && this.vehicle === 'owned_bike') memories.push('Chiếc Wave chính chủ là tài sản Minh tự tay gây dựng.');
-      return { line: this.campaign.finale.status === 'completed' ? 'Chị Hoa: Mai ghé quán mới nhé, chị giữ chỗ cho em.' : (this.isVictory() ? 'Minh: Mình đã có một chỗ để quay về sau ca làm.' : 'Minh: Giá như hôm ấy mình dừng lại nhìn kỹ cuốn sổ nợ.'), memories: memories.slice(0, 3), alternative: this.campaign.hotpot === 'work' ? 'Lần sau, thử ở lại nồi lẩu để nghe chuyện Chị Hoa.' : 'Lần sau, thử giữ lời hẹn nước dùng và giúp mở quán mới.' };
+      return { line: this.campaign.finale.status === 'completed' ? 'Chị Hoa: Mai ghé quán mới nhé, chị giữ chỗ cho em.' : (this.isVictory() ? 'Minh gọi về quê: Mẹ ơi, con trả xong nợ rồi. Mai con lại tới giảng đường.' : 'Minh: Giá như hôm ấy mình dừng lại nhìn kỹ cuốn sổ nợ.'), memories: memories.slice(0, 3), alternative: this.campaign.hotpot === 'work' ? 'Lần sau, thử ở lại nồi lẩu để nghe chuyện Chị Hoa.' : 'Lần sau, thử giữ lời hẹn nước dùng và giúp mở quán mới.' };
     }
 
     // ==================== PHASE 2: CHÌA KHÓA ĐỂ QUÊN (KEY ERRAND) ====================
@@ -1462,7 +1462,7 @@
       // Weekly debt checkpoint
       if (CFG.WEEKLY_CHECK_DAYS.includes(this.day) && this.debt > 0) {
         if (this.weeklyPaid >= CFG.WEEKLY_MIN_PAYMENT) {
-          this.addLog(`Chốt nợ tuần (Ngày ${this.day}): Đã đóng đủ ${formatVND(this.weeklyPaid)}. Chủ nợ tạm yên.`, 'good');
+          this.addLog(`Chốt nợ tuần (Ngày ${this.day}): Đã đóng đủ ${formatVND(this.weeklyPaid)}. Dì Liên đã nhận tiền đúng hẹn.`, 'good');
         } else {
           this.campaign.lastDebtFailure = { missing: Math.min(this.debt, CFG.WEEKLY_MIN_PAYMENT - this.weeklyPaid), strike: this.flags.overdueStrikes + 1, cash: this.money };
           this.flags.overdueStrikes++;
@@ -1470,7 +1470,7 @@
           this.mood = clamp(this.mood - 24);
           this.health = clamp(this.health - 12);
           this.addLog(
-            `Trễ hẹn nợ tuần (Ngày ${this.day}), chưa nộp ${formatVND(this.campaign.lastDebtFailure.missing)} dù còn ${formatVND(this.money)} trong túi! Bị phạt lãi ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} và hăm dọa (${this.flags.overdueStrikes}/${CFG.MAX_OVERDUE_STRIKES} cảnh cáo).`,
+            `Trễ hẹn nợ tuần (Ngày ${this.day}), chưa nộp ${formatVND(this.campaign.lastDebtFailure.missing)} dù còn ${formatVND(this.money)} trong túi! Dì Liên phải vay bù vốn. Khoản nợ cộng thêm ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} phí (lỡ ${this.flags.overdueStrikes}/${CFG.MAX_OVERDUE_STRIKES} kỳ).`,
             'danger'
           );
           if (this.flags.overdueStrikes >= CFG.MAX_OVERDUE_STRIKES) {

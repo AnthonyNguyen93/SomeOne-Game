@@ -280,7 +280,7 @@
       },
       {
         id: "home",
-        label: "Gửi mẹ khám bệnh — +15 Tinh thần, +3 Uy tín, một kỷ niệm",
+        label: "Gửi tiền mẹ tái khám — +15 Tinh thần, +3 Uy tín, một kỷ niệm",
         cost: 1500000,
         done: s.campaign.homeSupport,
       },

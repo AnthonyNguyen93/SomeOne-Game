@@ -98,9 +98,11 @@ fs.mkdirSync(out, { recursive: true });
     assert.ok(layout.width <= layout.viewport, JSON.stringify(layout));
     assert.ok(layout.canvasTop <= 300, JSON.stringify(layout));
     assert.equal(await m.locator("#mobile-zone-select").inputValue(), "alley");
-    assert.equal(await m.locator("#btn-map").innerText(), "🗺️ Bản Đồ");
+    assert.equal(await m.locator("#btn-map").innerText(), "Bản đồ");
     await h.dismiss(m);
-    await m.locator("#mobile-zone-select").selectOption("parking_office");
+    await m.locator("#btn-map").tap();
+    await m.getByRole("button", { name: "Phố Bãi Xe", exact: true }).tap();
+    await m.getByRole("button", { name: "Đi tới", exact: true }).tap();
     await m.waitForFunction(
       () =>
         NobodyApp.world.zoneId === "parking_office" &&
@@ -146,7 +148,7 @@ fs.mkdirSync(out, { recursive: true });
     await m.locator("#map-close").click();
     results.push({
       mobile: layout,
-      flow: "new HUD -> zone select -> canvas tap -> practice -> real parking -> noon -> save via drawer -> reload",
+      flow: "corner map -> canvas tap -> practice -> real parking -> noon -> save via drawer -> reload",
       pay: receipt.result.pay,
     });
     assert.deepEqual(h.errors, []);

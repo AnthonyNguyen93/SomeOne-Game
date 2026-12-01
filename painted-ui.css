@@ -380,14 +380,6 @@ body {
   object-fit: contain;
   border-bottom: 1px solid #b29a63;
 }
-.painted-map-scene {
-  width: calc(100% + 22px);
-  height: 100px;
-  margin: -11px -11px 10px;
-  display: block;
-  object-fit: cover;
-  border-bottom: 1px solid #978452;
-}
 .painted-place-scene {
   display: block;
   width: 100%;
@@ -397,29 +389,6 @@ body {
   border: 1px solid #a08b58;
   margin-bottom: 16px;
   border-radius: 3px;
-}
-.map-node {
-  background: #20382b;
-  border-color: #89794f;
-  border-radius: 3px;
-  overflow: hidden;
-}
-.map-node h4 {
-  font:
-    17px Georgia,
-    serif;
-  color: #e6d1a2;
-}
-.map-node.current {
-  border-color: #e3c17b;
-  background: #35432e;
-}
-.map-node p {
-  color: #bac0a6 !important;
-}
-.map-tag {
-  background: #111f1788;
-  color: #d3c8a4;
 }
 .mobile-zone-select,
 .hud-utils {
