@@ -168,7 +168,7 @@
           "#789b8e",
         );
       ctx.fillStyle = "#45695d";
-      ctx.font = "italic 18px Georgia, serif";
+      ctx.font = "italic 18px 'Noto Serif VN', Georgia, serif";
       ctx.fillText("Hồ Hoàn Kiếm", 285, 197);
     }
 
@@ -236,7 +236,7 @@
       ])
         tree(ctx, ...treeData);
       ctx.fillStyle = "#756345";
-      ctx.font = "bold 15px Georgia, serif";
+      ctx.font = "bold 15px 'Noto Serif VN', Georgia, serif";
       ctx.fillText("B", 709, 48);
       path(
         ctx,

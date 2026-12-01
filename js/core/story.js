@@ -6,7 +6,7 @@
     return (amount < 0 ? '-' : '') + abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
   }
 
-  const DEBT_ORIGIN = 'Dì Liên ứng 9 triệu tiền mổ cổ tay cho mẹ Minh, rồi cho mượn thêm 6 triệu đóng học phí kỳ đầu. Dì cần thu lại vốn nhập hàng trong 30 ngày. Mỗi kỳ ngày 7, 14 và 21 phải trả ít nhất 2 triệu.';
+  const DEBT_ORIGIN = 'Dì Liên ứng 9 triệu tiền mổ cổ tay cho mẹ Minh, rồi cho mượn thêm 6 triệu đóng học phí kỳ đầu. Dì cũng đi vay khoản này. Hẹn cuối tháng bị đổi thành nộp từng kỳ từ ngày 7.';
 
   const STORY_BEATS = {
     week1_reminder: {
@@ -98,6 +98,9 @@
         objective: 'Trước 10:00: Sang Khu 3 gặp Chị Hoa (Quán Phở) giao chùm chìa khóa nhận 40.000đ.',
         zoneHint: 'food_street'
       };
+    }
+    if (sim.campaign?.debtArc?.extension && sim.debt > 0) {
+      return { chapter: 'Một kỳ hẹn mới', objective: `Bà Tâm làm chứng cho phần nợ ${formatVND(sim.debt)} đến ngày 37. Có thể nộp thêm tại Sổ nợ đầu ngõ.`, zoneHint: 'alley' };
     }
     if (sim.day >= 25) {
       return {

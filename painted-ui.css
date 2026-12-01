@@ -45,7 +45,7 @@ body {
   display: flex;
   align-items: baseline;
   gap: 9px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Noto Serif VN", Georgia, serif;
 }
 .game-brand strong {
   font-size: 26px;
@@ -58,7 +58,7 @@ body {
 }
 .game-brand small {
   font:
-    9px system-ui,
+    9px "Noto Sans VN", system-ui,
     sans-serif;
   color: #bdae89;
   letter-spacing: 0.13em;
@@ -93,7 +93,7 @@ body {
   color: var(--text);
 }
 .badge-day {
-  font-family: Georgia, serif;
+  font-family: "Noto Serif VN", Georgia, serif;
   font-size: 17px;
   border-right: 1px solid #8a7b52;
 }
@@ -152,7 +152,7 @@ body {
   border-bottom-color: #b89b61;
 }
 .zone-btn {
-  font-family: Georgia, serif;
+  font-family: "Noto Serif VN", Georgia, serif;
   font-size: 15px;
   background: transparent;
   border-color: transparent;
@@ -180,7 +180,7 @@ body {
   color: #453b23;
   background: #8d7a4020;
   border-color: #a48b56;
-  font-family: Georgia, serif;
+  font-family: "Noto Serif VN", Georgia, serif;
 }
 .story-objective-text {
   color: #3c3827;
@@ -223,7 +223,7 @@ body {
   padding: 9px 12px;
   color: #d6c39b;
   font:
-    11px Georgia,
+    11px "Noto Serif VN", Georgia,
     serif;
   border-top: 1px solid #a28c59;
 }
@@ -252,7 +252,7 @@ body {
 }
 .profile-meta h2 {
   font:
-    19px/1.2 Georgia,
+    19px/1.2 "Noto Serif VN", Georgia,
     serif;
   color: #f1dfb5;
   margin-bottom: 7px;
@@ -276,7 +276,7 @@ body {
   content: "THỂ TRẠNG";
   display: block;
   font:
-    16px Georgia,
+    16px "Noto Serif VN", Georgia,
     serif;
   color: #e7d2a1;
   margin-bottom: 15px;
@@ -318,7 +318,7 @@ body {
 .log-card h3 {
   color: #4b3c21;
   font:
-    18px Georgia,
+    18px "Noto Serif VN", Georgia,
     serif;
   border-bottom: 1px solid #9b8350;
   padding-bottom: 9px;
@@ -357,7 +357,7 @@ body {
 }
 .modal-head h3 {
   font:
-    22px Georgia,
+    22px "Noto Serif VN", Georgia,
     serif;
   color: #e3c58a;
 }
@@ -469,7 +469,7 @@ body {
   }
   .badge-day {
     font:
-      13px Georgia,
+      13px "Noto Serif VN", Georgia,
       serif;
   }
   .money-pill,
@@ -499,7 +499,7 @@ body {
     min-width: 54px;
     min-height: 42px;
     font:
-      17px Georgia,
+      17px "Noto Serif VN", Georgia,
       serif;
     border: 1px solid #9a8757;
     color: #ebd6a8;
@@ -567,7 +567,7 @@ body {
   background: #e2ce9e;
   border-color: #9a8250;
   font:
-    12px Georgia,
+    12px "Noto Serif VN", Georgia,
     serif;
 }
 .street-rumor[hidden] {
@@ -585,7 +585,7 @@ body {
 }
 .street-favor > strong {
   font:
-    14px Georgia,
+    14px "Noto Serif VN", Georgia,
     serif;
   letter-spacing: 0.07em;
   display: block;
@@ -609,13 +609,13 @@ body {
 .street-relation {
   color: #d4c18f;
   font:
-    italic 15px Georgia,
+    italic 15px "Noto Serif VN", Georgia,
     serif;
 }
 .sound-mixer {
   position: relative;
   font:
-    12px system-ui,
+    12px "Noto Sans VN", system-ui,
     sans-serif;
 }
 .sound-mixer summary {

@@ -808,11 +808,11 @@
           ctx.textBaseline = "middle";
 
           ctx.fillStyle = "#9aa3b5";
-          ctx.font = "600 15px system-ui, sans-serif";
+          ctx.font = "600 15px 'Noto Sans VN', system-ui, sans-serif";
           ctx.fillText(tr.travelHint, Zones.VIEW_W / 2, Zones.WORLD_H / 2 - 42);
 
           ctx.fillStyle = "#e5b869";
-          ctx.font = "bold 30px Georgia, serif";
+          ctx.font = "bold 30px 'Noto Serif VN', Georgia, serif";
           ctx.fillText(
             dest.name.toUpperCase(),
             Zones.VIEW_W / 2,
@@ -820,7 +820,7 @@
           );
 
           ctx.fillStyle = "#d4ccb8";
-          ctx.font = "14px system-ui, sans-serif";
+          ctx.font = "14px 'Noto Sans VN', system-ui, sans-serif";
           ctx.fillText(dest.subtitle, Zones.VIEW_W / 2, Zones.WORLD_H / 2 + 38);
         }
         ctx.restore();
@@ -837,7 +837,7 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
       ctx.fillStyle = fg;
-      ctx.font = "bold 17px system-ui, sans-serif";
+      ctx.font = "bold 17px 'Noto Sans VN', system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(text, x + w / 2, y + h / 2);
@@ -1120,7 +1120,7 @@
       if (isNear || isPinned) {
         const prefix = isNear ? "[E]" : "📌 Đích ghim:";
         const text = `${prefix} ${sp.label}`;
-        ctx.font = "bold 16px system-ui, sans-serif";
+        ctx.font = "bold 16px 'Noto Sans VN', system-ui, sans-serif";
         const tw = ctx.measureText(text).width + 28;
         ctx.fillStyle =
           isPinned && !isNear
@@ -1165,7 +1165,7 @@
     _drawExitBadge(ctx, edgeX, label, alignRight, isPinnedDir = false) {
       ctx.save();
       const displayLabel = isPinnedDir ? `📌 ${label}` : label;
-      ctx.font = "bold 14.5px system-ui, sans-serif";
+      ctx.font = "bold 14.5px 'Noto Sans VN', system-ui, sans-serif";
       const w = ctx.measureText(displayLabel).width + 26;
       const bx = alignRight ? edgeX - w : edgeX;
       const by = 524;
@@ -1386,7 +1386,7 @@
       const bx = Math.round(st ? st.x : bubble.x);
       const text = bubble.text || "";
       ctx.save();
-      ctx.font = "600 13.5px system-ui, sans-serif";
+      ctx.font = "600 13.5px 'Noto Sans VN', system-ui, sans-serif";
       const maxW = 280;
       const tw = Math.min(maxW + 22, ctx.measureText(text).width + 24);
       const clampedX = Math.max(tw / 2 + 12, Math.min(1280 - tw / 2 - 12, bx));
@@ -1426,7 +1426,7 @@
         x = Math.max(168, Math.min(1112, bubble.x));
       const y = npc.id === "ba_tam" ? 340 : 272;
       ctx.save();
-      ctx.font = "15px Georgia";
+      ctx.font = "15px 'Noto Serif VN', Georgia, serif";
       const words = bubble.text.split(" "),
         lines = [];
       let line = "";

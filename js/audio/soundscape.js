@@ -103,7 +103,8 @@
       this._noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
       const noise = this._noise.getChannelData(0);
       for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
-      this.masterGain.gain.value = this.muted || global.NobodyMobileOrientation?.blocked ? 0 : 0.72;
+      this.masterGain.gain.value =
+        this.muted || global.NobodyMobileOrientation?.blocked ? 0 : 0.72;
       this.started = true;
       this._mix(true);
     }
@@ -124,7 +125,11 @@
           document.addEventListener("visibilitychange", () => {
             if (!this.ctx) return;
             this.masterGain.gain.setTargetAtTime(
-              document.hidden || this.muted || global.NobodyMobileOrientation?.blocked ? 0 : 0.72,
+              document.hidden ||
+                this.muted ||
+                global.NobodyMobileOrientation?.blocked
+                ? 0
+                : 0.72,
               this.ctx.currentTime,
               0.12,
             );
@@ -175,6 +180,7 @@
       if (!this.ctx) return;
       const t = this.ctx.currentTime,
         profile = PROFILES[phase(this.hour)],
+        film = this.activity === "film",
         menu = this.activity === "menu",
         work = this.activity === "work";
       const put = (node, value) =>
@@ -184,16 +190,16 @@
       put(
         this.musicGain,
         (this.levels.music / 100) *
-          (menu ? 0.23 : work ? 0.23 : 0.43) *
+          (film ? 0.32 : menu ? 0.19 : work ? 0.17 : 0.34) *
           (this.hour >= 22 ? 0.7 : 1),
       );
       put(
         this.ambientGain,
-        (this.levels.ambience / 100) * (menu ? 0.23 : 0.62),
+        (this.levels.ambience / 100) * (film ? 0.48 : menu ? 0.31 : 0.64),
       );
       put(this.sfxGain, (this.levels.sfx / 100) * 0.8);
       this.musicFilter.frequency.setTargetAtTime(
-        menu ? 2100 : profile.name === "evening" ? 2900 : 3900,
+        film ? 2000 : menu ? 2100 : profile.name === "evening" ? 2900 : 3900,
         t,
         0.4,
       );
@@ -203,7 +209,21 @@
           this.zoneId === "park" ? 0.045 : this.hour >= 22 ? 0.016 : 0.025,
         );
       if (this._rainGain)
-        put(this._rainGain, this.weather === "rain" ? 0.13 : 0);
+        put(
+          this._rainGain,
+          this.weather === "rain" ||
+            (film &&
+              [
+                "rain_shift",
+                "debt_collector",
+                "debt_call",
+                "debt_overdue",
+              ].includes(this.jobId))
+            ? work
+              ? 0.21
+              : 0.27
+            : 0,
+        );
     }
     _route(source, destination, pan = 0) {
       if (this.ctx.createStereoPanner) {
@@ -366,6 +386,28 @@
         late = this.hour >= 22,
         park = this.zoneId === "park",
         pan = Math.random() * 1.3 - 0.65;
+      if (
+        this.weather === "rain" ||
+        (this.activity === "film" &&
+          [
+            "debt_call",
+            "debt_collector",
+            "debt_overdue",
+            "rain_shift",
+          ].includes(this.jobId))
+      ) {
+        this._noiseVoice(at, 0.12, 0.055, 2100, pan, this.ambientGain);
+        this._noiseVoice(
+          at + 0.19,
+          0.05,
+          0.035,
+          3300,
+          -pan,
+          this.ambientGain,
+          true,
+        );
+        return;
+      }
       if (park && !night) {
         this._tone(at, 2100, 0.15, 0.035, this.ambientGain, 3200, pan);
         this._tone(at + 0.22, 2700, 0.09, 0.025, this.ambientGain, 2300, pan);
@@ -406,12 +448,18 @@
         (typeof document !== "undefined" && document.hidden)
       )
         return;
-      const now = this.ctx.currentTime,
-        profile = PROFILES[phase(this.hour)];
+      const now = this.ctx.currentTime;
+      const film = this.activity === "film";
+      const profile =
+        PROFILES[
+          (film && this.jobId !== "opening") || this.weather === "rain"
+            ? 3
+            : phase(this.hour)
+        ];
       if (this._nextBeat < now - 0.3) this._nextBeat = now + 0.05;
       while (this._nextBeat < now + 0.16) {
         this._musicBeat(this._nextBeat, this._beat++, profile);
-        this._nextBeat += profile.beat;
+        this._nextBeat += profile.beat * (film ? 1.55 : 1);
       }
       if (this._nextAmbient < now + 0.16) {
         this._ambientEvent(Math.max(now + 0.03, this._nextAmbient));
@@ -423,9 +471,17 @@
       this.unlock();
       if (!this.started || this.muted || !this.ctx) return;
       const at = this.ctx.currentTime + 0.006;
+      if (this.activity === "film" && type === "popup") return;
       if (type === "step") {
         const pan = this._stepCount++ % 2 ? 0.1 : -0.1;
-        this._noiseVoice(at, 0.08, 0.13, 650, pan, this.sfxGain);
+        this._noiseVoice(
+          at,
+          this.weather === "rain" ? 0.13 : 0.08,
+          0.13,
+          this.weather === "rain" ? 1460 : 650,
+          pan,
+          this.sfxGain,
+        );
         this._tone(at, 84, 0.06, 0.07, this.sfxGain, 45, pan);
       } else if (["click", "popup"].includes(type)) {
         this._noiseVoice(at, 0.035, 0.09, 1700, 0, this.sfxGain, true);

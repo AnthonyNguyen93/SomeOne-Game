@@ -433,7 +433,7 @@
     const near =
       Math.abs(world.playerX - n.x) < 110 || world.hoveredNpcId === n.id;
     ctx.save();
-    ctx.font = (near ? "600 15px" : "14px") + " Georgia, serif";
+    ctx.font = (near ? "600 15px" : "14px") + " 'Noto Serif VN', Georgia, serif";
     const text = (near ? "E · " : pinned ? "↗ " : "") + n.name,
       width = ctx.measureText(text).width + 24,
       y = foot - height - 36;

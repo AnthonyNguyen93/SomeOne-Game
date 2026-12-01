@@ -23,6 +23,7 @@
       this._outfitPortraitCache = {};
       this.travelMode = 'walk';
       this._modalCleanup = null;
+      this._debtPrompts = new Set();
     }
 
     init() {
@@ -264,6 +265,7 @@
       document.getElementById('btn-reset')?.addEventListener('click', () => {
         this._pendingLodgingOpen = false;
         this._lastWarnKey = null;
+        this._debtPrompts.clear();
         this.sim.reset();
         this.sim.setWorldPosition('alley', 360);
         this.sim.saveToStorage();
@@ -387,6 +389,7 @@
         const st = Story.getStoryState(this.sim);
         if (this.elStoryChapter) this.elStoryChapter.textContent = st.chapter;
         if (this.elStoryObjective) this.elStoryObjective.textContent = st.objective;
+        this.renderDebtHint();
       }
       const pin = this.sim.pinnedDest;
       if (this.elPinBadge && this.elUnpinBtn) {
@@ -415,6 +418,7 @@
           }));
         }); return;
       }
+      if (this.maybeShowDebtFilm()) return;
       // 1. Trigger milestone story beats when reached
       const beat = Story ? Story.checkPendingStoryBeat(this.sim) : null;
       if (beat) {
@@ -761,6 +765,7 @@
           note.className = 'modal-desc';
           note.textContent = Story?.DEBT_ORIGIN || '';
           body.appendChild(note);
+          this.appendDebtArc(body, true);
 
           const customRow = document.createElement('div');
           customRow.className = 'mg-actions';
@@ -955,7 +960,8 @@
             note.className = 'modal-note';
             note.textContent = `Ca tranh 2.0 • Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
-            this._appendActionPreview(body, { hours: job.hours, hungerDelta: -job.hungerCost, staminaDelta: -job.staminaCost }, true);
+            this._appendActionPreview(body, { hours: job.hours, hungerDelta: -job.hungerCost, staminaDelta: -job.staminaCost - this.sim.getShiftConditions(jobId).extraStamina }, true);
+            this.appendShiftRisk(body, jobId);
 
             if ((this.sim.stats.jobCounts[jobId] || 0) >= 3) {
               const q = this.sim.previewJobPay(jobId, 0.96);
@@ -978,7 +984,8 @@
             note.className = 'modal-note';
             note.textContent = `Ca tranh 2.0 • Thời lượng: ${job.hours} tiếng • Lương cơ bản ~${fmt(job.basePay)}/${job.hours}h • Rủi ro: ${job.risk.label}.`;
             body.appendChild(note);
-            this._appendActionPreview(body, { hours: job.hours, hungerDelta: -job.hungerCost, staminaDelta: -job.staminaCost }, true);
+            this._appendActionPreview(body, { hours: job.hours, hungerDelta: -job.hungerCost, staminaDelta: -job.staminaCost - this.sim.getShiftConditions(jobId).extraStamina }, true);
+            this.appendShiftRisk(body, jobId);
             actions.appendChild(this._makeBtn(`💼 Nhận ca ${job.name} (${job.hours}h)`, 'primary', () => {
               const liveGate = this.sim.checkVitalGate('job', jobId);
               if (!liveGate.ok) {
@@ -1077,9 +1084,11 @@
       });
     }
 
-    _launchJobMinigame(runner, jobId, job, mode = 'regular', resuming = false, confirmed = false) {
+    _launchJobMinigame(runner, jobId, job, mode = 'regular', resuming = false, confirmed = false, riskAccepted = false) {
+      if (!resuming && !this.beforeShift(jobId, riskAccepted,
+          accepted => this._launchJobMinigame(runner, jobId, job, mode, false, confirmed, accepted))) return;
       if (!confirmed && !resuming && this.sim.getDebtRolloverWarning(job.hours)) {
-        this._withDebtWarning(job.hours, () => this._launchJobMinigame(runner, jobId, job, mode, false, true));
+        this._withDebtWarning(job.hours, () => this._launchJobMinigame(runner, jobId, job, mode, false, true, riskAccepted));
         return;
       }
       if (!resuming && !this.sim.beginShift(jobId, mode).ok) return;
@@ -1103,6 +1112,7 @@
         return;
       }
       this._modalCleanup = runner.start(jobId, this.elModalBody, { sim: this.sim, sound: this.sound, onComplete: complete });
+      this.appendShiftWeather(this.elModalBody, shift);
       this.sound?.setActivity('work',jobId);
     }
 
@@ -1201,7 +1211,7 @@
       this.elModalBody.innerHTML = '';
 
       const box = document.createElement('div');
-      box.className = `mg-summary-box ${outcome.triggeredRisk || res.fainted ? 'danger' : 'good'}`;
+      box.className = `mg-summary-box ${outcome.triggeredRisk || res.fainted || res.restDays ? 'danger' : 'good'}`;
 
       const title = document.createElement('strong');
       title.textContent = res.fainted
@@ -1221,7 +1231,7 @@
         const payVal = res.pay ?? Math.max(0, res.netMoney ?? 0);
         const fineVal = res.fine ?? 0;
         const netVal = res.netMoney ?? (payVal - fineVal);
-        const injText = res.injuredGained
+        const injText = res.restDays ? `Đau ${res.injury} · nghỉ đến sáng ngày ${this.sim.statuses.workRestUntilDay}` : res.injuredGained
           ? 'Có (Giảm 20% công 2 ngày)'
           : (this.sim.statuses.injured > 0 ? `Đang còn (${this.sim.statuses.injured} ngày)` : 'Không');
 
@@ -1451,7 +1461,6 @@
 
     openQuestsModal() {
       this.openModal('📜 Nhiệm Vụ & Mục Tiêu Phố Cổ', (body) => {
-        this._appendCampaignQuests(body);
         const dl = this.sim.getNextDebtDeadline();
         const mainGoal = document.createElement('div');
         mainGoal.className = 'mg-summary-box good';
@@ -1460,7 +1469,9 @@
           <p>${this.sim.formatDebtProgressText()} • Tổng nợ còn: ${fmt(this.sim.debt)} • Mốc tiếp theo: Ngày ${dl.dueDay}</p>
         `;
         body.appendChild(mainGoal);
+        this.appendDebtArc(body);
         body.appendChild(this._makeBtn('Xem lại phim mở đầu', '', () => this.openOpeningStoryModal()));
+        this._appendCampaignQuests(body);
 
         const list = document.createElement('div');
         list.className = 'mg-outfit-list';
@@ -1538,7 +1549,9 @@
       const endKey = this.sim.flags.ending;
       const oDef = CFG.OUTFIT_DEFS?.[this.sim.outfit];
       const vDef = CFG.VEHICLE_DEFS?.[this.sim.vehicle];
-      this.openModal(titles[endKey] || 'KẾT THÚC', (body) => {
+      const debtEnding = global.NobodyDebtArc.ending(this.sim);
+      this.openModal(debtEnding?.title || titles[endKey] || 'KẾT THÚC', (body) => {
+        if (debtEnding) this.appendStoryCallout(body, debtEnding.title, debtEnding.line);
         this._appendEndingReflection(body);
         const box = document.createElement('div');
         box.className = `mg-summary-box ${this.sim.isVictory() ? 'good' : 'danger'}`;
@@ -1651,7 +1664,7 @@
       this.closeMapModal();
       this.openModal('Vô Danh · Đời Phố Cổ', (body) => {
         this.elModal.querySelector('.modal-card')?.classList.add('intro-modal-card');
-        const film = global.HanoiOpeningFilm.mount(body, () => this.closeModal(), this.sim.hasSeenStory('intro_done'));
+        const film = global.HanoiOpeningFilm.mount(body, () => this.closeModal(), { replay: this.sim.hasSeenStory('intro_done') });
         this.openingFilm = film;
         this._modalCleanup = () => {
           film.dispose();
@@ -1660,6 +1673,7 @@
           this.sim.saveToStorage();
         };
       });
+      this.sound?.setActivity('film', 'opening');
       this.elModalBody.querySelector('.opening-controls button')?.focus({ preventScroll: true });
     }
 

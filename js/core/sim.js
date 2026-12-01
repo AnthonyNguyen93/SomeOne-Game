@@ -71,6 +71,7 @@
 
       this.statuses = {
         injured: 0,      // days remaining; reduces manual pay by 20%
+        workRestUntilDay: 0,
         gamblerRush: 0   // 0..3; drains mood at night if didn't gamble today
       };
 
@@ -179,7 +180,7 @@
         }
       }
       return {
-        dueDay: CFG.MAX_DAYS,
+        dueDay: this.campaign.debtArc?.extension?.dueDay || CFG.MAX_DAYS,
         remainingMin: Math.max(0, this.debt),
         isFinal: true
       };
@@ -575,7 +576,8 @@
       if (mode === 'private' && (jobId !== 'shipper' || this.vehicle !== 'owned_bike' || this.campaign.privateDay === this.day)) return { ok: false, reason: 'UNAVAILABLE' };
       if (mode === 'compact' && (this.stats.jobCounts[jobId] || 0) < 3) return { ok: false, reason: 'NOT_FAMILIAR' };
       const id = ++this.campaign.sequence;
-      this.activeShift = { id, jobId, mode, day: this.day, hour: this.hour };
+      this.activeShift = { id, jobId, mode, day: this.day, hour: this.hour,
+        conditions: this.getShiftConditions(jobId) };
       if (mode === 'broth') this.campaign.broth = { status: 'accepted', day: this.day, dueHour: this.hour + CFG.JOB_DEFS.shipper.hours, result: null, repair: 'none' };
       if (mode === 'finale') this.campaign.finale = { status: 'accepted', day: this.day, deadline: Math.min(30, this.day + 1) };
       this.addLog(`Nhận ca ${CFG.JOB_DEFS[jobId].name} (${({regular:'ca thường',compact:'ca quen rút gọn',broth:'chuyến nước dùng',finale:'mở quán mới',private:'chuyến Wave chính chủ',diagnostic:'chẩn đoán theo nhu cầu khách'})[mode]}) — phiếu #${id}.`, 'info');
@@ -587,7 +589,7 @@
       if (!shift || shift.id !== id) return { ok: false, reason: 'ALREADY_SETTLED' };
       // Remove token before time advancement, so callbacks cannot pay twice.
       this.activeShift = null;
-      const result = this.resolveJobShift(shift.jobId, outcome.performanceRatio, outcome.triggeredRisk, { outcome, mode: shift.mode });
+      const result = this.resolveJobShift(shift.jobId, outcome.performanceRatio, outcome.triggeredRisk, { outcome, mode: shift.mode, conditions: shift.conditions });
       if (!result.ok) { this.activeShift = shift; return result; }
       const neighbor=global.NobodyStreetLife?.recordShift(this,shift.jobId,outcome,result,shift.day);
       if(neighbor)result.neighbor=neighbor;
@@ -899,10 +901,17 @@
     }
 
     // ==================== M1.5: 8 JOBS ELIGIBILITY & RISK ====================
+    getShiftConditions(jobId) {
+      return global.NobodyDebtArc?.conditions(this, jobId) || { rain: false, extraStamina: 0, restDays: 0 };
+    }
+
     canDoJob(jobId) {
       const job = CFG.JOB_DEFS[jobId];
       if (!job) return { ok: false, reasons: ['Công việc không tồn tại.'] };
       const reasons = [];
+      if (this.day < this.statuses.workRestUntilDay) {
+        reasons.push(`Cần dưỡng thương đến sáng ngày ${this.statuses.workRestUntilDay} mới nhận ca được.`);
+      }
       const r = job.req || {};
 
       if (r.health && this.health < r.health) {
@@ -999,7 +1008,17 @@
       const netMoney = pay - fine;
       logText += ` Thực nhận ${formatVND(netMoney)}.`;
       const hygieneDelta = -Math.round((job.hygieneCost || 8) * (outfitDef?.hygieneDrainMult ?? 1));
-      const injuredGained = Boolean(triggeredRisk && job.risk && job.risk.type === 'injury');
+      const fatigue = context.conditions;
+      const restDays = fatigue?.restDays || 0;
+      const injuredGained = Boolean(restDays || (triggeredRisk && job.risk?.type === 'injury'));
+      if (fatigue?.rain) logText += ' Làm ngoài mưa hao thêm 4 thể lực.';
+      if (restDays) {
+        this.statuses.workRestUntilDay = this.day + restDays + 1;
+        this.statuses.injured = Math.max(this.statuses.injured, restDays + 1);
+        healthDelta -= 5;
+        tone = 'danger';
+        logText += ` Quá sức, Minh đau ${fatigue.injury}. Phải nghỉ ca đến sáng ngày ${this.statuses.workRestUntilDay}.`;
+      }
       const skillDelta = { [job.skillKey]: triggeredRisk ? 1 : job.skillGain };
       if (job.secondarySkillKey && job.secondarySkillGain) {
         skillDelta[job.secondarySkillKey] = triggeredRisk ? 1 : job.secondarySkillGain;
@@ -1047,7 +1066,7 @@
         const res = this.applyAction({
           hours: context.outcome?.hours || job.hours,
           moneyDelta: 0,
-          staminaDelta: -job.staminaCost,
+          staminaDelta: -job.staminaCost - (fatigue?.extraStamina || 0),
           hungerDelta: -job.hungerCost,
           hygieneDelta,
           healthDelta,
@@ -1057,7 +1076,7 @@
           logText,
           tone
         });
-        return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained, breakdown: { base: job.basePay, skillMult: Number(skillMult.toFixed(3)), perf, conditionMult, gross: grossBeforeRisk, lost: grossBeforeRisk - pay, fine } };
+        return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained, restDays, injury: fatigue?.injury, breakdown: { base: job.basePay, skillMult: Number(skillMult.toFixed(3)), perf, conditionMult, gross: grossBeforeRisk, lost: grossBeforeRisk - pay, fine } };
       }
 
       if (!triggeredRisk && !context.outcome?.parking?.timedOut && context.outcome?.work?.clean !== false) {
@@ -1069,7 +1088,7 @@
       const res = this.applyAction({
         hours: context.outcome?.hours || job.hours,
         moneyDelta: netMoney,
-        staminaDelta: -job.staminaCost,
+        staminaDelta: -job.staminaCost - (fatigue?.extraStamina || 0),
         hungerDelta: -job.hungerCost,
         hygieneDelta,
         healthDelta,
@@ -1080,7 +1099,7 @@
         tone
       });
 
-      return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained, breakdown: { base: job.basePay, skillMult: Number(skillMult.toFixed(3)), perf, conditionMult, gross: grossBeforeRisk, lost: grossBeforeRisk - pay, fine } };
+      return { ...res, pay, fine, netMoney, triggeredRisk, injuredGained, restDays, injury: fatigue?.injury, breakdown: { base: job.basePay, skillMult: Number(skillMult.toFixed(3)), perf, conditionMult, gross: grossBeforeRisk, lost: grossBeforeRisk - pay, fine } };
     }
 
     // ==================== LOTTERY (LÔ ĐỀ) & FOLK GAMES ====================
@@ -1470,7 +1489,7 @@
           this.mood = clamp(this.mood - 24);
           this.health = clamp(this.health - 12);
           this.addLog(
-            `Trễ hẹn nợ tuần (Ngày ${this.day}), chưa nộp ${formatVND(this.campaign.lastDebtFailure.missing)} dù còn ${formatVND(this.money)} trong túi! Dì Liên phải vay bù vốn. Khoản nợ cộng thêm ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} phí (lỡ ${this.flags.overdueStrikes}/${CFG.MAX_OVERDUE_STRIKES} kỳ).`,
+            `Trễ hẹn nợ tuần (Ngày ${this.day}), chưa nộp ${formatVND(this.campaign.lastDebtFailure.missing)} dù còn ${formatVND(this.money)} trong túi! Người thu nợ tìm tới đầu ngõ. Khoản nợ cộng thêm ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} tiền lãi (lỡ ${this.flags.overdueStrikes}/${CFG.MAX_OVERDUE_STRIKES} kỳ).`,
             'danger'
           );
           if (this.flags.overdueStrikes >= CFG.MAX_OVERDUE_STRIKES) {
@@ -1498,6 +1517,9 @@
             this.flags.ending = 'DEBT_FREE_SURVIVOR';
             this.addLog('Hết 30 ngày: Trả sạch nợ nần cho gia đình, chính thức trụ lại được Hà Nội!', 'good');
           }
+        } else if (this.campaign.debtArc?.extension) {
+          this.flags.ending = 'DEBT_EXTENDED';
+          this.addLog(`Dì Liên và Bà Tâm đã ký lịch mới: trả ${formatVND(this.debt)} còn lại vào ngày 37.`, 'info');
         } else {
           this.flags.ending = 'TIME_UP_DEBT';
           this.addLog(`Hết hạn 30 ngày nhưng vẫn còn nợ ${formatVND(this.debt)}. Chưa thể thoát vòng xoáy nợ nần.`, 'danger');
@@ -1619,7 +1641,7 @@
       }
       if (data.campaign && typeof data.campaign === 'object') {
         if (data.campaign.streetLife && typeof data.campaign.streetLife === 'object') this.campaign.streetLife = JSON.parse(JSON.stringify(data.campaign.streetLife));
-        for (const k of ['sequence', 'privateDay', 'hotpot', 'goal', 'homeSupport']) if (data.campaign[k] !== undefined) this.campaign[k] = data.campaign[k];
+        for (const k of ['sequence', 'privateDay', 'hotpot', 'goal', 'homeSupport', 'debtArc', 'lastDebtFailure']) if (data.campaign[k] !== undefined) this.campaign[k] = data.campaign[k];
         for (const k of ['broth', 'finale']) if (data.campaign[k]) Object.assign(this.campaign[k], data.campaign[k]);
         for (const k of ['receipts', 'memories']) if (Array.isArray(data.campaign[k])) this.campaign[k] = data.campaign[k].slice(-12);
       }

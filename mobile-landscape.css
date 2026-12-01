@@ -18,7 +18,7 @@
 }
 .orientation-brand {
   font:
-    12px Georgia,
+    12px "Noto Serif VN", Georgia,
     serif;
   letter-spacing: 0.13em;
   color: #bda773;
@@ -26,13 +26,13 @@
 }
 .orientation-card h1 {
   font:
-    27px/1.3 Georgia,
+    27px/1.3 "Noto Serif VN", Georgia,
     serif;
   margin-bottom: 18px;
 }
 .orientation-card p:not(.orientation-brand) {
   font:
-    15px/1.65 system-ui,
+    15px/1.65 "Noto Sans VN", system-ui,
     sans-serif;
   margin-bottom: 14px;
   color: #ced0b5;
@@ -52,7 +52,7 @@
   display: grid;
   place-items: center;
   font:
-    46px Georgia,
+    46px "Noto Serif VN", Georgia,
     serif;
   transform: rotate(90deg);
 }
@@ -197,7 +197,7 @@ html[data-phone-landscape="true"] .world-controls button {
   border: 1px solid #c9ae73;
   border-radius: 7px;
   font:
-    22px Georgia,
+    22px "Noto Serif VN", Georgia,
     serif;
 }
 html[data-phone-landscape="true"] #world-left {

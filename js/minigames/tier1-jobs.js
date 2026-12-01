@@ -497,6 +497,7 @@
   }
 
   function mountParkingRealShift(container, finish, callbacks = {}) {
+    const pickupBudget = callbacks.sim?.activeShift?.conditions?.rain ? 10 : 12;
     const saved = callbacks.sim?.activeShift?.progress?.kind === 'parking-v2' ? callbacks.sim.activeShift.progress : null;
     const MODELS = [
       { model: 'Wave Đỏ', color: '#b5332a', icon: '🏍️' },
@@ -562,7 +563,7 @@
     const readyBtn = el('button', 'btn primary', 'Đã nhớ xong — Mở cửa trả xe ▶');
     readyBtn.type = 'button';
     const lookupBtn = el('button', 'btn hidden', 'Tra sổ vé — khách đợi, mất thưởng tốc độ lượt này');
-    const peekBtn = el('button', 'btn hidden', 'Nhìn nhanh biển số — giữ thưởng, bắt đầu 12 giây');
+    const peekBtn = el('button', 'btn hidden', `Nhìn nhanh biển số — giữ thưởng, bắt đầu ${pickupBudget} giây`);
     lookupBtn.type = peekBtn.type = 'button';
     actionRow.append(readyBtn, peekBtn, lookupBtn);
     lookupBtn.addEventListener('click', () => {
@@ -572,12 +573,12 @@
       timerEl.textContent = '⏸ Đọc sổ — không đếm giờ';
       renderGrid(false);
       promptBox.textContent = `Sổ: Vé #${pickupQueue[roundIdx].ticket} — ${pickupQueue[roundIdx].plate}. Đọc xong bấm Tiếp tục; đồng hồ đang dừng.`;
-      peekBtn.textContent = 'Đã đối chiếu — Tiếp tục trả xe (12 giây, không thưởng tốc độ)';
+      peekBtn.textContent = `Đã đối chiếu — Tiếp tục trả xe (${pickupBudget} giây, không thưởng tốc độ)`;
       peekBtn.classList.remove('hidden'); lookupBtn.classList.add('hidden'); saveProgress();
     });
     peekBtn.addEventListener('click', () => {
       if (ended || phase !== 'read') return;
-      phase = 'pickup'; timeLeft = 12; timerEl.textContent = '⏱ 12s';
+      phase = 'pickup'; timeLeft = pickupBudget; timerEl.textContent = `⏱ ${pickupBudget}s`;
       peekBtn.classList.add('hidden'); lookupBtn.classList.remove('hidden');
       promptBox.textContent = `Khách ${roundIdx + 1}/3: vé ${roundIdx === 1 ? 'mờ — biển ' + pickupQueue[roundIdx].plate : '#' + pickupQueue[roundIdx].ticket}`;
       renderGrid( !lookedUp ); saveProgress();
@@ -619,7 +620,8 @@
         return;
       }
       phase = 'pickup';
-      timeLeft = restoring ? Math.max(0, saved.timeLeft) : 12.0;
+      timeLeft = restoring ? Math.max(0, saved.timeLeft) : pickupBudget;
+      timerEl.textContent = `⏱ ${Math.ceil(timeLeft)}s`;
       if (!restoring) lookedUp = false;
       lookupBtn.classList.remove('hidden');
       const guest = pickupQueue[roundIdx];
@@ -631,8 +633,8 @@
       if (roundIdx === 1) {
         phase = 'read';
         timerEl.textContent = '⏸ Đọc vé mờ — không đếm giờ';
-        promptBox.textContent = `Vé phấn bị mưa nhòe. Khách nhớ đầy đủ biển ${guest.plate}. Đối chiếu biển trên xe; chưa đếm giờ để bạn đọc.`;
-        peekBtn.textContent = 'Nhìn nhanh biển số — giữ thưởng, bắt đầu 12 giây';
+        promptBox.textContent = `${pickupBudget === 10 ? 'Vé phấn bị mưa nhòe.' : 'Số trên vé phấn đã mờ.'} Khách nhớ đầy đủ biển ${guest.plate}. Đối chiếu biển trên xe; chưa đếm giờ để bạn đọc.`;
+        peekBtn.textContent = `Nhìn nhanh biển số — giữ thưởng, bắt đầu ${pickupBudget} giây`;
         peekBtn.classList.remove('hidden');
       }
       renderGrid(!lookedUp); saveProgress();

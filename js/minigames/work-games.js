@@ -87,14 +87,14 @@
       started: false,
       paused: false,
       elapsed: 0,
-      budget: {
+      budget: ({
         scrap: 70,
         flyer: 65,
         mason: 65,
         waiter: 65,
         barista: 100,
         mechanic: 110,
-      }[jobId],
+      }[jobId] || 65) - (sim.activeShift?.conditions?.rain ? 8 : 0),
       stage: "choose",
       round: 0,
       completed: 0,

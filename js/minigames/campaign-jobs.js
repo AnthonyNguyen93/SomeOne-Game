@@ -300,7 +300,7 @@
       }
       state.player = { r, c };
       state.steps++;
-      state.elapsed += 1;
+      state.elapsed += shift.conditions?.rain ? 1.35 : 1;
       if (jams.has(k)) {
         state.elapsed += 4 + (state.cargo === "fast" ? 2 : 0);
         if (state.cargo === "fast")

@@ -11,25 +11,25 @@ def build(output: Path) -> None:
     html = (root / 'index.html').read_text(encoding='utf-8')
     assets = {}
 
-    def inline_images(source):
+    def inline_assets(source):
         def image_literal(asset):
             relative = asset[2]
             if relative not in assets:
                 payload = base64.b64encode((root / relative).read_bytes()).decode('ascii')
                 extension = Path(relative).suffix.lower()
-                mime = {'.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg'}[extension]
+                mime = {'.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff': 'font/woff'}[extension]
                 assets[relative] = 'data:' + mime + ';base64,' + payload
             return asset[1] + assets[relative] + asset[1]
-        return re.sub(r'''(['"])(assets/[^'"]+\.(?:jpg|png|webp))\1''', image_literal, source)
+        return re.sub(r'''(['"])(assets/[^'"]+\.(?:jpg|png|webp|woff))\1''', image_literal, source)
 
     def stylesheet(match):
         css = (root / match[1]).read_text(encoding='utf-8')
-        return '<style>\n' + inline_images(css) + '\n</style>'
+        return '<style>\n' + inline_assets(css) + '\n</style>'
 
     def script(match):
         source = (root / match[1]).read_text(encoding='utf-8')
 
-        source = inline_images(source)
+        source = inline_assets(source)
         return '<script>\n' + source.replace('</script', '<\\/script') + '\n</script>'
 
     html = re.sub(r'<link rel="stylesheet" href="([^"]+)"\s*/>', stylesheet, html)
@@ -38,7 +38,7 @@ def build(output: Path) -> None:
         raise ValueError('Unbundled external dependency remains')
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding='utf-8')
-    print(f'{output}: {output.stat().st_size:,} bytes; {len(assets)} embedded images')
+    print(f'{output}: {output.stat().st_size:,} bytes; {len(assets)} embedded assets')
 
 
 if __name__ == '__main__':

@@ -16,12 +16,22 @@
       start: 6.8,
       end: 21.5,
       origin: "56% 40%",
+      rain: true,
       tilt: 1,
+    },
+    {
+      picture: "assets/opening/debt-call.webp",
+      place: "Trước chuyến xe · Đêm mưa",
+      start: 21.5,
+      end: 28.5,
+      origin: "60% 35%",
+      tilt: 1,
+      rain: true,
     },
     {
       picture: "assets/opening/farewell.webp",
       place: "Đường làng · Chuyến xe sớm",
-      start: 21.5,
+      start: 28.5,
       end: 34.5,
       origin: "50% 42%",
       tilt: -1,
@@ -46,11 +56,11 @@
     ],
     [
       13.8,
-      "Dì cho Minh mượn thêm 6 triệu đóng học phí kỳ đầu. Cả 15 triệu là vốn nhập hàng của dì.",
+      "Dì cho Minh mượn thêm 6 triệu đóng học phí kỳ đầu. Dì dặn Minh cứ lo nhập học, cuối tháng tính chuyện trả.",
     ],
     [
       21.5,
-      "Dì cần thu lại vốn trong 30 ngày. Ngày 7, 14 và 21, Minh phải gửi ít nhất 2 triệu mỗi kỳ.",
+      "Đêm ấy Minh nghe dì nói qua điện thoại. Dì đã vay nặng lãi cả 15 triệu. Bên cho vay vừa đòi kỳ đầu sớm hơn lời dì hẹn.",
     ],
     [
       28.5,
@@ -61,7 +71,6 @@
       "Tới Hà Nội còn 350.000đ. Minh tìm đến ngõ trọ của Bà Tâm để thuê chỗ ngủ và hỏi việc làm.",
     ],
   ];
-  const DURATION = SCENES.at(-1).end;
 
   function element(tag, className, text = "") {
     const result = document.createElement(tag);
@@ -77,11 +86,11 @@
     return result;
   }
 
-  function atmosphere(ctx, scene, t) {
+  function atmosphere(ctx, raining, t) {
     const { width, height } = ctx.canvas;
     ctx.clearRect(0, 0, width, height);
-    if (scene === 1) {
-      // Rain moves behind the glass at the top of the clinic.
+    if (raining) {
+      // Keep the rain behind the subtitle area.
       ctx.save();
       ctx.beginPath();
       ctx.rect(width * 0.46, 0, width * 0.54, height * 0.38);
@@ -126,10 +135,34 @@
     }
   }
 
-  function mount(body, onFinish, replay) {
+  function mount(
+    body,
+    onFinish,
+    {
+      replay = false,
+      chapter = null,
+      onDismiss = null,
+      finishLabel = "Ghi nhớ manh mối",
+    } = {},
+  ) {
+    const scenes = chapter
+      ? [
+          {
+            picture: chapter.picture,
+            place: chapter.place,
+            start: 0,
+            end: chapter.duration,
+            origin: "50% 44%",
+            tilt: 1,
+            rain: chapter.rain,
+          },
+        ]
+      : SCENES;
+    const captions = chapter ? chapter.captions : CAPTIONS;
+    const duration = scenes.at(-1).end;
     const film = element("div", "opening-film");
     const stage = element("div", "opening-stage");
-    const images = SCENES.map((scene) => {
+    const images = scenes.map((scene) => {
       const image = element("img", "opening-picture");
       image.src = scene.picture;
       image.alt = "";
@@ -160,16 +193,21 @@
       "(prefers-reduced-motion: reduce)",
     ).matches;
     const controls = element("div", "opening-controls");
-    const exitLabel = replay ? "Quay lại phố" : "Bỏ qua vào ngõ";
+    const exitLabel = chapter
+      ? finishLabel
+      : replay
+        ? "Quay lại phố"
+        : "Bỏ qua vào ngõ";
     const progress = element("progress", "opening-progress");
-    progress.max = DURATION;
+    progress.max = duration;
     progress.value = 0;
-    progress.setAttribute("aria-label", "Tiến độ phim mở đầu");
+    progress.setAttribute("aria-label", "Tiến độ phim");
     const playback = button("Tạm dừng", () => {
       if (finished) {
         elapsed = 0;
         finished = false;
         exit.textContent = exitLabel;
+        exit.disabled = Boolean(chapter);
       } else {
         paused = !paused;
       }
@@ -177,22 +215,34 @@
       previous = null;
     });
     const exit = button(exitLabel, onFinish, true);
-    controls.append(playback, progress, exit);
+    exit.disabled = Boolean(chapter);
+    controls.append(playback, progress);
+    if (onDismiss) controls.append(button("Để sau", onDismiss));
+    controls.append(exit);
     film.append(stage, controls);
     body.appendChild(film);
 
     function paint() {
-      const sceneIndex = SCENES.findLastIndex(
+      const sceneIndex = scenes.findLastIndex(
         (scene) => elapsed >= scene.start,
       );
-      const lineIndex = CAPTIONS.findLastIndex(([start]) => elapsed >= start);
-      const scene = SCENES[sceneIndex];
+      const lineIndex = captions.findLastIndex(([start]) => elapsed >= start);
+      const scene = scenes[sceneIndex];
       if (sceneIndex !== currentScene) {
         place.textContent = scene.place;
         currentScene = sceneIndex;
       }
       if (lineIndex !== currentCaption) {
-        caption.textContent = CAPTIONS[lineIndex][1];
+        const line = captions[lineIndex][1];
+        const clue = chapter?.clue;
+        const start = clue ? line.indexOf(clue) : -1;
+        if (start >= 0)
+          caption.replaceChildren(
+            line.slice(0, start),
+            element("mark", "opening-clue", clue),
+            line.slice(start + clue.length),
+          );
+        else caption.textContent = line;
         currentCaption = lineIndex;
       }
       const local = elapsed - scene.start;
@@ -206,12 +256,13 @@
         }
       });
       title.style.opacity =
-        sceneIndex === SCENES.length - 1
+        !chapter && sceneIndex === scenes.length - 1
           ? reduced
             ? 1
             : String(Math.min(1, local / 1.4))
           : "0";
-      if (!reduced) atmosphere(ctx, sceneIndex, local);
+      if (!reduced)
+        atmosphere(ctx, chapter ? Boolean(chapter.rain) : scene.rain, local);
       progress.value = elapsed;
     }
 
@@ -225,13 +276,18 @@
         const art = images[Math.max(0, currentScene)];
         if (art.complete && previous !== null)
           elapsed = Math.min(
-            DURATION,
+            duration,
             elapsed + Math.min(0.08, (now - previous) / 1000),
           );
-        if (elapsed >= DURATION) {
+        if (elapsed >= duration) {
           finished = true;
           playback.textContent = "Xem lại";
-          exit.textContent = replay ? "Quay lại phố" : "Vào ngõ trọ";
+          exit.disabled = false;
+          exit.textContent = chapter
+            ? finishLabel
+            : replay
+              ? "Quay lại phố"
+              : "Vào ngõ trọ";
         }
         paint();
       }

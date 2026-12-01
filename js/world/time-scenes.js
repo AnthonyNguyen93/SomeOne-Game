@@ -111,14 +111,14 @@
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.fillStyle = "#eddbac";
-    ctx.font = "22px Georgia";
+    ctx.font = "22px 'Noto Serif VN', Georgia, serif";
     ctx.fillText(
       `${String(notice.hour).padStart(2, "0")}:00 · ${p.title}`,
       640,
       55,
     );
     ctx.fillStyle = "#cbd1b8";
-    ctx.font = "14px Georgia";
+    ctx.font = "14px 'Noto Serif VN', Georgia, serif";
     ctx.fillText(p.line, 640, 82);
     ctx.restore();
   }
