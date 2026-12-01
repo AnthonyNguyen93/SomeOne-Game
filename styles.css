@@ -94,6 +94,21 @@ html, body {
   gap: 8px;
 }
 
+.hud-utils-head {
+  display: none;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  padding: 6px;
+  background: #20372b;
+  border-bottom: 1px solid #b49a65;
+}
+.hud-utils-head .btn { min-height: 44px; }
+
 .mobile-tools-btn,
 .mobile-shortcuts-note,
 .mobile-zone-row {
@@ -414,6 +429,7 @@ kbd {
     border-radius: 7px;
   }
   .hud-utils.open { display: grid; }
+  .hud-utils-head { display: flex; }
   .mobile-shortcuts-note {
     display: block;
     grid-column: 1 / -1;

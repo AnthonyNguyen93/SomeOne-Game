@@ -147,7 +147,7 @@ html[data-phone-landscape="true"] .hud-utils {
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: 40;
   max-height: calc(100dvh - 85px);
   overflow: auto;
   padding: 10px;
@@ -157,6 +157,13 @@ html[data-phone-landscape="true"] .hud-utils {
 html[data-phone-landscape="true"] .hud-utils.open {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+html[data-phone-landscape="true"] .hud-utils-head { display: flex; }
+html[data-phone-landscape="true"] .sound-mixer { grid-column: 1 / -1; }
+html[data-phone-landscape="true"] .sound-mixer-panel {
+  position: static;
+  width: 100%;
+  margin-top: 6px;
 }
 html[data-phone-landscape="true"] .main-grid {
   flex: 1;

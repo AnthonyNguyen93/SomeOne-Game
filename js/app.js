@@ -209,10 +209,17 @@
       });
 
       this.elMobileToolsBtn?.addEventListener('click', () => {
-        if (!this.elHudUtils) return;
-        const open = this.elHudUtils.classList.toggle('open');
-        this.elMobileToolsBtn.setAttribute('aria-expanded', String(open));
-        this.elMobileToolsBtn.classList.toggle('active', open);
+        this._setHudToolsOpen(!this.elHudUtils?.classList.contains('open'), { restoreFocus: true });
+      });
+
+      document.getElementById('btn-hud-tools-close')?.addEventListener('click', () => {
+        this._setHudToolsOpen(false, { restoreFocus: true });
+      });
+      document.addEventListener('click', (event) => {
+        if (this.elHudUtils?.classList.contains('open') &&
+            !this.elHudUtils.contains(event.target) && !this.elMobileToolsBtn?.contains(event.target)) {
+          this._setHudToolsOpen(false);
+        }
       });
 
       document.getElementById('btn-map')?.addEventListener('click', () => this.openMapModal());
@@ -242,7 +249,7 @@
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Tab') {
           const mapOpen = this.elMapModal && !this.elMapModal.classList.contains('hidden');
-          const dialog = mapOpen ? this.elMapModal : this._isModalOpen() ? this.elModal : null;
+          const dialog = this.elHudUtils?.classList.contains('open') ? this.elHudUtils : mapOpen ? this.elMapModal : this._isModalOpen() ? this.elModal : null;
           if (dialog) {
             const buttons = [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex="0"]')].filter(button => button.getClientRects().length);
             const first = buttons[0], last = buttons[buttons.length - 1];
@@ -260,6 +267,10 @@
             this.openMapModal();
           }
         } else if (e.code === 'Escape') {
+          if (this.elHudUtils?.classList.contains('open')) {
+            this._setHudToolsOpen(false, { restoreFocus: true });
+            return;
+          }
           if (this.elMapModal && !this.elMapModal.classList.contains('hidden')) this.closeMapModal();
           else this.closeModal();
         }
@@ -348,9 +359,25 @@
       }
     }
 
+    _setHudToolsOpen(open, { restoreFocus = false } = {}) {
+      if (!this.elHudUtils || !this.elMobileToolsBtn) return;
+      this.elHudUtils.classList.toggle('open', open);
+      this.elMobileToolsBtn.setAttribute('aria-expanded', String(open));
+      this.elMobileToolsBtn.classList.toggle('active', open);
+      this.elMobileToolsBtn.textContent = open ? '✕ Đóng tiện ích' : '⚙️ Tiện ích';
+      if (open) {
+        document.getElementById('btn-hud-tools-close')?.focus({ preventScroll: true });
+      } else {
+        this.elHudUtils.querySelectorAll('details').forEach(details => { details.open = false; });
+        this.elHudUtils.scrollTop = 0;
+        if (restoreFocus) this.elMobileToolsBtn.focus({ preventScroll: true });
+      }
+    }
+
     openMapModal() {
       if (!this.elMapModal || !this.elMapModal.classList.contains('hidden') ||
           this.openingFilm || this.sim.activeShift || this.world.transition || this.sim.isGameOver()) return;
+      this._setHudToolsOpen(false);
       this.closeModal({ skipAlerts: true });
       this.world.paused = true;
       this.sound?.setActivity('menu');
@@ -644,6 +671,7 @@
     }
 
     openModal(title, builder) {
+      this._setHudToolsOpen(false);
       if (!this.elModal || !this.elModalBody) return;
       if (this._modalCleanup) {
         this._modalCleanup();
