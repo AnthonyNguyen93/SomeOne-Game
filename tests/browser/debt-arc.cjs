@@ -176,6 +176,14 @@ fs.mkdirSync(out, { recursive: true });
     assert.equal(conditions.restDays, 2);
     await page.getByRole("button", { name: /Đã nhớ xong/ }).tap();
     assert.match(await page.locator(".mg-header").innerText(), /10s/);
+    const inView = (selector) => page.locator(selector).evaluateAll((items) =>
+      items.length > 0 && items.every((item) => {
+        const rect = item.getBoundingClientRect();
+        const modal = item.closest(".modal-card").getBoundingClientRect();
+        return rect.top >= Math.max(0, modal.top) && rect.bottom <= Math.min(innerHeight, modal.bottom);
+      }),
+    );
+    assert.equal(await inView(".mg-header, .mg-bike-card"), true);
     await page.screenshot({ path: out + "/ca-mua.png" });
     assert.deepEqual(errors, []);
     console.log(

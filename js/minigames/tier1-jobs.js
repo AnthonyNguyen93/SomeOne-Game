@@ -611,6 +611,7 @@
       phase = 'pickup';
       readyBtn.classList.add('hidden');
       phaseEl.textContent = '🔑 Pha 2: Giờ tan tầm trả xe';
+      feedback.textContent = 'Chọn đúng xe theo vé hoặc tra sổ khi cần.';
       nextCustomer();
     }
 

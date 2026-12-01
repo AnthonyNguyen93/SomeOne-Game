@@ -272,12 +272,38 @@ html[data-phone-landscape="true"] .phone-work-layout .work-action .work-prop {
 html[data-phone-landscape="true"] .phone-work-layout .work-glass {
   height: 118px;
 }
+html[data-phone-landscape="true"] .minigame-card:has(.work-scene[data-job="parking"]) {
+  padding: 6px;
+  gap: 4px;
+}
+html[data-phone-landscape="true"] .work-scene[data-job="parking"] .work-content {
+  padding: 8px;
+}
+html[data-phone-landscape="true"] .work-scene[data-job="parking"] .mg-wrap {
+  gap: 6px;
+}
 html[data-phone-landscape="true"] .mg-parking-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+html[data-phone-landscape="true"] .mg-bike-card {
+  padding: 5px;
+  gap: 2px;
+  min-width: 0;
+}
+html[data-phone-landscape="true"] .mg-bike-plate {
+  font-size: 12px;
+}
+html[data-phone-landscape="true"] .mg-bike-badge {
+  padding-inline: 4px;
 }
 html[data-phone-landscape="true"] .mg-bike-card .work-prop {
-  width: 50px;
-  height: 50px;
+  width: 36px;
+  height: 36px;
+}
+html[data-phone-landscape="true"] .work-parking-lane .work-prop {
+  width: 38px;
+  height: 38px;
 }
 @media (max-width: 700px) {
   html[data-phone-landscape="true"] .badge-zone {
