@@ -109,7 +109,7 @@ test('M2.5: Camera scrolls smoothly across wide zones and transitions cleanly to
     }
     assert.ok(world.cameraX > 0, 'Camera should scroll right along 1920px zone');
 
-    for (let i = 0; i < 300 && world.zoneId === '_wide_test'; i++) {
+    for (let i = 0; i < 600 && world.zoneId === '_wide_test'; i++) {
       world.step(1 / 60);
     }
     assert.strictEqual(world.zoneId, 'night_alley');

@@ -39,34 +39,154 @@
     ctx.drawImage(image, -width * 0.5, -4, width, length + 8);
     ctx.restore();
   }
-  function leg(ctx, parts, phase, front, hipY) {
-    const t = (phase + (front ? 0 : 0.5)) % 1,
-      stance = t < 0.5;
-    const progress = stance ? t * 2 : (t - 0.5) * 2;
-    const ankleX = stance ? 48 - progress * 96 : -48 + progress * 96,
-      ankleY = -8 - (stance ? 0 : Math.sin(progress * Math.PI) * 11),
-      hipX = front ? 4 : -3;
-    const dx = ankleX - hipX,
-      dy = ankleY - hipY,
-      extension = stance ? (Math.hypot(dx, dy) + 0.8) / 131 : 1,
-      L1 = 64 * extension,
-      L2 = 67 * extension,
-      d = Math.min(L1 + L2 - 0.1, Math.hypot(dx, dy));
+  function solveLeg(hip, target, upper, lower) {
+    const dx = target.x - hip.x;
+    let dy = target.y - hip.y;
+    if (Math.hypot(dx, dy) < 0.001) dy = 0.001;
+    const raw = Math.max(0.001, Math.hypot(dx, dy));
+    const d = Math.max(
+      Math.abs(upper - lower) + 0.001,
+      Math.min(upper + lower - 0.001, raw),
+    );
+    const ankle = { x: hip.x + (dx * d) / raw, y: hip.y + (dy * d) / raw };
     const angle =
       Math.atan2(dx, dy) +
       Math.acos(
-        Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))),
+        Math.max(
+          -1,
+          Math.min(
+            1,
+            (upper * upper + d * d - lower * lower) / (2 * upper * d),
+          ),
+        ),
       );
-    const kx = hipX + Math.sin(angle) * L1,
-      ky = hipY + Math.cos(angle) * L1,
-      shin = Math.atan2(ankleX - kx, ankleY - ky);
-    segment(ctx, parts[front ? 8 : 5], hipX, hipY, angle, L1, 31);
-    segment(ctx, parts[front ? 9 : 6], kx, ky, shin, L2, 25);
+    const knee = {
+      x: hip.x + Math.sin(angle) * upper,
+      y: hip.y + Math.cos(angle) * upper,
+    };
+    return {
+      hip,
+      knee,
+      ankle,
+      upperAngle: angle,
+      lowerAngle: Math.atan2(ankle.x - knee.x, ankle.y - knee.y),
+    };
+  }
+  function sampleGait(phase, config = {}) {
+    const cfg = {
+      upper: 58,
+      lower: 64,
+      hipY: -130,
+      amplitude: 38,
+      lift: 7,
+      frontHip: 4,
+      backHip: -3,
+      ...config,
+    };
+    const smooth = (x) => x * x * (3 - 2 * x);
+    function foot(front) {
+      const t = (((phase + (front ? 0 : 0.5)) % 1) + 1) % 1;
+      const stance = t < 0.5,
+        p = stance ? t * 2 : t * 2 - 1;
+      // Swing starts and ends with zero world velocity, matching the planted foot.
+      const swing = -4 * p * p * p + 6 * p * p - p;
+      const x = stance
+        ? cfg.amplitude * (1 - 2 * p)
+        : cfg.amplitude * (2 * swing - 1);
+      const angle = stance
+        ? p < 0.2
+          ? -0.12 * (1 - smooth(p / 0.2))
+          : p > 0.75
+            ? 0.16 * smooth((p - 0.75) / 0.25)
+            : 0
+        : 0.16 * (1 - p) - 0.12 * p - 0.08 * Math.sin(p * Math.PI);
+      const sole = cfg.sole
+        ? cfg.sole(front, angle)
+        : Math.max(-11 * Math.sin(angle), 25 * Math.sin(angle)) +
+          9 * Math.cos(angle);
+      const lift = stance ? 0 : cfg.lift * Math.sin(p * Math.PI) ** 2;
+      return { front, stance, x, y: -sole - lift, angle, sole };
+    }
+    const front = foot(true),
+      back = foot(false),
+      planted = front.stance ? front : back;
+    const root = { x: Math.sin(phase * TAU) * 0.8, y: 0 };
+    const offset = planted.front ? cfg.frontHip : cfg.backHip;
+    const dx = planted.x - root.x - offset;
+    const reach = (cfg.upper + cfg.lower) * 0.992;
+    root.y =
+      planted.y - cfg.hipY - Math.sqrt(Math.max(1, reach * reach - dx * dx));
+    const legs = [back, front].map((f) => ({
+      ...f,
+      ...solveLeg(
+        {
+          x: root.x + (f.front ? cfg.frontHip : cfg.backHip),
+          y: root.y + cfg.hipY,
+        },
+        { x: f.x, y: f.y },
+        cfg.upper,
+        cfg.lower,
+      ),
+    }));
+    return { root, legs };
+  }
+  function shoeProfile(image, width, height) {
+    const data = image
+        .getContext("2d")
+        .getImageData(0, 0, image.width, image.height).data,
+      edge = [];
+    for (let y = 0; y < image.height; y++) {
+      let lo = image.width,
+        hi = -1;
+      for (let x = 0; x < image.width; x++)
+        if (data[(y * image.width + x) * 4 + 3] > 140) {
+          lo = Math.min(lo, x);
+          hi = Math.max(hi, x);
+        }
+      if (hi >= 0)
+        for (const x of [lo, hi])
+          edge.push([
+            -width * 0.3 + ((x + 0.5) * width) / image.width,
+            -height * 0.36 + ((y + 0.5) * height) / image.height,
+          ]);
+    }
+    return (angle) => {
+      const sin = Math.sin(angle),
+        cos = Math.cos(angle);
+      let max = -Infinity;
+      for (const [x, y] of edge) max = Math.max(max, x * sin + y * cos);
+      return max;
+    };
+  }
+  function drawLeg(ctx, leg, images, sizes) {
+    segment(
+      ctx,
+      images.upper,
+      leg.hip.x,
+      leg.hip.y,
+      leg.upperAngle,
+      sizes.upper,
+      sizes.thigh,
+    );
+    segment(
+      ctx,
+      images.lower,
+      leg.knee.x,
+      leg.knee.y,
+      leg.lowerAngle,
+      sizes.lower,
+      sizes.calf,
+    );
     ctx.save();
-    ctx.translate(ankleX, ankleY);
-    const tilt = stance ? 0 : -0.12 * Math.sin(progress * Math.PI);
-    ctx.rotate(tilt);
-    ctx.drawImage(parts[front ? 10 : 7], -11, -5, 36, 14);
+    ctx.translate(leg.ankle.x, leg.ankle.y);
+    ctx.rotate(leg.angle);
+    ctx.drawImage(
+      images.shoe,
+      -sizes.shoeWidth * 0.3,
+      -sizes.shoeHeight * 0.36,
+      sizes.shoeWidth,
+      sizes.shoeHeight,
+    );
     ctx.restore();
   }
   function upperBody(reference) {
@@ -103,7 +223,14 @@
     );
     const data = ctx.getImageData(0, 0, c.width, c.height),
       top = foot - h;
-    const waist = Math.round(top + h * 0.52),
+    c.idle = document.createElement("canvas");
+    c.idle.width = c.width;
+    c.idle.height = c.height;
+    c.idle.getContext("2d").drawImage(c, 0, 0);
+    c.idle.anchorX = anchor;
+    c.idle.footY = foot;
+    c.idle.bodyHeight = h;
+    const waist = Math.round(top + h * 0.58),
       bottom = Math.ceil(top + h * 0.65);
     const mask = new Uint8Array(c.width * c.height);
     let wristY = bottom,
@@ -143,47 +270,51 @@
       for (let x = 0; x < c.width; x++)
         if (!mask[y * c.width + x]) data.data[(y * c.width + x) * 4 + 3] = 0;
     ctx.putImageData(data, 0, 0);
-    c.warp = document.createElement("canvas");
-    c.warp.width = c.width;
-    c.warp.height = c.height;
     return c;
   }
-  function drawUpperBody(ctx, source, phase, bob, idle) {
-    const c = source.warp,
-      out = c.getContext("2d");
-    out.clearRect(0, 0, c.width, c.height);
-    const amount = idle ? 0 : Math.cos(phase * TAU) * 4.5;
-    // A continuous shear below the elbow keeps the original sleeve, wrist and
-    // hand together. No separate hand scaling and no duplicated upper arm.
-    for (let y = 0; y < source.height; y++) {
-      const t = Math.max(0, Math.min(1, (y - 121) / 53));
-      const shift = amount * t * t * (3 - 2 * t);
-      out.drawImage(source, 0, y, source.width, 1, shift, y, source.width, 1);
-    }
-    ctx.drawImage(c, -128, -281 + bob);
-  }
   function pose(parts, phase, idle = false) {
+    parts.upperBody ||= upperBody(parts[11]);
+    if (idle) return parts.upperBody.idle;
+    if (!parts.soles)
+      parts.soles = [
+        shoeProfile(parts[7], 36, 14),
+        shoeProfile(parts[10], 36, 14),
+      ];
+    const gait = sampleGait(phase, {
+      sole: (front, a) => parts.soles[front ? 1 : 0](a),
+    });
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 292;
     c.anchorX = 128;
     c.footY = 281;
     c.bodyHeight = 267;
+    c.rootX = gait.root.x;
+    c.rootY = gait.root.y;
     const ctx = c.getContext("2d");
     ctx.translate(c.anchorX, c.footY);
-    const bob = idle ? 0 : Math.cos(phase * TAU * 2) * 1.3;
-    if (idle) {
-      segment(ctx, parts[5], -3, -127, 0.025, 64, 31);
-      segment(ctx, parts[6], -1, -63, 0, 57, 25);
-      ctx.drawImage(parts[7], -12, -13, 36, 14);
-    } else leg(ctx, parts, phase, false, -127 + bob);
-    if (idle) {
-      segment(ctx, parts[8], 5, -127, -0.015, 64, 31);
-      segment(ctx, parts[9], 4, -63, 0, 57, 25);
-      ctx.drawImage(parts[10], -5, -13, 36, 14);
-    } else leg(ctx, parts, phase, true, -127 + bob);
-    parts.upperBody ||= upperBody(parts[11]);
-    drawUpperBody(ctx, parts.upperBody, phase, bob, idle);
+    for (const leg of gait.legs)
+      drawLeg(
+        ctx,
+        leg,
+        {
+          upper: parts[leg.front ? 8 : 5],
+          lower: parts[leg.front ? 9 : 6],
+          shoe: parts[leg.front ? 10 : 7],
+        },
+        {
+          upper: 58,
+          lower: 64,
+          thigh: 31,
+          calf: 25,
+          shoeWidth: 36,
+          shoeHeight: 14,
+        },
+      );
+    // The original waist/pelvis covers both thigh roots. One parent transform
+    // moves the torso, pelvis and hips together; feet stay on the street plane.
+    ctx.translate(gait.root.x, gait.root.y);
+    ctx.drawImage(parts.upperBody, -128, -281);
     return c;
   }
   function build(image) {
@@ -264,7 +395,7 @@
     body.height = source.height;
     const b = body.getContext("2d");
     b.beginPath();
-    b.rect(0, 0, body.width, top + h * 0.55);
+    b.rect(0, 0, body.width, top + h * 0.6);
     const keep = (points) => {
       points.forEach(([x, y], i) =>
         i ? b.lineTo(cx + x, top + y * h) : b.moveTo(cx + x, top + y * h),
@@ -323,62 +454,46 @@
     b.drawImage(source, 0, 0);
     const thighWidth = Math.max(26, (right - left) * 0.7),
       calfWidth = thighWidth * 0.86;
+    const sole = shoeProfile(shoe, 32, 12);
     return Array.from({ length: 48 }, (_, i) => {
-      const phase = i / 48,
-        c = document.createElement("canvas");
+      const gait = sampleGait(i / 48, {
+        upper: 51,
+        lower: 53,
+        hipY: -109,
+        amplitude: 24,
+        lift: 5,
+        frontHip: 6,
+        backHip: -7,
+        sole: (_, a) => sole(a),
+      });
+      const c = document.createElement("canvas");
       c.width = source.width;
       c.height = source.height;
       c.anchorX = cx;
       c.footY = foot;
       c.bodyHeight = h;
+      c.rootX = gait.root.x;
+      c.rootY = gait.root.y;
       const ctx = c.getContext("2d");
       ctx.translate(cx, foot);
-      const drawLeg = (front) => {
-        const t = (phase + (front ? 0 : 0.5)) % 1;
-        const stance = t < 0.5,
-          progress = stance ? t * 2 : (t - 0.5) * 2;
-        const hx = front ? 6 : -7,
-          hy = -104;
-        const ax = stance ? 21 - progress * 42 : -21 + progress * 42;
-        const ay = -5 - (stance ? 0 : Math.sin(progress * Math.PI) * 9);
-        const dx = ax - hx,
-          dy = ay - hy;
-        // The supporting leg stays almost straight; only the lifted leg bends.
-        const extension = stance ? (Math.hypot(dx, dy) + 0.6) / 104 : 1;
-        const l1 = 52 * extension,
-          l2 = 52 * extension;
-        const d = Math.min(l1 + l2 - 0.1, Math.hypot(dx, dy));
-        const a =
-          Math.atan2(dx, dy) +
-          Math.acos(
-            Math.max(
-              -1,
-              Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)),
-            ),
-          );
-        const kx = hx + Math.sin(a) * l1,
-          ky = hy + Math.cos(a) * l1;
-        ctx.save();
-        segment(ctx, upper, hx, hy, a, l1, thighWidth);
-        segment(
+      for (const leg of gait.legs)
+        drawLeg(
           ctx,
-          lower,
-          kx,
-          ky,
-          Math.atan2(ax - kx, ay - ky),
-          l2,
-          calfWidth,
+          leg,
+          { upper, lower, shoe },
+          {
+            upper: 51,
+            lower: 53,
+            thigh: thighWidth,
+            calf: calfWidth,
+            shoeWidth: 32,
+            shoeHeight: 12,
+          },
         );
-        ctx.drawImage(shoe, ax - 10, ay - 5, 32, 12);
-        ctx.restore();
-      };
-      drawLeg(false);
-      drawLeg(true);
-      // A short hip overlap joins both legs beneath the painted shirt hem.
-      ctx.drawImage(upper, left - cx, -108, right - left + 1, 13);
+      ctx.translate(gait.root.x, gait.root.y);
       ctx.drawImage(body, -cx, -foot);
       return c;
     });
   }
-  global.HanoiCharacterRig = { build, pose, part, crowd };
+  global.HanoiCharacterRig = { build, pose, part, crowd, sampleGait, solveLeg };
 })(typeof window !== "undefined" ? window : globalThis);

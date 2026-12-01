@@ -53,7 +53,7 @@ fs.mkdirSync(out, { recursive: true });
     assert.ok(
       Math.max(...bounds.map((b) => b.top)) -
         Math.min(...bounds.map((b) => b.top)) <=
-        4,
+        8,
     );
     assert.ok(
       Math.max(...bounds.map((b) => b.bottom)) -
@@ -61,7 +61,7 @@ fs.mkdirSync(out, { recursive: true });
         3,
     );
     results.push({
-      rig: "64 poses, stable head height and planted-foot baseline",
+      rig: "64 poses, smooth body weight transfer and planted-foot baseline",
     });
     for (const hour of [6, 12, 16, 20]) {
       await p.evaluate((hour) => {

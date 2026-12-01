@@ -5,7 +5,7 @@
   const Loader = global.HanoiSpriteLoader;
   const Npcs = global.HanoiNpcs;
 
-  const WALK_SPEED = 225;
+  const WALK_SPEED = 175;
 
   class HanoiWorld {
     constructor(opts = {}) {
@@ -458,11 +458,25 @@
         if (Math.abs(delta) > Math.abs(distance)) delta = distance;
       }
       this.playerX += delta;
-      this.isMoving = Math.abs(delta) > 0.02;
-      if (dir) this.facing = dir;
+      const minBound = z.leftExit ? 0 : 46;
+      const maxBound = z.rightExit ? z.width : z.width - 46;
+      this.playerX = Math.max(minBound, Math.min(maxBound, this.playerX));
+      if (
+        (this.playerX === minBound && this.velocity < 0) ||
+        (this.playerX === maxBound && this.velocity > 0)
+      )
+        this.velocity = 0;
+      const wasMoving = this.isMoving;
+      this.isMoving = Math.abs(this.playerX - before) > 0.02;
+      if (Math.abs(this.velocity) > 2) this.facing = Math.sign(this.velocity);
+      else if (dir) this.facing = dir;
       if (this.isMoving) {
         // Distance-driven gait keeps planted feet in sync with movement at any FPS.
-        this.walkAnim += (Math.abs(this.playerX - before) / 188) * 12;
+        if (!wasMoving) {
+          this.walkAnim = 3;
+          this._lastWalkStep = 0;
+        }
+        this.walkAnim += (Math.abs(this.playerX - before) / 148) * 12;
         const stepIdx = Math.floor(this.walkAnim / 6);
         if (
           stepIdx !== this._lastWalkStep &&
@@ -471,10 +485,6 @@
           this.onStepAudio();
         this._lastWalkStep = stepIdx;
       } else this._lastWalkStep = -1;
-
-      const minBound = z.leftExit ? 0 : 46;
-      const maxBound = z.rightExit ? z.width : z.width - 46;
-      this.playerX = Math.max(minBound, Math.min(maxBound, this.playerX));
 
       if (this.playerX <= 34 && z.leftExit) {
         if (typeof this.onEdgeExit === "function") {
@@ -523,7 +533,13 @@
         )) {
           let st = this.ambientState[loc.id];
           if (!st) {
-            st = { x: loc.x, facing: loc.facing || 1, pause: 0 };
+            st = {
+              x: loc.x,
+              facing: loc.facing || 1,
+              pause: 0,
+              velocity: 0,
+              distance: 89 * 0.25,
+            };
             this.ambientState[loc.id] = st;
           }
           if (
@@ -532,19 +548,37 @@
             loc.speed
           ) {
             if (st.pause > 0) {
-              st.pause -= dt;
+              st.pause = Math.max(0, st.pause - dt);
+              st.velocity = 0;
+              // Turn only while standing, after settling at the patrol end.
+              if (st.pause <= 0.7 && st.nextFacing) {
+                st.facing = st.nextFacing;
+                st.nextFacing = 0;
+              }
             } else {
-              const movement = st.facing * loc.speed * 1.6 * dt;
-              st.x += movement;
-              st.distance = (st.distance || 0) + Math.abs(movement);
-              if (st.x >= loc.patrolMax) {
-                st.x = loc.patrolMax;
-                st.facing = -1;
+              const remaining =
+                st.facing > 0 ? loc.patrolMax - st.x : st.x - loc.patrolMin;
+              const pace =
+                loc.speed *
+                1.6 *
+                Math.min(1, Math.sqrt(Math.max(0, remaining) / 26));
+              st.velocity =
+                (st.velocity || 0) +
+                (st.facing * pace - (st.velocity || 0)) *
+                  (1 - Math.exp(-dt * 8));
+              const movement = st.velocity * dt;
+              const actual =
+                Math.sign(movement) *
+                Math.min(Math.abs(movement), Math.max(0, remaining));
+              st.x += actual;
+              st.distance = (st.distance || 0) + Math.abs(actual);
+              if (remaining <= 1 || Math.abs(movement) >= remaining) {
+                const end = st.facing > 0 ? loc.patrolMax : loc.patrolMin;
+                st.distance += Math.abs(end - st.x);
+                st.x = end;
+                st.velocity = 0;
                 st.pause = 1.4;
-              } else if (st.x <= loc.patrolMin) {
-                st.x = loc.patrolMin;
-                st.facing = 1;
-                st.pause = 1.4;
+                st.nextFacing = -st.facing;
               }
             }
           }

@@ -424,11 +424,11 @@
     if (!world.art?.ready) return;
     const st = world.ambientState[loc.id] || loc,
       t = world._prefersReducedMotion() ? 0 : world.visualTime || 0;
-    const walking = loc.speed && (!st.pause || st.pause <= 0),
+    const walking = loc.speed && Math.abs(st.velocity || 0) > 1,
       row = (loc.spriteIdx || 0) % 4;
     const frames = world.art.crowdWalk[row];
     const idx =
-      Math.floor(((st.distance || 0) / 78) * frames.length) % frames.length;
+      Math.floor(((st.distance || 0) / 89) * frames.length) % frames.length;
     let frame = walking
       ? world.art.crowdWalk[row][idx]
       : world.art.crowdIdle[row];

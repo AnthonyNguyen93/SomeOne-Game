@@ -45,6 +45,13 @@ fs.mkdirSync(out, { recursive: true });
         }
         return { calf: area / rows / f.bodyHeight, minRow, head, ground };
       }
+      function aligned(f) {
+        const c = document.createElement("canvas");
+        c.width = f.width;
+        c.height = f.height;
+        c.getContext("2d").drawImage(f, -(f.rootX || 0), -(f.rootY || 0));
+        return c;
+      }
       function disconnected(f) {
         const d = f.getContext("2d").getImageData(0, 0, f.width, f.height).data;
         const seen = new Uint8Array(f.width * f.height),
@@ -101,10 +108,38 @@ fs.mkdirSync(out, { recursive: true });
           headRange:
             Math.max(...m.map((x) => x.head)) -
             Math.min(...m.map((x) => x.head)),
+          headStep: Math.max(
+            ...(name === "Minh" ? m.slice(1) : m).map((f, i, a) =>
+              Math.abs(f.head - a[(i + 1) % a.length].head),
+            ),
+          ),
           groundRange:
             Math.max(...m.map((x) => x.ground)) -
             Math.min(...m.map((x) => x.ground)),
           disconnected: Math.max(...frames.map(disconnected)),
+          pelvisFill: Math.min(
+            ...frames.map((f) => {
+              const a = aligned(f)
+                .getContext("2d")
+                .getImageData(0, 0, f.width, f.height).data;
+              const top = f.footY - f.bodyHeight,
+                center = f.anchorX;
+              const lo = name === "Minh" ? 0.535 : 0.555,
+                hi = lo + 0.04;
+              let filled = 0,
+                total = 0;
+              for (
+                let y = Math.ceil(top + f.bodyHeight * lo);
+                y < top + f.bodyHeight * hi;
+                y++
+              )
+                for (let x = center - 8; x < center + 8; x++) {
+                  total++;
+                  if (a[(y * f.width + x) * 4 + 3] > 160) filled++;
+                }
+              return filled / total;
+            }),
+          ),
         };
       });
       // The shoulder and upper sleeve belong to the painted torso. Extra moving
@@ -114,7 +149,7 @@ fs.mkdirSync(out, { recursive: true });
           .getContext("2d")
           .getImageData(0, 0, idle.width, idle.height).data;
       const shoulderLeaks = w.walkFrames.map((f) => {
-        const data = f
+        const data = aligned(f)
           .getContext("2d")
           .getImageData(0, 0, f.width, f.height).data;
         let extra = 0,
@@ -151,16 +186,24 @@ fs.mkdirSync(out, { recursive: true });
           original.width * sc,
           original.height * sc,
         );
-      const expected = reference
-        .getContext("2d")
-        .getImageData(0, 0, 192, 254).data;
       const hats = w.art.crowdWalk[0].map((f) => {
+        const moved = document.createElement("canvas");
+        moved.width = 192;
+        moved.height = 254;
+        moved.getContext("2d").drawImage(reference, f.rootX || 0, f.rootY || 0);
+        const expected = moved
+          .getContext("2d")
+          .getImageData(0, 0, 192, 254).data;
         const data = f
           .getContext("2d")
           .getImageData(0, 0, f.width, f.height).data;
         let same = 0,
           total = 0;
-        for (let y = 14 + Math.ceil(230 * 0.63); y < 14 + 230 * 0.78; y++)
+        for (
+          let y = Math.ceil(14 + 230 * 0.63 + (f.rootY || 0));
+          y < 14 + 230 * 0.78 + (f.rootY || 0);
+          y++
+        )
           for (let x = 96 - 40; x < 96 + 18; x++) {
             const i = (y * 192 + x) * 4;
             if (
@@ -234,8 +277,19 @@ fs.mkdirSync(out, { recursive: true });
         m.minRow >= 0.065,
         `${m.name}: disconnected or pencil-thin shin (${m.minRow})`,
       );
-      assert.ok(m.headRange <= 4, `${m.name}: head pops between poses`);
+      assert.ok(
+        m.headRange <= 8,
+        `${m.name}: body rise exceeds the gait bound`,
+      );
+      assert.ok(
+        m.headStep <= 2,
+        `${m.name}: abrupt jump between adjacent walk poses`,
+      );
       assert.ok(m.groundRange <= 3, `${m.name}: planted foot jumps`);
+      assert.ok(
+        m.pelvisFill >= 0.98,
+        `${m.name}: waist separates from the leg roots (${m.pelvisFill})`,
+      );
       assert.ok(
         m.disconnected < 0.008,
         `${m.name}: detached limb or accessory (${m.disconnected})`,

@@ -16,8 +16,8 @@ test("Painted movement follows the same distance and gait at 30, 60 and 120 fps,
     w.keys.right = true;
     for (let i = 0; i < fps * 2; i++) w.step(1 / fps);
     const distance = w.playerX - 300;
-    // A cycle now covers 188 world pixels, matching the painted feet's sweep.
-    assert.ok(Math.abs(w.walkAnim - (distance / 188) * 12) < 1e-8);
+    // A cycle now covers 148 world pixels, matching the painted feet's sweep.
+    assert.ok(Math.abs(w.walkAnim - 3 - (distance / 148) * 12) < 1e-8);
     w.keys.right = false;
     for (let i = 0; i < fps; i++) w.step(1 / fps);
     assert.equal(w.velocity, 0);
