@@ -150,6 +150,21 @@ html, body {
   gap: 8px;
 }
 
+.hud-utils-head {
+  display: none;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  padding: 6px;
+  background: #20372b;
+  border-bottom: 1px solid #b49a65;
+}
+.hud-utils-head .btn { min-height: 44px; }
+
 .mobile-tools-btn,
 .mobile-shortcuts-note,
 .mobile-zone-row {
@@ -470,6 +485,7 @@ kbd {
     border-radius: 7px;
   }
   .hud-utils.open { display: grid; }
+  .hud-utils-head { display: flex; }
   .mobile-shortcuts-note {
     display: block;
     grid-column: 1 / -1;
@@ -2507,7 +2523,7 @@ html[data-phone-landscape="true"] .hud-utils {
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: 40;
   max-height: calc(100dvh - 85px);
   overflow: auto;
   padding: 10px;
@@ -2517,6 +2533,13 @@ html[data-phone-landscape="true"] .hud-utils {
 html[data-phone-landscape="true"] .hud-utils.open {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+html[data-phone-landscape="true"] .hud-utils-head { display: flex; }
+html[data-phone-landscape="true"] .sound-mixer { grid-column: 1 / -1; }
+html[data-phone-landscape="true"] .sound-mixer-panel {
+  position: static;
+  width: 100%;
+  margin-top: 6px;
 }
 html[data-phone-landscape="true"] .main-grid {
   flex: 1;
@@ -3473,6 +3496,7 @@ html[data-phone-landscape="true"] .work-parking-lane .work-prop {
         <button id="btn-phone-stats" class="btn phone-stats-button" type="button">Thể trạng</button>
         <button id="btn-hud-tools" class="btn mobile-tools-btn" type="button" aria-expanded="false" aria-controls="hud-utils" title="Âm thanh, toàn màn hình, lưu & phím tắt">⚙️ Tiện ích</button>
         <div id="hud-utils" class="hud-utils">
+          <div class="hud-utils-head"><strong>Tiện ích</strong><button id="btn-hud-tools-close" class="btn" type="button" aria-label="Đóng cài đặt">Đóng ✕</button></div>
           <button id="btn-audio" class="btn" type="button" title="Bật/tắt nhạc & âm thanh">🔊 Âm thanh</button>
           <details class="sound-mixer"><summary>Âm lượng</summary><div class="sound-mixer-panel"><label>Nhạc <input id="mix-music" type="range" min="0" max="100" value="42" /></label><label>Tiếng phố <input id="mix-ambience" type="range" min="0" max="100" value="70" /></label><label>Tiếng người <input id="mix-voices" type="range" min="0" max="100" value="65" /></label><label class="subtitle-setting"><input id="mix-subtitles" type="checkbox" checked /> Phụ đề tiếng phố</label><label>Thao tác <input id="mix-sfx" type="range" min="0" max="100" value="55" /></label></div></details>
           <button id="btn-fullscreen" class="btn" type="button" title="Toàn màn hình">⛶ Toàn màn hình</button>
@@ -16135,10 +16159,17 @@ html[data-phone-landscape="true"] .work-parking-lane .work-prop {
       });
 
       this.elMobileToolsBtn?.addEventListener('click', () => {
-        if (!this.elHudUtils) return;
-        const open = this.elHudUtils.classList.toggle('open');
-        this.elMobileToolsBtn.setAttribute('aria-expanded', String(open));
-        this.elMobileToolsBtn.classList.toggle('active', open);
+        this._setHudToolsOpen(!this.elHudUtils?.classList.contains('open'), { restoreFocus: true });
+      });
+
+      document.getElementById('btn-hud-tools-close')?.addEventListener('click', () => {
+        this._setHudToolsOpen(false, { restoreFocus: true });
+      });
+      document.addEventListener('click', (event) => {
+        if (this.elHudUtils?.classList.contains('open') &&
+            !this.elHudUtils.contains(event.target) && !this.elMobileToolsBtn?.contains(event.target)) {
+          this._setHudToolsOpen(false);
+        }
       });
 
       document.getElementById('btn-map')?.addEventListener('click', () => this.openMapModal());
@@ -16168,7 +16199,7 @@ html[data-phone-landscape="true"] .work-parking-lane .work-prop {
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Tab') {
           const mapOpen = this.elMapModal && !this.elMapModal.classList.contains('hidden');
-          const dialog = mapOpen ? this.elMapModal : this._isModalOpen() ? this.elModal : null;
+          const dialog = this.elHudUtils?.classList.contains('open') ? this.elHudUtils : mapOpen ? this.elMapModal : this._isModalOpen() ? this.elModal : null;
           if (dialog) {
             const buttons = [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex="0"]')].filter(button => button.getClientRects().length);
             const first = buttons[0], last = buttons[buttons.length - 1];
@@ -16186,6 +16217,10 @@ html[data-phone-landscape="true"] .work-parking-lane .work-prop {
             this.openMapModal();
           }
         } else if (e.code === 'Escape') {
+          if (this.elHudUtils?.classList.contains('open')) {
+            this._setHudToolsOpen(false, { restoreFocus: true });
+            return;
+          }
           if (this.elMapModal && !this.elMapModal.classList.contains('hidden')) this.closeMapModal();
           else this.closeModal();
         }
@@ -16274,9 +16309,25 @@ html[data-phone-landscape="true"] .work-parking-lane .work-prop {
       }
     }
 
+    _setHudToolsOpen(open, { restoreFocus = false } = {}) {
+      if (!this.elHudUtils || !this.elMobileToolsBtn) return;
+      this.elHudUtils.classList.toggle('open', open);
+      this.elMobileToolsBtn.setAttribute('aria-expanded', String(open));
+      this.elMobileToolsBtn.classList.toggle('active', open);
+      this.elMobileToolsBtn.textContent = open ? '✕ Đóng tiện ích' : '⚙️ Tiện ích';
+      if (open) {
+        document.getElementById('btn-hud-tools-close')?.focus({ preventScroll: true });
+      } else {
+        this.elHudUtils.querySelectorAll('details').forEach(details => { details.open = false; });
+        this.elHudUtils.scrollTop = 0;
+        if (restoreFocus) this.elMobileToolsBtn.focus({ preventScroll: true });
+      }
+    }
+
     openMapModal() {
       if (!this.elMapModal || !this.elMapModal.classList.contains('hidden') ||
           this.openingFilm || this.sim.activeShift || this.world.transition || this.sim.isGameOver()) return;
+      this._setHudToolsOpen(false);
       this.closeModal({ skipAlerts: true });
       this.world.paused = true;
       this.sound?.setActivity('menu');
@@ -16570,6 +16621,7 @@ html[data-phone-landscape="true"] .work-parking-lane .work-prop {
     }
 
     openModal(title, builder) {
+      this._setHudToolsOpen(false);
       if (!this.elModal || !this.elModalBody) return;
       if (this._modalCleanup) {
         this._modalCleanup();

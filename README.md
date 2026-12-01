@@ -2,7 +2,9 @@
 
 [Chơi ngay](https://anthonynguyen93.github.io/SomeOne-Game/)
 
-Bản dựng từ commit nguồn [`467ae24`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/467ae24d0736feebcf9cc5145111266565b29281) trên nhánh `main`.
+Bản dựng từ commit nguồn [`42e3f6f`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/42e3f6f15ce5a6c56c1f0f5b82caeb401c5d3eb3) trên nhánh `main`.
+
+Sửa bảng Tiện ích trên điện thoại: có nút Đóng luôn hiện khi cuộn, bấm lại Tiện ích hoặc chạm ngoài bảng để thoát, tự đóng khi mở tương tác/bản đồ.
 
 48 câu tiếng phố theo bối cảnh, âm lượng/phụ đề riêng và cảnh về trọ — ngủ — thức dậy. Giữ tương thích dữ liệu ván trước khi đổi tên.
 
