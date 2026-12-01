@@ -171,8 +171,8 @@ async function visibleVitals(page, width, height) {
     await desktop
       .getByRole("button", { name: "Bỏ qua vào ngõ", exact: true })
       .click();
-    assert.ok(await desktop.locator("#phone-vitals").isHidden());
-    assert.ok(await desktop.locator(".vitals-card").isVisible());
+    assert.ok(await desktop.locator("#phone-vitals").isVisible());
+    assert.ok(await desktop.locator(".vitals-card").isHidden());
     assert.deepEqual(errors, []);
     console.log(
       "PASS: all 5 vitals always visible on 568/667/844/932, including films/dialogs/map/settings/shifts; low warnings, saved-state reload and food updates; desktop preserved.",

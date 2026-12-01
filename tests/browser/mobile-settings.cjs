@@ -117,8 +117,9 @@ fs.mkdirSync(out, { recursive: true });
     await desktop
       .getByRole("button", { name: "Bỏ qua vào ngõ", exact: true })
       .click();
-    assert.ok(await desktop.locator("#hud-utils").isVisible());
-    assert.ok(await desktop.locator(".hud-utils-head").isHidden());
+    assert.ok(await desktop.locator("#hud-utils").isHidden());
+    await desktop.locator("#btn-hud-tools").click();
+    assert.ok(await desktop.locator(".hud-utils-head").isVisible());
     await desktop.locator(".sound-mixer summary").click();
     assert.ok(await desktop.locator("#mix-voices").isVisible());
     assert.deepEqual(errors, []);

@@ -78,7 +78,9 @@ async function npc(p, id) {
 }
 async function go(p, zone) {
   await dismiss(p);
-  await p.locator(`[data-zone-jump="${zone}"]`).click();
+  await p.locator("#btn-map").click();
+  await p.locator(`[data-map-zone="${zone}"]`).click();
+  await p.locator("#street-map-go").click();
   await p.waitForFunction(
     (z) => NobodyApp.world.zoneId === z && !NobodyApp.world.transition,
     zone,

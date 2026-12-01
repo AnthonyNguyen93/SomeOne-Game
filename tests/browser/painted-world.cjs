@@ -109,7 +109,9 @@ fs.mkdirSync(out, { recursive: true });
     await p.waitForTimeout(400);
     assert.ok(await p.evaluate((x) => NobodyApp.world.playerX > x + 50, x));
     assert.equal(await p.evaluate(() => NobodyApp.world.isMoving), false);
+    await p.locator("#btn-hud-tools").click();
     await p.locator("#btn-save").click();
+    await p.locator("#btn-hud-tools-close").click();
     const saved = await p.evaluate(() => ({
       money: NobodyApp.sim.money,
       hour: NobodyApp.sim.hour,

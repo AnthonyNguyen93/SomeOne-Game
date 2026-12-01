@@ -121,6 +121,22 @@
         row.append(title, bar, value);
         body.append(row);
       }
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Kỹ năng, trang phục & nhật ký";
+      details.append(summary);
+      const profile = document.createElement("p");
+      profile.textContent = [app.elVehicle.textContent, app.elOutfit.textContent, app.sim.getWeatherLabel()].join(" · ");
+      details.append(profile);
+      const skills = document.querySelector(".skills-mini").cloneNode(true);
+      skills.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+      details.append(skills);
+      for (const log of app.sim.logs.slice(0, 8)) {
+        const line = document.createElement("p");
+        line.textContent = `Ngày ${log.day}, ${log.hour}h · ${log.text}`;
+        details.append(line);
+      }
+      body.append(details);
     });
   }
   global.NobodyMobileOrientation = state;

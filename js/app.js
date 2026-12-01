@@ -364,7 +364,7 @@
       this.elHudUtils.classList.toggle('open', open);
       this.elMobileToolsBtn.setAttribute('aria-expanded', String(open));
       this.elMobileToolsBtn.classList.toggle('active', open);
-      this.elMobileToolsBtn.textContent = open ? '✕ Đóng tiện ích' : '⚙️ Tiện ích';
+      this.elMobileToolsBtn.textContent = open ? '✕ Đóng' : document.documentElement.dataset.desktopPlay === 'true' ? '⚙ Cài đặt' : '⚙️ Tiện ích';
       if (open) {
         document.getElementById('btn-hud-tools-close')?.focus({ preventScroll: true });
       } else {
@@ -503,6 +503,7 @@
         }
       }
 
+      if (this.elDebt && this.elDeadline) this.elDebt.parentElement.title = this.elDeadline.textContent;
       const homeBtn = document.getElementById('btn-home');
       if (homeBtn) {
         if (z.id === 'alley') {

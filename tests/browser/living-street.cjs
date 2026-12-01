@@ -144,7 +144,9 @@ fs.mkdirSync(out, { recursive: true });
       await p.evaluate(() => NobodyApp.sim.campaign.streetLife.active.status),
       "carrying",
     );
+    await p.locator("#btn-hud-tools").click();
     await p.locator("#btn-save").click();
+    await p.locator("#btn-hud-tools-close").click();
     await p.reload({ waitUntil: "networkidle" });
     await p.waitForFunction(() => NobodyApp.world.art?.ready);
     await h.dismiss(p);
@@ -152,7 +154,9 @@ fs.mkdirSync(out, { recursive: true });
       await p.evaluate(() => NobodyApp.sim.campaign.streetLife.active.template),
       0,
     );
-    await p.locator('[data-zone-jump="street"]').click();
+    await p.locator("#btn-map").click();
+    await p.locator('[data-map-zone="street"]').click();
+    await p.locator("#street-map-go").click();
     await p.waitForFunction(
       () => NobodyApp.world.zoneId === "street" && !NobodyApp.world.transition,
     );
@@ -189,6 +193,7 @@ fs.mkdirSync(out, { recursive: true });
         "actual walk, NPC greeting, accept, save/reload, deliver, choose meal and remembered thanks",
     });
     await h.dismiss(p);
+    await p.locator("#btn-hud-tools").click();
     await p.locator(".sound-mixer summary").click();
     await p.locator("#mix-music").focus();
     await p.keyboard.press("Home");

@@ -8,6 +8,9 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 
 ## Bản hiện tại
 
+- PC từ 961px gom HUD vào khung chơi 16:9: ngày/giờ, thời tiết, tiền/nợ, Về trọ, Nhiệm vụ, Nhân vật, Cài đặt. Dải năm chỉ số ở mép dưới, hướng dẫn hiện tại ở ngay trên. Bỏ thanh tám khu và cột bên khi chơi trên PC; bản đồ vẫn chọn đủ tám khu. Nhân vật mở chỉ số, kỹ năng, trang phục/phương tiện và nhật ký. Âm thanh, âm lượng, toàn màn hình, lưu và chơi lại nằm trong Cài đặt, có nút Đóng/chạm ngoài/Escape. Hạn nợ chi tiết có trong tooltip của Nợ và bảng Nhiệm vụ. `js/desktop-layout.js` chuyển chính các node HUD theo breakpoint, giữ ID, sự kiện và trả về vị trí mobile khi đổi kích thước; CSS ở `desktop-play.css`. Kiểm tra tại `tests/browser/desktop-layout.cjs`.
+
+
 Tên hiển thị đã đổi thành **Ngõ Nhỏ, Đời Lớn**. Giữ nguyên repo, các global `Nobody*`, khóa save và các khóa âm thanh để ván cũ tiếp tục được.
 
 - Tiếng phố có **48 câu được dựng sẵn**, mỗi khu có hai câu ban ngày, hai câu buổi tối và hai câu mưa. Chọn đúng khu và điều kiện; xáo túi câu, dùng hết trước khi lặp, tránh trùng ở ranh giới túi. Đây là một giọng tổng hợp VAIS1000, chưa phải dàn diễn viên lồng tiếng NPC. Câu rao không thay thế hội thoại cốt truyện.
