@@ -131,6 +131,12 @@ fs.mkdirSync(out, { recursive: true });
       assert.equal(await page.evaluate(() => NobodyApp.sim.money), 315000);
       assert.equal(await page.evaluate(() => NobodyApp.sim.day), 2);
       // Escape after committing also preserves exactly one night and restores control.
+      // Seed this fee/reload scenario: a random +50k morning event is tested in sim tests.
+      await page.evaluate(() => {
+        NobodyApp.sim.rollDailyWeatherAndEvent = function (_rng, allowWindfall) {
+          return NobodySim.prototype.rollDailyWeatherAndEvent.call(this, () => 0.5, allowWindfall);
+        };
+      });
       await page.keyboard.press("Escape");
       await page.locator("#btn-home").click();
       await page.getByRole("button", { name: /Ngủ qua đêm/ }).click();

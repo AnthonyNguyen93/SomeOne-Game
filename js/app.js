@@ -598,6 +598,20 @@
       const lbl = document.getElementById(`val-${name}`);
       if (fill) fill.style.width = `${Math.max(0, Math.min(100, val))}%`;
       if (lbl) lbl.textContent = `${val}/100`;
+      const phone = document.getElementById(`phone-vital-${name}`);
+      if (phone) {
+        const thresholds = {
+          stamina: [12, 35], mood: [15, 35], hunger: [20, 40],
+          health: [25, 45], hygiene: [25, 55]
+        };
+        const [critical, warning] = thresholds[name];
+        const level = val <= critical ? 'critical' : val <= warning ? 'warning' : 'normal';
+        phone.dataset.level = level;
+        phone.setAttribute('aria-valuenow', String(val));
+        phone.setAttribute('aria-valuetext', `${val}/100${level === 'critical' ? ' · Rất thấp' : level === 'warning' ? ' · Thấp' : ''}`);
+        phone.querySelector('b').textContent = `${val}/100`;
+        phone.querySelector('.phone-vital-track span').style.width = `${Math.max(0, Math.min(100, val))}%`;
+      }
     }
 
     _setText(id, val) {

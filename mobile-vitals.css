@@ -1,0 +1,130 @@
+/* A single row stays readable above the world, dialogs and active shifts. */
+.phone-vitals {
+  display: none;
+}
+html[data-phone-landscape="true"] {
+  --phone-vitals-height: 36px;
+  --phone-vitals-top: max(4px, env(safe-area-inset-top));
+  --phone-vitals-bottom: calc(
+    var(--phone-vitals-top) + var(--phone-vitals-height)
+  );
+}
+html[data-phone-landscape="true"] .phone-vitals {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  position: fixed;
+  top: var(--phone-vitals-top);
+  left: max(4px, env(safe-area-inset-left));
+  right: max(4px, env(safe-area-inset-right));
+  height: var(--phone-vitals-height);
+  z-index: 60;
+  color: #f3e8ca;
+  background: #11271f;
+  font:
+    11px/1.3 "Noto Sans VN",
+    sans-serif;
+  pointer-events: none;
+}
+.phone-vital {
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid #647959;
+  border-radius: 4px;
+  background: #1b3328;
+  --vital-color: #b6cf9b;
+}
+.phone-vital-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  white-space: nowrap;
+}
+.phone-vital-line b {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.phone-vital-track {
+  height: 4px;
+  background: #0c1d17;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.phone-vital-track span {
+  display: block;
+  height: 100%;
+  background: var(--vital-color);
+}
+.phone-vital-alert {
+  display: none;
+  font-style: normal;
+  font-weight: 800;
+  margin-left: 4px;
+}
+.phone-vital[data-level="warning"] {
+  --vital-color: #f1c575;
+  border-color: #c49a53;
+}
+.phone-vital[data-level="critical"] {
+  --vital-color: #ffaba0;
+  border-color: #e48e80;
+}
+.phone-vital[data-level="warning"] b,
+.phone-vital[data-level="critical"] b,
+.phone-vital[data-level="warning"] .phone-vital-alert,
+.phone-vital[data-level="critical"] .phone-vital-alert {
+  color: var(--vital-color);
+}
+.phone-vital[data-level="warning"] .phone-vital-alert,
+.phone-vital[data-level="critical"] .phone-vital-alert {
+  display: inline;
+}
+html[data-phone-landscape="true"] .shell {
+  padding-top: calc(var(--phone-vitals-bottom) + 4px);
+}
+html[data-phone-landscape="true"] .hud-utils {
+  max-height: calc(100dvh - var(--phone-vitals-bottom) - 85px);
+}
+html[data-phone-landscape="true"] .modal-backdrop {
+  top: var(--phone-vitals-bottom);
+  padding: 6px max(6px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+}
+html[data-phone-landscape="true"] .modal-card,
+html[data-phone-landscape="true"] #action-modal .intro-modal-card {
+  max-height: calc(
+    100dvh - var(--phone-vitals-bottom) - 16px - env(safe-area-inset-bottom)
+  );
+}
+html[data-phone-landscape="true"] #action-modal .intro-modal-card {
+  width: min(
+    880px,
+    94vw,
+    calc((100dvh - var(--phone-vitals-bottom) - 76px) * 1.77778)
+  );
+}
+@media (max-width: 600px) {
+  html[data-phone-landscape="true"] .phone-vitals {
+    gap: 3px;
+    font-size: 10px;
+  }
+  .phone-vital {
+    padding-inline: 4px;
+  }
+  .phone-vital-line b {
+    font-size: 11px;
+  }
+  .phone-vital-alert {
+    margin-left: 2px;
+  }
+}
+/* Wider phones can keep navigation on one row to recover space for the street. */
+@media (min-width: 800px) {
+  html[data-phone-landscape="true"] .top-hud {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  html[data-phone-landscape="true"] .hud-actions {
+    grid-column: auto;
+  }
+}

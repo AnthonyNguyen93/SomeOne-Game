@@ -16,7 +16,7 @@ node server.js
 
 Mở [http://127.0.0.1:4175/](http://127.0.0.1:4175/). Dùng Node.js 22 trở lên. Game chạy bằng HTML, CSS và JavaScript. Tranh, phông chữ và âm thanh đã có trong repo. Máy chủ dev dùng Node.js chuẩn và chạy được ngay sau khi clone.
 
-- Trên điện thoại, xoay ngang trước khi chơi.
+- Trên điện thoại, xoay ngang trước khi chơi. Năm chỉ số Thể lực, Tinh thần, Độ no, Sức khỏe, Sạch sẽ luôn hiện ở đầu màn hình, cả khi mở tương tác hoặc làm ca. Số và thanh chuyển vàng/đỏ kèm dấu ! khi xuống thấp.
 - **Âm lượng → Tiếng người** điều chỉnh riêng 48 câu tiếng phố theo khu, buổi và trời mưa. Có thể bật/tắt **Phụ đề tiếng phố**.
 - **Về Trọ → Ngủ qua đêm** mở tranh ngõ trọ và dự kiến phí. Xác nhận **Tắt đèn, đi ngủ** để qua đêm, rồi xem cảnh thức dậy. Có thể bỏ qua chuyển cảnh; ván vẫn tự lưu ngay khi xác nhận ngủ.
 - Bấm **Bắt đầu phim** để nghe nhạc mở đầu. Với ván đang chơi, chọn **Nhiệm vụ → Xem lại → Xem lại phim mở đầu**.
