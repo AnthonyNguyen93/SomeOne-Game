@@ -6928,14 +6928,98 @@ html[data-phone-landscape="true"] .mg-bike-card .work-prop {
     ctx.drawImage(parts[front ? 10 : 7], -11, -5, 36, 14);
     ctx.restore();
   }
-  function arm(ctx, parts, phase, front, bob, idle) {
-    // The torso painting already includes the upper sleeve. Adding another
-    // upper arm creates a third shoulder and a loose sleeve above the elbow.
-    // Attach only the forearm at the painted elbow, beneath its sleeve cuff.
-    const angle = idle ? 0.035 : Math.cos(phase * TAU) * (front ? -0.24 : 0.24);
-    const x = front ? -19 : 4,
-      y = -151 + bob;
-    segment(ctx, parts[front ? 4 : 2], x, y, angle, 47, 21);
+  function upperBody(reference) {
+    const h = 267,
+      foot = 281,
+      anchor = 128;
+    const pixels = reference
+      .getContext("2d")
+      .getImageData(0, 0, reference.width, reference.height).data;
+    let left = reference.width,
+      right = 0;
+    // Register the torso over the hips, not the backpack's bounding-box center.
+    for (
+      let y = Math.floor(reference.height * 0.72);
+      y < reference.height * 0.9;
+      y++
+    )
+      for (let x = 0; x < reference.width; x++)
+        if (pixels[(y * reference.width + x) * 4 + 3] > 100) {
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        }
+    const scale = h / reference.height,
+      c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 292;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(
+      reference,
+      anchor - (left + right) * 0.5 * scale,
+      foot - h,
+      reference.width * scale,
+      h,
+    );
+    const data = ctx.getImageData(0, 0, c.width, c.height),
+      top = foot - h;
+    const waist = Math.round(top + h * 0.52),
+      bottom = Math.ceil(top + h * 0.65);
+    const mask = new Uint8Array(c.width * c.height);
+    let wristY = bottom,
+      wristLeft = c.width,
+      wristRight = 0;
+    // Preserve the original visible hands, including their dark outlines. The
+    // full painted arm above the waist is left intact at its native proportions.
+    for (let y = waist; y < bottom; y++)
+      for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4;
+        if (
+          data.data[i + 3] > 100 &&
+          data.data[i] > 125 &&
+          data.data[i] - data.data[i + 1] > 12 &&
+          data.data[i + 1] - data.data[i + 2] > 10
+        ) {
+          wristY = Math.min(wristY, y);
+          for (let dy = -2; dy <= 2; dy++)
+            for (let dx = -2; dx <= 2; dx++) {
+              const nx = x + dx,
+                ny = y + dy;
+              if (nx >= 0 && nx < c.width && ny >= waist && ny < bottom)
+                mask[ny * c.width + nx] = 1;
+            }
+        }
+      }
+    for (let y = wristY; y <= wristY + 2 && y < bottom; y++)
+      for (let x = 0; x < c.width; x++)
+        if (mask[y * c.width + x]) {
+          wristLeft = Math.min(wristLeft, x);
+          wristRight = Math.max(wristRight, x);
+        }
+    // Keep the cuff between the shirt hem and wrist; do not leave a floating hand.
+    for (let y = waist; y < wristY; y++)
+      for (let x = wristLeft; x <= wristRight; x++) mask[y * c.width + x] = 1;
+    for (let y = waist; y < c.height; y++)
+      for (let x = 0; x < c.width; x++)
+        if (!mask[y * c.width + x]) data.data[(y * c.width + x) * 4 + 3] = 0;
+    ctx.putImageData(data, 0, 0);
+    c.warp = document.createElement("canvas");
+    c.warp.width = c.width;
+    c.warp.height = c.height;
+    return c;
+  }
+  function drawUpperBody(ctx, source, phase, bob, idle) {
+    const c = source.warp,
+      out = c.getContext("2d");
+    out.clearRect(0, 0, c.width, c.height);
+    const amount = idle ? 0 : Math.cos(phase * TAU) * 4.5;
+    // A continuous shear below the elbow keeps the original sleeve, wrist and
+    // hand together. No separate hand scaling and no duplicated upper arm.
+    for (let y = 0; y < source.height; y++) {
+      const t = Math.max(0, Math.min(1, (y - 121) / 53));
+      const shift = amount * t * t * (3 - 2 * t);
+      out.drawImage(source, 0, y, source.width, 1, shift, y, source.width, 1);
+    }
+    ctx.drawImage(c, -128, -281 + bob);
   }
   function pose(parts, phase, idle = false) {
     const c = document.createElement("canvas");
@@ -6952,14 +7036,13 @@ html[data-phone-landscape="true"] .mg-bike-card .work-prop {
       segment(ctx, parts[6], -1, -63, 0, 57, 25);
       ctx.drawImage(parts[7], -12, -13, 36, 14);
     } else leg(ctx, parts, phase, false, -127 + bob);
-    arm(ctx, parts, phase, false, bob, idle);
     if (idle) {
       segment(ctx, parts[8], 5, -127, -0.015, 64, 31);
       segment(ctx, parts[9], 4, -63, 0, 57, 25);
       ctx.drawImage(parts[10], -5, -13, 36, 14);
     } else leg(ctx, parts, phase, true, -127 + bob);
-    ctx.drawImage(parts[0], -64, -267 + bob, 87, 151);
-    arm(ctx, parts, phase, true, bob, idle);
+    parts.upperBody ||= upperBody(parts[11]);
+    drawUpperBody(ctx, parts.upperBody, phase, bob, idle);
     return c;
   }
   function build(image) {
