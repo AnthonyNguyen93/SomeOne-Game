@@ -17,7 +17,8 @@ node server.js
 Mở [http://127.0.0.1:4175/](http://127.0.0.1:4175/). Dùng Node.js 22 trở lên. Game chạy bằng HTML, CSS và JavaScript. Tranh, phông chữ và âm thanh đã có trong repo. Máy chủ dev dùng Node.js chuẩn và chạy được ngay sau khi clone.
 
 - Trên điện thoại, xoay ngang trước khi chơi.
-- Bấm **Bắt đầu phim** để nghe nhạc mở đầu. Với ván đang chơi, mở lại phim trong **Nhiệm vụ**.
+- Bấm **Bắt đầu phim** để nghe nhạc mở đầu. Với ván đang chơi, chọn **Nhiệm vụ → Xem lại → Xem lại phim mở đầu**.
+- Bảng **Nhiệm vụ** chỉ hiện việc trước mắt và những lời hẹn hoặc mục tiêu Minh đang theo dõi. Hỏi người trong phố để tìm thêm việc.
 - Dùng **A/D** để di chuyển, **E** để tương tác, **M** hoặc bản đồ thu nhỏ để chọn khu.
 
 ## Kiểm thử

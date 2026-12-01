@@ -524,10 +524,30 @@
       return { ok: true, firstToday };
     }
 
+    canOfferQuest(questId) {
+      if (this.isGameOver() || this.activeShift || this.quests[questId]) return false;
+      const jobs = this.stats.jobCounts;
+      switch (questId) {
+        case 'chu_hung_trust':
+          return this.stats.shiftsAttempted > 0 || this.totalDebtPaid > 0;
+        case 'chi_hoa_kitchen':
+          return this.skills.social >= CFG.JOB_DEFS.waiter.req.social ||
+            this.certificates.barista || this.skills.craft >= CFG.JOB_DEFS.barista.req.craft ||
+            ['completed_ontime', 'completed_late'].includes(this.keyErrand.status) ||
+            Boolean(jobs.waiter || jobs.barista);
+        case 'anh_tuan_wheel':
+          return Boolean(jobs.shipper) || (this.certificates.delivery && this.hasBike() &&
+            this.skills.logistics >= CFG.JOB_DEFS.shipper.req.logistics);
+        default:
+          return false;
+      }
+    }
+
     acceptQuest(questId) {
       if (this.isGameOver() || this.activeShift) return { ok: false, reason: 'BUSY' };
       if (!CFG.QUEST_DEFS?.[questId]) return { ok: false, reason: 'INVALID_QUEST' };
       if (this.quests[questId]) return { ok: false, reason: 'ALREADY_STARTED' };
+      if (!this.canOfferQuest(questId)) return { ok: false, reason: 'LOCKED' };
       this.quests[questId] = 'active';
       this.addLog(`Nhận nhiệm vụ mới: "${CFG.QUEST_DEFS[questId].title}".`, 'info');
       return { ok: true };
@@ -535,7 +555,7 @@
 
     canClaimQuest(questId) {
       if (this.isGameOver() || this.activeShift) return false;
-      if (this.quests[questId] === 'claimed') return false;
+      if (this.quests[questId] !== 'active') return false;
       if (questId === 'chu_hung_trust') {
         return this.totalDebtPaid >= 1000000 && this.reputation >= 14;
       }

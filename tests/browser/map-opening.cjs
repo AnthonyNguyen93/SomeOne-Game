@@ -80,6 +80,9 @@ fs.mkdirSync(out, { recursive: true });
       true,
     );
     await page.waitForFunction(() => NobodyApp.sound._ambienceClips.size === 6);
+    await page.waitForFunction(
+      () => NobodyApp.sound._streetScore?.duration >= 32,
+    );
 
     const opener = page.locator("#btn-map");
     assert.ok(await opener.isVisible());
@@ -151,6 +154,7 @@ fs.mkdirSync(out, { recursive: true });
     assert.ok(await film.isHidden());
     assert.match(await opener.getAttribute("aria-label"), /Khu Chợ/);
     await page.locator("#btn-quests").tap();
+    await page.getByText("Xem lại", { exact: true }).tap();
     await page
       .getByRole("button", { name: "Xem lại phim mở đầu", exact: true })
       .tap();

@@ -733,6 +733,7 @@
           actions.appendChild(this._makeBtn('👕 Tủ quần áo (Đổi trang phục đã có)', '', () => {
             this._openWardrobeModal(body);
           }));
+          this.appendHomeSupportAction(actions);
           CFG.LODGING_TIERS.slice(1).forEach((t) => {
             if (t.id === this.sim.lodgingTier) return;
             actions.appendChild(this._makeBtn(`🏠 Đổi sang: ${t.name} (${fmt(t.rentPerNight)}/đêm)`, '', () => {
@@ -765,7 +766,7 @@
           note.className = 'modal-desc';
           note.textContent = Story?.DEBT_ORIGIN || '';
           body.appendChild(note);
-          this.appendDebtArc(body, true);
+          this.appendDebtArc(body);
 
           const customRow = document.createElement('div');
           customRow.className = 'mg-actions';
@@ -1000,6 +1001,13 @@
           }
 
           if (spot.id === 'shipper_hub') {
+            if (this.sim.vehicle !== 'owned_bike' && this.sim.campaign.goal !== 'wave') {
+              actions.appendChild(this._makeBtn('Để dành tiền mua Wave', '', () => {
+                this.sim.campaign.goal = 'wave';
+                this.sim.saveToStorage();
+                this.openQuestsModal();
+              }));
+            }
             if (!this.sim.hasBike()) {
               actions.appendChild(this._makeBtn('🛵 Thuê xe máy (60.000đ/đêm)', '', () => {
                 this.sim.rentBike();
@@ -1316,7 +1324,7 @@
             keCard.innerHTML = `
               <strong>🔑 Giao chìa khóa đúng hẹn (+40.000đ)</strong>
               <p>Chị Hoa: "May quá cậu mang qua kịp trước 10 giờ để chị mở ngăn kéo tiền lẻ! Cầm tạm 40.000đ tiền công nhé. Khi nào Giao tiếp &gt;= 12 và người sạch sẽ (&gt;= 55), cứ ghé quán chị bưng bê (hiện tại Giao tiếp ${this.sim.skills.social}/12 · Sạch sẽ ${this.sim.hygiene}/55)."</p>
-              <p style="color:#ffe5a8">👉 Quen giao quanh xóm rồi, sau này đủ Vận hành &gt;= 15, chứng chỉ &amp; xe máy thì quay lại Anh Tuấn nhận nhiệm vụ "Tay Lái 36 Phố Phường" nhé!</p>
+              <p>Khi muốn thử giao hàng quanh phố, em ghé hỏi anh Tuấn nhé.</p>
             `;
           } else {
             keCard.innerHTML = `
@@ -1422,117 +1430,38 @@
 
         // NPC Side Quest hook if applicable
         const npcQuest = Object.values(CFG.QUEST_DEFS || {}).find((q) => q.npcId === npc.id);
-        if (npcQuest) {
+        if (npcQuest && (this.sim.quests[npcQuest.id] === 'active' || this.sim.canOfferQuest(npcQuest.id))) {
           const qStatus = this.sim.quests?.[npcQuest.id] || 'available';
           const qProgressLine = npcQuest.id === 'chu_hung_trust'
             ? `<br>📊 Tiến độ: Đã trả <b>${fmt(this.sim.totalDebtPaid)}</b> / 1.000.000đ · Uy tín: <b>${this.sim.reputation}</b> / 14`
             : '';
           const qCard = document.createElement('div');
-          qCard.className = `mg-outfit-card${qStatus === 'claimed' ? ' equipped' : ' wishlist'}`;
+          qCard.className = 'mg-outfit-card wishlist';
           qCard.innerHTML = `
             <div class="mg-outfit-head">
               <strong>📜 Nhiệm vụ: ${npcQuest.title}</strong>
-              <span>${qStatus === 'claimed' ? 'Đã hoàn thành ✅' : (qStatus === 'active' ? 'Đang làm' : 'Chưa nhận')}</span>
+              <span>${qStatus === 'active' ? 'Đang làm' : 'Lời mời'}</span>
             </div>
             <p class="mg-outfit-desc">${npcQuest.desc}${qProgressLine}<br>🎁 Thưởng: ${npcQuest.rewardText}</p>
           `;
-          if (qStatus !== 'claimed') {
-            if (this.sim.canClaimQuest(npcQuest.id)) {
-              qCard.appendChild(this._makeBtn('🎁 Hoàn thành & Nhận thưởng ngay!', 'primary', () => {
-                this.sim.claimQuest(npcQuest.id);
-                this.sim.saveToStorage();
-                this.sound?.playSfx('coin');
-                this.closeModal();
-                this.refreshAll();
-              }));
-            } else if (qStatus === 'available') {
-              qCard.appendChild(this._makeBtn('📌 Nhận nhiệm vụ này', 'primary', () => {
-                this.sim.acceptQuest(npcQuest.id);
-                this.sim.saveToStorage();
-                this.closeModal();
-                this.refreshAll();
-              }));
-            }
-          }
-          body.appendChild(qCard);
-        }
-      });
-    }
-
-    openQuestsModal() {
-      this.openModal('📜 Nhiệm Vụ & Mục Tiêu Phố Cổ', (body) => {
-        const dl = this.sim.getNextDebtDeadline();
-        const mainGoal = document.createElement('div');
-        mainGoal.className = 'mg-summary-box good';
-        mainGoal.innerHTML = `
-          <strong>🎯 Mục tiêu chính (30 ngày): Trả hết 15.000.000đ nợ</strong>
-          <p>${this.sim.formatDebtProgressText()} • Tổng nợ còn: ${fmt(this.sim.debt)} • Mốc tiếp theo: Ngày ${dl.dueDay}</p>
-        `;
-        body.appendChild(mainGoal);
-        this.appendDebtArc(body);
-        body.appendChild(this._makeBtn('Xem lại phim mở đầu', '', () => this.openOpeningStoryModal()));
-        this._appendCampaignQuests(body);
-
-        const list = document.createElement('div');
-        list.className = 'mg-outfit-list';
-
-        if (this.sim.keyErrand && this.sim.keyErrand.status !== 'none') {
-          const ke = this.sim.keyErrand;
-          const keStateLabel = ke.status === 'completed_ontime'
-            ? 'Đã giao đúng hẹn ✅'
-            : (ke.status === 'completed_late'
-              ? 'Đã giao muộn'
-              : (ke.status === 'declined' ? 'Đã từ chối' : `Hẹn Ngày ${ke.dueDay} (06:00–<10:00)`));
-          const keCard = document.createElement('div');
-          keCard.className = `mg-outfit-card${ke.status === 'completed_ontime' ? ' equipped' : ' wishlist'}`;
-          keCard.innerHTML = `
-            <div class="mg-outfit-head"><strong>🔑 Chìa khóa để quên (Anh Tuấn → Chị Hoa)</strong><span>${keStateLabel}</span></div>
-            <p class="mg-outfit-desc">Giao chùm chìa khóa cho Chị Hoa ở Quán Phở (Khu 3) từ 06:00 đến trước 10:00 sáng Ngày ${ke.dueDay || '-'} để nhận 40.000đ và lời giới thiệu việc làm.</p>
-          `;
-          list.appendChild(keCard);
-        }
-
-        for (const q of Object.values(CFG.QUEST_DEFS || {})) {
-          const st = this.sim.quests?.[q.id] || 'available';
-          const ready = st !== 'claimed' && this.sim.canClaimQuest(q.id);
-          const npcName = Npcs?.NAMED_NPCS?.[q.npcId]?.name || q.npcId;
-          const progressLine = q.id === 'chu_hung_trust'
-            ? `<br>📊 Tiến độ: Đã trả <b>${fmt(this.sim.totalDebtPaid)}</b> / 1.000.000đ · Uy tín: <b>${this.sim.reputation}</b> / 14`
-            : '';
-          const card = document.createElement('div');
-          card.className = `mg-outfit-card${st === 'claimed' ? ' equipped' : (ready ? ' wishlist' : '')}`;
-          card.innerHTML = `
-            <div class="mg-outfit-head">
-              <strong>${st === 'claimed' ? '✅' : (ready ? '🎁' : '📜')} ${q.title} (${npcName})</strong>
-              <span>${st === 'claimed' ? 'Đã nhận thưởng' : (ready ? 'Đủ điều kiện!' : (st === 'active' ? 'Đang làm' : 'Có thể nhận'))}</span>
-            </div>
-            <p class="mg-outfit-desc">${q.desc}${progressLine}<br>Phần thưởng: ${q.rewardText}</p>
-          `;
-          if (ready) {
-            card.appendChild(this._makeBtn('🎁 Nhận thưởng ngay', 'primary', () => {
-              this.sim.claimQuest(q.id);
+          if (this.sim.canClaimQuest(npcQuest.id)) {
+            qCard.appendChild(this._makeBtn('🎁 Hoàn thành & Nhận thưởng ngay!', 'primary', () => {
+              if (!this.sim.claimQuest(npcQuest.id).ok) return;
               this.sim.saveToStorage();
               this.sound?.playSfx('coin');
               this.closeModal();
               this.refreshAll();
             }));
+          } else if (qStatus === 'available') {
+            qCard.appendChild(this._makeBtn('📌 Nhận nhiệm vụ này', 'primary', () => {
+              if (!this.sim.acceptQuest(npcQuest.id).ok) return;
+              this.sim.saveToStorage();
+              this.closeModal();
+              this.refreshAll();
+            }));
           }
-          list.appendChild(card);
+          body.appendChild(qCard);
         }
-
-        if (this.sim.flags.outfitWishlist) {
-          const wDef = CFG.OUTFIT_DEFS?.[this.sim.flags.outfitWishlist];
-          if (wDef) {
-            const wCard = document.createElement('div');
-            wCard.className = 'mg-outfit-card wishlist';
-            wCard.innerHTML = `
-              <div class="mg-outfit-head"><strong>⭐ Tâm nguyện: ${wDef.name}</strong><span>${fmt(wDef.cost)}</span></div>
-              <p class="mg-outfit-desc">Ghé Sạp Cô Lan (Khu 6 Chợ) mua bộ đồ đã ngắm để nhận thưởng Tinh thần & Uy tín.</p>
-            `;
-            list.appendChild(wCard);
-          }
-        }
-        body.appendChild(list);
       });
     }
 

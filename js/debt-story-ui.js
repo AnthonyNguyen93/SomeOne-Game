@@ -18,43 +18,52 @@
     return box;
   };
 
+  app.getDebtHint = function () {
+    const sim = this.sim;
+    if (sim.isGameOver() || sim.debt <= 0) return null;
+    const deadline = sim.getNextDebtDeadline();
+    const place = {
+      zoneId: "alley",
+      spotId: "debt_ledger",
+      label: "Sổ nợ đầu ngõ",
+    };
+    if (deadline.dueDay === sim.day && deadline.remainingMin > 0)
+      return {
+        title: "Hạn nợ hôm nay",
+        place,
+        urgent: true,
+        message: `Nộp ${formats(Math.min(sim.debt, deadline.remainingMin))} tại Sổ nợ đầu Ngõ Trọ trước khi sang ngày.`,
+      };
+    const film = Arc.nextFilm(sim);
+    if (film)
+      return { title: "Có phim mới", message: Arc.FILMS[film].name, film };
+    const state = Arc.state(sim);
+    if (state.viewed.includes(Arc.COLLECTOR) && !state.verified)
+      return {
+        title: "Có manh mối",
+        place,
+        message: "Đến Sổ nợ đầu Ngõ Trọ để đối chiếu dấu trên biên nhận.",
+      };
+    if (Arc.extensionStatus(sim).ok)
+      return {
+        title: "Có thể giãn hạn",
+        place,
+        message: "Ghé Sổ nợ đầu Ngõ Trọ để ký giãn phần còn lại.",
+      };
+    return null;
+  };
+
   app.renderDebtHint = function () {
     const badge = document.getElementById("debt-hint");
-    const state = Arc.state(this.sim);
-    const deadline = this.sim.getNextDebtDeadline();
-    const due =
-      this.sim.debt > 0 &&
-      deadline.dueDay === this.sim.day &&
-      deadline.remainingMin > 0;
-    const next = Arc.nextFilm(this.sim);
-    const evidence = state.viewed.includes(Arc.COLLECTOR) && !state.verified;
-    const offer = Arc.extensionStatus(this.sim).ok;
-    const text = this.sim.isGameOver()
-      ? ""
-      : due
-        ? "Hạn nợ hôm nay"
-        : next
-          ? "Có phim mới"
-          : evidence
-            ? "Có manh mối"
-            : offer
-              ? "Có thể giãn hạn"
-              : "";
-    badge.textContent = text;
-    badge.hidden = !text;
-    badge.dataset.urgent = String(due);
-    this.elStoryObjective?.classList.toggle("story-hint-active", Boolean(text));
-    if (!this.elStoryObjective || !text) return;
-    if (due)
-      this.elStoryObjective.textContent = `Hôm nay chốt kỳ nợ. Nộp ${formats(deadline.remainingMin)} tại Sổ nợ đầu Ngõ Trọ.`;
-    else if (next)
-      this.elStoryObjective.textContent = `Cảnh mới: ${Arc.FILMS[next].name}. Mở Nhiệm vụ để xem.`;
-    else if (evidence)
-      this.elStoryObjective.textContent =
-        "Đến Sổ nợ đầu Ngõ Trọ để đối chiếu dấu trên biên nhận.";
-    else if (offer)
-      this.elStoryObjective.textContent =
-        "Có thể ký giãn phần còn lại tại Sổ nợ đầu Ngõ Trọ.";
+    const hint = this.getDebtHint();
+    badge.textContent = hint?.title || "";
+    badge.hidden = !hint;
+    badge.dataset.urgent = String(Boolean(hint?.urgent));
+    this.elStoryObjective?.classList.toggle("story-hint-active", Boolean(hint));
+    if (hint && this.elStoryObjective)
+      this.elStoryObjective.textContent = hint.film
+        ? `${hint.message}. Mở Nhiệm vụ để xem.`
+        : hint.message;
   };
 
   app.maybeShowDebtFilm = function () {
@@ -100,7 +109,7 @@
       ?.focus({ preventScroll: true });
   };
 
-  app.appendDebtArc = function (body, ledger = false) {
+  app.appendDebtArc = function (body) {
     const sim = this.sim;
     if (sim.debt <= 0 || sim.isGameOver()) return;
     const arc = Arc.state(sim);
@@ -133,13 +142,13 @@
         ),
       );
     }
-    if (ledger && pendingEvidence) {
+    if (pendingEvidence) {
       actions.appendChild(
         this._makeBtn("Đối chiếu dấu trên biên nhận", "primary", () =>
           this.openReceiptPuzzle(),
         ),
       );
-    } else if (ledger && extension.ok) {
+    } else if (extension.ok) {
       actions.appendChild(
         this._makeBtn("Ký hẹn trả vào ngày 37", "primary", () => {
           if (!Arc.acceptExtension(sim)) return;
@@ -150,19 +159,6 @@
               (spot) => spot.id === "debt_ledger",
             ),
           );
-        }),
-      );
-    } else if (!ledger && (pendingEvidence || extension.ok)) {
-      actions.appendChild(
-        this._makeBtn("Ghim Sổ nợ đầu ngõ", "primary", () => {
-          sim.setPinnedDest({
-            zoneId: "alley",
-            spotId: "debt_ledger",
-            label: "Sổ nợ đầu Ngõ Trọ",
-          });
-          sim.saveToStorage();
-          this.renderStoryBanner();
-          this.openMapModal();
         }),
       );
     }

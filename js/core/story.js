@@ -82,8 +82,8 @@
     const dl = sim.getNextDebtDeadline ? sim.getNextDebtDeadline() : { dueDay: 7, remainingMin: 2000000 };
     const ke = sim.keyErrand || {};
 
-    if (sim.day === 15 && sim.campaign?.hotpot === 'none') return { chapter: 'Nồi lẩu xóm trọ', objective: 'Tối 18:00–20:00 gặp Chị Hoa: ở lại ăn lẩu hoặc nhận ca tối. Chưa có thưởng khi chỉ đọc lời mời.', zoneHint: 'food_street' };
-    if (sim.canStartFinale?.()) return { chapter: 'Tuần cuối • Một chỗ đứng', objective: 'Gặp Chị Hoa nhận chuyến giao bếp mở quán mới và trả dụng cụ Anh Tuấn trước hạn.', zoneHint: 'food_street' };
+    if (sim.day === 15 && sim.hour >= 18 && sim.hour <= 20 && sim.campaign?.hotpot === 'none') return { chapter: 'Chuyện xóm trọ', objective: 'Tối nay ghé quán phở thăm Chị Hoa trước 20:00.', zoneHint: 'food_street' };
+    if (sim.canStartFinale?.()) return { chapter: 'Tuần cuối • Một chỗ đứng', objective: 'Nếu qua phố ẩm thực, ghé hỏi thăm Chị Hoa.', zoneHint: 'food_street' };
     if (sim.campaign?.broth.repair === 'available' && sim.day > sim.campaign.broth.completedDay && sim.hour <= 10) return { chapter: 'Sửa lời hẹn lỡ', objective: 'Ghé Chị Hoa trước hoặc đúng 10:00, rửa nồi 1h giúp chị để hàn gắn chuyến giao lỡ.', zoneHint: 'food_street' };
     if (sim.debt <= 0) {
       return {
@@ -106,7 +106,7 @@
       return {
         chapter: 'Chương 4 • Nước Rút',
         objective: `Còn ${30 - sim.day + 1} ngày để trả dứt ${formatVND(sim.debt)} tại Sổ Nợ Khu 1.`,
-        zoneHint: 'market'
+        zoneHint: 'alley'
       };
     }
     if (attempted === 0 && (sim.talkedNpcsToday || []).length === 0) {
@@ -123,7 +123,7 @@
         zoneHint: 'parking_office'
       };
     }
-    if (ke.status === 'none' && sim.day < 30) {
+    if (sim.canOfferKeyErrand?.()) {
       return {
         chapter: 'Chương 1 • Gặp Anh Tuấn',
         objective: 'Nói chuyện với Anh Tuấn ở Bãi Xe (Khu 4) — anh đang có việc cần gửi gắm sáng mai.',

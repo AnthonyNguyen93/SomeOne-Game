@@ -36,6 +36,7 @@
   ];
   const phase = (h) => (h < 11 ? 0 : h < 14 ? 1 : h < 18 ? 2 : 3);
   const OPENING_SCORE = "assets/audio/ve-pho.mp3";
+  const STREET_SCORE = "assets/audio/bong-cay-ben-ho.mp3";
   const BIRD_CALLS = [
     "assets/audio/birds-sparrows.mp3",
     "assets/audio/birds-doves.mp3",
@@ -72,6 +73,7 @@
       this._nextAmbient = 0;
       this._nextVoice = 0;
       this._nextBird = 0;
+      this._nextStreetMusic = 0;
       this._ambienceClips = new Map();
       try {
         this.muted = global.localStorage?.getItem(MUTE_KEY) === "1";
@@ -86,12 +88,16 @@
       this.masterGain = ctx.createGain();
       this.musicGain = ctx.createGain();
       this.scoreGain = ctx.createGain();
+      this.streetMusicGain = ctx.createGain();
+      this.streetDucker = ctx.createGain();
       this.ambientGain = ctx.createGain();
       this.sfxGain = ctx.createGain();
       this.musicFilter = ctx.createBiquadFilter();
       this.musicFilter.type = "lowpass";
       this.musicFilter.frequency.value = 3700;
       this.musicGain.connect(this.musicFilter);
+      this.streetMusicGain.connect(this.streetDucker);
+      this.streetDucker.connect(this.musicFilter);
       this.musicFilter.connect(this.masterGain);
       this.scoreGain.connect(this.masterGain);
       this.ambientGain.connect(this.masterGain);
@@ -142,6 +148,10 @@
         this._connect(new Context());
         this._startBeds();
         this._loadAmbience();
+        this._loadClip(STREET_SCORE).then((clip) => {
+          this._streetScore = clip;
+        });
+        this._nextStreetMusic = this.ctx.currentTime + 4;
         this._nextBeat = this.ctx.currentTime + 0.12;
         this._nextAmbient = this.ctx.currentTime + 0.8;
         this._resetStreetCues();
@@ -244,28 +254,50 @@
     }
     _loadAmbience() {
       for (const url of [...BIRD_CALLS, ...Object.values(VOICES)]) {
-        global
-          .fetch(url)
-          .then((response) => {
-            if (!response.ok) throw new Error("Không tải được tiếng phố");
-            return response.arrayBuffer();
-          })
-          .then((data) => this.ctx.decodeAudioData(data))
-          .then((buffer) => this._ambienceClips.set(url, buffer))
-          .catch(() => {});
+        this._loadClip(url).then((clip) => {
+          if (clip) this._ambienceClips.set(url, clip);
+        });
       }
     }
-    _playAmbience(url, at, volume, pan) {
+    async _loadClip(url) {
+      try {
+        const response = await global.fetch(url);
+        if (response.ok)
+          return await this.ctx.decodeAudioData(await response.arrayBuffer());
+      } catch {}
+      return null;
+    }
+    _playAmbience(url, at, volume, pan, speech = false) {
       const buffer = this._ambienceClips.get(url);
       if (!buffer) return;
       const source = this.ctx.createBufferSource();
       const gain = this.ctx.createGain();
       source.buffer = buffer;
-      source.playbackRate.value = 0.94 + Math.random() * 0.12;
+      source.playbackRate.value = speech ? 1 : 0.94 + Math.random() * 0.12;
       gain.gain.value = volume;
       source.connect(gain);
       this._route(gain, this.ambientGain, pan);
       source.start(at);
+      if (speech) {
+        this.streetDucker.gain.setTargetAtTime(0.5, at, 0.15);
+        this.streetDucker.gain.setTargetAtTime(1, at + buffer.duration, 0.4);
+      }
+    }
+    _playStreetMusic(now) {
+      const buffer = this._streetScore;
+      if (!buffer || now < this._nextStreetMusic) return;
+      const at = now + 0.03;
+      const source = this.ctx.createBufferSource();
+      const envelope = this.ctx.createGain();
+      source.buffer = buffer;
+      envelope.gain.setValueAtTime(0, at);
+      envelope.gain.linearRampToValueAtTime(1, at + 1.8);
+      envelope.gain.setValueAtTime(1, at + buffer.duration - 3);
+      envelope.gain.linearRampToValueAtTime(0, at + buffer.duration);
+      source.connect(envelope);
+      envelope.connect(this.streetMusicGain);
+      source.start(at);
+      this._nextStreetMusic = at + buffer.duration + 21 + Math.random() * 16;
     }
     _mix(instant = false) {
       if (!this.ctx) return;
@@ -284,6 +316,11 @@
         (this.levels.music / 100) * (film && !opening ? 0.37 : 0),
       );
       put(this.scoreGain, opening ? 0.87 * (this.levels.music / 100) : 0);
+      put(
+        this.streetMusicGain,
+        (this.levels.music / 100) *
+          (film ? 0 : menu ? 0.19 : work ? 0.15 : 0.48),
+      );
       put(
         this.ambientGain,
         (this.levels.ambience / 100) *
@@ -548,6 +585,7 @@
             now + 0.03,
             rainy ? presence * 0.62 : presence,
             pan(),
+            true,
           );
         }
         this._nextVoice = now + (social ? 13 : 23) + Math.random() * 10;
@@ -581,7 +619,10 @@
         this._nextAmbient =
           now + (this.hour >= 22 ? 10 : 5) + Math.random() * 5;
       }
-      if (this.activity === "street") this._streetCues(now);
+      if (this.activity === "street") {
+        this._streetCues(now);
+        this._playStreetMusic(now);
+      }
     }
     playSfx(type) {
       this.unlock();

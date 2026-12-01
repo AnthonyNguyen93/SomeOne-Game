@@ -10,9 +10,6 @@ const NobodySim = globalThis.NobodySim;
 
 test('M5/M6 Balance: 30-day realistic worker progression (Tier 1 -> Tier 2/3 + Quests) pays off 15M debt', () => {
   const sim = new NobodySim();
-  sim.acceptQuest('chu_hung_trust');
-  sim.acceptQuest('chi_hoa_kitchen');
-  sim.acceptQuest('anh_tuan_wheel');
 
   for (let d = 1; d <= 30 && !sim.isGameOver(); d++) {
     // Keep clean & nourished
@@ -54,8 +51,9 @@ test('M5/M6 Balance: 30-day realistic worker progression (Tier 1 -> Tier 2/3 + Q
       }
     }
 
-    // Claim completed NPC quests
+    // Visit each contact once their offer opens, then turn in completed work.
     for (const qid of ['chu_hung_trust', 'chi_hoa_kitchen', 'anh_tuan_wheel']) {
+      if (sim.canOfferQuest(qid)) sim.acceptQuest(qid);
       if (sim.canClaimQuest(qid)) sim.claimQuest(qid);
     }
 

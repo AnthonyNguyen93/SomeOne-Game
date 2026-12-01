@@ -12,13 +12,14 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 - Các phim giữa game dẫn tới việc tìm và đối chiếu biên nhận. Kết cục phụ thuộc vào việc trả đủ đúng kỳ, trả trễ hoặc thương lượng gia hạn, hay phải bảo lưu. Ngày 37 là mốc hẹn được nhắc ở kết gia hạn.
 - Mỗi khu có tranh và ánh sáng theo buổi. Bản đồ màu nước quanh hồ Hoàn Kiếm cho chọn, ghim và di chuyển giữa tám khu. Chi phí đi bộ, xe buýt và xe máy lấy từ cùng quy tắc di chuyển với giao diện chính.
 - Các nghề có minigame, kết quả theo thao tác và phiếu ca được lưu. Ca ngoài trời khó hơn khi mưa. Làm quá sức có thể khiến Minh phải dưỡng thương và lỡ kỳ nợ.
-- Phim mở đầu dùng bản nhạc 42 giây `ve-pho.mp3`. Tiếng chim và các mẩu hội thoại tiếng Việt tổng hợp được trộn theo khu vực, buổi và thời tiết. Điện thoại dùng giao diện ngang và tạm dừng phiên chơi khi xoay dọc.
+- Bảng Nhiệm vụ có hướng dẫn gần nhất, cùng các lời nhờ và mục tiêu Minh đã nhận hoặc tự chọn. Nhiệm vụ phụ mở qua người giao khi đủ mốc. Quay lại gặp họ để nhận thưởng. Các mục tiêu tiết kiệm xuất hiện ở phòng trọ, sạp quần áo hoặc trạm shipper khi chơi tới đó.
+- Phim mở đầu dùng bản nhạc 42 giây `ve-pho.mp3`. Khi đi phố, bản `bong-cay-ben-ho.mp3` phát xen giữa tiếng môi trường và hạ nhỏ khi có câu nói. Các câu tiếng Việt dùng giọng VAIS1000. Điện thoại dùng giao diện ngang và tạm dừng phiên chơi khi xoay dọc.
 
 ## Tìm phần cần sửa
 
 | Phần | Mã nguồn và tài sản |
 |---|---|
-| Giao diện, điều hướng, thoại và nhiệm vụ | `index.html`, `js/app.js`, `js/debt-story-ui.js`, `styles.css`, `painted-ui.css`, `mobile-landscape.css` |
+| Giao diện, điều hướng, thoại và nhiệm vụ | `index.html`, `js/app.js`, `js/quest-journal.js`, `js/debt-story-ui.js`, `styles.css`, `painted-ui.css`, `mobile-landscape.css` |
 | Quy tắc ván, nợ, thời tiết và lưu game | `js/core/sim.js`, `js/core/config.js`, `js/core/story.js`, `js/core/debt-arc.js`, `js/core/street-life.js` |
 | Cảnh phố, nhân vật và ánh sáng | `js/world/`, `assets/painted/`, `assets/painted-times/` |
 | Tọa độ, tuyến và tranh bản đồ | `js/world/street-map.js`, `js/world/zones.js`, `street-map-opening.css`, `assets/maps/hoan-kiem.webp` |
@@ -78,12 +79,11 @@ Kiểm tra workflow **pages build and deployment** của đúng commit xuất b�
 
 ## Dựng lại nhạc và tiếng phố
 
-Các tệp MP3 đã nằm trong `assets/audio/` và được nhúng khi dựng game. Khi cần chỉnh bản nhạc hoặc câu thoại, sửa nốt nhạc trong `scripts/audio/render.py` hoặc lời tiếng Việt trong `scripts/audio/voices.mjs`. Các lệnh sau dùng Python 3.12 với NumPy và SciPy theo `requirements.txt`, Node.js và FFmpeg có thể gọi từ terminal. Chạy lệnh pip trong môi trường Python dành cho dự án.
+Các tệp MP3 đã nằm trong `assets/audio/` và được nhúng khi dựng game. Khi cần sửa, chỉnh nốt nhạc trong `scripts/audio/render.py` hoặc lời tiếng Việt trong `scripts/audio/voices.py`. Dùng Python 3.12 và FFmpeg. Tải và giải nén gói VAIS1000 bản chuẩn vào thư mục local, rồi thay đường dẫn model trong lệnh dưới đây. Chạy pip trong môi trường Python dành cho dự án. [Gói VAIS1000](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-vi_VN-vais1000-medium.tar.bz2) · [Ghi nguồn](assets/audio/ATTRIBUTION.md)
 
 ```sh
-npm ci --prefix scripts/audio
 python3 -m pip install -r scripts/audio/requirements.txt
-node scripts/audio/voices.mjs
+python3 scripts/audio/voices.py /path/to/vits-piper-vi_VN-vais1000-medium
 python3 scripts/audio/render.py
 ```
 

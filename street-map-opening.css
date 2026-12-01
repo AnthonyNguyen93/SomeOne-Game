@@ -480,6 +480,52 @@
   gap: 6px;
   margin-top: 4px;
 }
+.modal-card:has(.quest-journal) {
+  max-width: 690px;
+}
+.quest-journal {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 620px;
+  align-self: center;
+}
+.quest-journal h4 {
+  margin: 3px 0 0;
+  color: #e7c98d;
+  font:
+    700 16px "Noto Serif VN",
+    Georgia,
+    serif;
+}
+.quest-journal .story-callout > .btn {
+  justify-self: start;
+  min-height: 38px;
+}
+.journal-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 7px;
+}
+.journal-list .story-callout {
+  align-content: start;
+}
+.journal-debt {
+  margin: 0;
+  color: #dfd4b5;
+  font-size: 13px;
+}
+.journal-history {
+  border-top: 1px solid #bca16b55;
+  padding-top: 5px;
+  color: #dfd4b5;
+}
+.journal-history summary {
+  display: list-item;
+  width: fit-content;
+  padding: 5px 4px;
+  cursor: pointer;
+}
 .story-callout-actions .btn,
 .opening-controls .btn {
   min-height: 40px;

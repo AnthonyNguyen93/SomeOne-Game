@@ -143,17 +143,38 @@ def voice(name):
         common = gcd(SR, wav.getframerate())
         return resample_poly(pcm, SR // common, wav.getframerate() // common)
 
-for place, pair, extra in [
-    ('alley', ['viensang','vienpho'], 'vienngo'),
-    ('food', ['vienquan','vienbep'], 'viensang'),
-    ('market', ['viencho','vienhang'], 'vienquan'),
-    ('night', ['vienngo','viennha'], 'vienbep'),
+for place in ['alley', 'food', 'market', 'night']:
+    speech = voice(place)
+    bed = np.zeros((len(speech) + int(.65 * SR), 2))
+    add(bed, band(speech, 130, 5300), .09, .06)
+    room(bed, .12, .13)
+    encode('voices-' + place, bed, .66, '64k')
+
+# An unhurried walk around the lake, with space between the flute phrases.
+street_music = np.zeros((int(33 * SR), 2))
+street_chords = [
+    [43, 50, 55, 59, 62], [48, 55, 59, 64, 67],
+    [40, 47, 55, 59, 62], [48, 55, 60, 64, 67],
+    [45, 52, 57, 60, 64], [50, 57, 60, 64, 66],
+    [43, 50, 55, 59, 62], [43, 50, 55, 59, 67],
+]
+for bar, notes in enumerate(street_chords):
+    start = 0.35 + 3.8 * bar
+    for offset, index, volume in [
+        (0, 0, .11), (.46, 2, .074), (1.13, 1, .075),
+        (1.7, 3, .059), (2.26, 4, .063), (3.12, 2, .056),
+    ]:
+        add(street_music, piano(notes[index], 2.7, volume), start + offset, -.23 + .08 * index)
+    add(street_music, swell(notes[1], 4.15) * .027, start + .15, .42)
+
+for start, note, duration in [
+    (2.7, 74, 1), (3.92, 76, .74), (4.82, 79, 1.65), (6.67, 76, 1.28),
+    (9.4, 74, 1.08), (10.7, 71, 1.27), (12.66, 69, 1.13), (14.2, 67, 1.5),
+    (17.01, 72, 1.7), (19.27, 74, 1.13), (20.51, 78, 1.72),
+    (23.04, 76, .9), (24.12, 74, 1.52), (26.41, 71, 1.37), (29.05, 67, 2.12),
 ]:
-    a, b, third = [voice(line) for line in [*pair, extra]]
-    reply = .24 + len(a) / SR
-    bed = np.zeros((int((reply + len(b) / SR + .95) * SR), 2))
-    add(bed, band(a, 150, 1420) * .65, .30, -.31)
-    add(bed, band(b, 210, 1600) * .64, reply, .38)
-    add(bed, band(third, 260, 920) * .22, 1.1, .85)
-    room(bed, .19, .43)
-    encode('voices-' + place, bed, .58, '56k')
+    add(street_music, swell(note, duration, breath=True) * .095, start, .25)
+
+room(street_music, .35, .27)
+street_music *= np.minimum(np.arange(len(street_music))[::-1] / (2.3 * SR), 1)[:, None]
+encode('bong-cay-ben-ho', street_music, .76, '96k')
