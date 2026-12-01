@@ -462,7 +462,7 @@
       if (dir) this.facing = dir;
       if (this.isMoving) {
         // Distance-driven gait keeps planted feet in sync with movement at any FPS.
-        this.walkAnim += (Math.abs(this.playerX - before) / 144) * 12;
+        this.walkAnim += (Math.abs(this.playerX - before) / 188) * 12;
         const stepIdx = Math.floor(this.walkAnim / 6);
         if (
           stepIdx !== this._lastWalkStep &&

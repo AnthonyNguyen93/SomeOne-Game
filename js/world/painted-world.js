@@ -199,8 +199,8 @@
       world.art.motionRig = true;
       world.npcFrames = extractGrid(raw.npcs, 4, 2);
       world.art.crowdIdle = extractGrid(raw.crowdIdle, 4, 1);
-      world.art.crowdWalk = world.art.crowdIdle.map((frame) =>
-        global.HanoiCharacterRig.crowd(frame),
+      world.art.crowdWalk = world.art.crowdIdle.map((frame, index) =>
+        global.HanoiCharacterRig.crowd(frame, index),
       );
       world.crowdFrames = world.art.crowdWalk.flat();
       world.art.tam = extractGrid(raw.tam, 4, 1);
@@ -426,7 +426,9 @@
       t = world._prefersReducedMotion() ? 0 : world.visualTime || 0;
     const walking = loc.speed && (!st.pause || st.pause <= 0),
       row = (loc.spriteIdx || 0) % 4;
-    const idx = Math.floor(((st.distance || 0) / 84) * 24) % 24;
+    const frames = world.art.crowdWalk[row];
+    const idx =
+      Math.floor(((st.distance || 0) / 78) * frames.length) % frames.length;
     let frame = walking
       ? world.art.crowdWalk[row][idx]
       : world.art.crowdIdle[row];

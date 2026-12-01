@@ -2,8 +2,8 @@
   "use strict";
   const TAU = Math.PI * 2;
   function part(image, col, row, cols = 4, rows = 3) {
-    const w = Math.floor(image.naturalWidth / cols),
-      h = Math.floor(image.naturalHeight / rows),
+    const w = Math.floor((image.naturalWidth || image.width) / cols),
+      h = Math.floor((image.naturalHeight || image.height) / rows),
       sx = col * w,
       sy = row * h;
     const c = document.createElement("canvas");
@@ -43,14 +43,15 @@
     const t = (phase + (front ? 0 : 0.5)) % 1,
       stance = t < 0.5;
     const progress = stance ? t * 2 : (t - 0.5) * 2;
-    const ankleX = stance ? 36 - progress * 72 : -36 + progress * 72,
-      ankleY = -8 - (stance ? 0 : Math.sin(progress * Math.PI) * 14),
+    const ankleX = stance ? 48 - progress * 96 : -48 + progress * 96,
+      ankleY = -8 - (stance ? 0 : Math.sin(progress * Math.PI) * 11),
       hipX = front ? 4 : -3;
     const dx = ankleX - hipX,
       dy = ankleY - hipY,
-      L1 = 59,
-      L2 = 62,
-      d = Math.min(120.8, Math.hypot(dx, dy));
+      extension = stance ? (Math.hypot(dx, dy) + 0.8) / 131 : 1,
+      L1 = 64 * extension,
+      L2 = 67 * extension,
+      d = Math.min(L1 + L2 - 0.1, Math.hypot(dx, dy));
     const angle =
       Math.atan2(dx, dy) +
       Math.acos(
@@ -59,8 +60,8 @@
     const kx = hipX + Math.sin(angle) * L1,
       ky = hipY + Math.cos(angle) * L1,
       shin = Math.atan2(ankleX - kx, ankleY - ky);
-    segment(ctx, parts[front ? 8 : 5], hipX, hipY, angle, L1, 23);
-    segment(ctx, parts[front ? 9 : 6], kx, ky, shin, L2, 18);
+    segment(ctx, parts[front ? 8 : 5], hipX, hipY, angle, L1, 31);
+    segment(ctx, parts[front ? 9 : 6], kx, ky, shin, L2, 25);
     ctx.save();
     ctx.translate(ankleX, ankleY);
     const tilt = stance ? 0 : -0.12 * Math.sin(progress * Math.PI);
@@ -90,17 +91,17 @@
     ctx.translate(c.anchorX, c.footY);
     const bob = idle ? 0 : Math.cos(phase * TAU * 2) * 1.3;
     if (idle) {
-      segment(ctx, parts[5], -3, -120, 0.025, 59, 23);
-      segment(ctx, parts[6], -1, -61, 0, 55, 18);
+      segment(ctx, parts[5], -3, -127, 0.025, 64, 31);
+      segment(ctx, parts[6], -1, -63, 0, 57, 25);
       ctx.drawImage(parts[7], -12, -13, 36, 14);
-    } else leg(ctx, parts, phase, false, -120 + bob);
+    } else leg(ctx, parts, phase, false, -127 + bob);
     arm(ctx, parts, phase, false, bob, idle);
-    ctx.drawImage(parts[0], -64, -267 + bob, 87, 151);
     if (idle) {
-      segment(ctx, parts[8], 5, -120, -0.015, 59, 23);
-      segment(ctx, parts[9], 4, -61, 0, 55, 18);
+      segment(ctx, parts[8], 5, -127, -0.015, 64, 31);
+      segment(ctx, parts[9], 4, -63, 0, 57, 25);
       ctx.drawImage(parts[10], -5, -13, 36, 14);
-    } else leg(ctx, parts, phase, true, -120 + bob);
+    } else leg(ctx, parts, phase, true, -127 + bob);
+    ctx.drawImage(parts[0], -64, -267 + bob, 87, 151);
     arm(ctx, parts, phase, true, bob, idle);
     return c;
   }
@@ -112,53 +113,189 @@
       idle = pose(parts, 0, true);
     return { walk, idle: [idle, idle], parts };
   }
-  // Background pedestrians use a fixed painted body, with separately animated
-  // trouser sections. Their faces/outfits no longer morph between AI poses.
-  function crowd(idle) {
-    const h = idle.bodyHeight,
-      cx = idle.anchorX,
-      hip = h * 0.55,
-      knee = h * 0.78;
-    function cut(x, y, w, height) {
-      const c = document.createElement("canvas");
-      c.width = Math.ceil(w);
-      c.height = Math.ceil(height);
-      c.getContext("2d").drawImage(idle, x, y, w, height, 0, 0, w, height);
-      return c;
-    }
+  // Cut in one normalized coordinate system. A trouser sample is trimmed before
+  // it is fitted to a limb: transparent padding must never set the leg width.
+  function crop(source, x, y, width, height) {
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(width);
+    c.height = Math.ceil(height);
+    c.getContext("2d").drawImage(
+      source,
+      x,
+      y,
+      width,
+      height,
+      0,
+      0,
+      c.width,
+      c.height,
+    );
+    return part(c, 0, 0, 1, 1);
+  }
+  function crowd(idle, appearance = 0) {
+    const h = 230,
+      top = 14,
+      cx = 96,
+      foot = 244;
+    const source = document.createElement("canvas");
+    source.width = 192;
+    source.height = 254;
+    const sc = h / idle.bodyHeight;
+    source
+      .getContext("2d")
+      .drawImage(
+        idle,
+        cx - idle.anchorX * sc,
+        foot - idle.footY * sc,
+        idle.width * sc,
+        idle.height * sc,
+      );
+    const pixels = source
+      .getContext("2d")
+      .getImageData(0, 0, source.width, source.height).data;
+    let left = cx,
+      right = cx;
+    // Below hands, shoulder bags and the conical hat: only trouser fabric here.
+    for (let y = Math.floor(top + h * 0.82); y < top + h * 0.91; y++)
+      for (let x = 0; x < source.width; x++)
+        if (pixels[(y * source.width + x) * 4 + 3] > 100) {
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        }
+    const middle = Math.round((left + right) / 2);
+    const upper = crop(source, left, top + h * 0.8, right - left + 1, h * 0.14);
+    const lower = crop(
+      source,
+      middle,
+      top + h * 0.8,
+      right - middle + 1,
+      h * 0.14,
+    );
+    const shoe = crop(
+      source,
+      middle - 2,
+      top + h * 0.947,
+      right - middle + 14,
+      h * 0.053 + 2,
+    );
     const body = document.createElement("canvas");
-    body.width = idle.width;
-    body.height = idle.height;
+    body.width = source.width;
+    body.height = source.height;
     const b = body.getContext("2d");
-    b.drawImage(idle, 0, 0);
-    b.clearRect(cx - h * 0.12, hip, h * 0.27, h * 0.5);
-    const backUp = cut(cx - h * 0.12, hip, h * 0.14, knee - hip + 6),
-      frontUp = cut(cx + h * 0.015, hip, h * 0.14, knee - hip + 6),
-      backLow = cut(cx - h * 0.12, knee, h * 0.14, h - knee),
-      frontLow = cut(cx + h * 0.015, knee, h * 0.14, h - knee);
-    return Array.from({ length: 24 }, (_, i) => {
-      const phase = i / 24,
+    b.beginPath();
+    b.rect(0, 0, body.width, top + h * 0.55);
+    const keep = (points) => {
+      points.forEach(([x, y], i) =>
+        i ? b.lineTo(cx + x, top + y * h) : b.moveTo(cx + x, top + y * h),
+      );
+      b.closePath();
+    };
+    // Accessories stay with the upper body; they are never stretched into pants.
+    if (appearance === 0) {
+      keep([
+        [-18, 0.5],
+        [-3, 0.5],
+        [-3, 0.62],
+        [-18, 0.62],
+      ]);
+      keep([
+        [19, 0.5],
+        [30, 0.5],
+        [30, 0.615],
+        [19, 0.615],
+      ]);
+      keep([
+        [-12, 0.592],
+        [-2, 0.607],
+        [10, 0.65],
+        [16, 0.7],
+        [13, 0.75],
+        [0, 0.779],
+        [-18, 0.781],
+        [-33, 0.759],
+        [-40, 0.714],
+        [-34, 0.67],
+        [-22, 0.625],
+      ]);
+    } else {
+      keep([
+        [-10, 0.5],
+        [12, 0.5],
+        [12, 0.62],
+        [-10, 0.62],
+      ]);
+      keep([
+        [19, 0.5],
+        [31, 0.5],
+        [31, 0.612],
+        [19, 0.612],
+      ]);
+      if (appearance === 1)
+        keep([
+          [-33, 0.49],
+          [-6, 0.49],
+          [-6, 0.591],
+          [-33, 0.591],
+        ]);
+    }
+    b.clip();
+    b.drawImage(source, 0, 0);
+    const thighWidth = Math.max(26, (right - left) * 0.7),
+      calfWidth = thighWidth * 0.86;
+    return Array.from({ length: 48 }, (_, i) => {
+      const phase = i / 48,
         c = document.createElement("canvas");
-      c.width = 256;
-      c.height = 254;
-      c.anchorX = 128;
-      c.footY = 244;
-      c.bodyHeight = 230;
+      c.width = source.width;
+      c.height = source.height;
+      c.anchorX = cx;
+      c.footY = foot;
+      c.bodyHeight = h;
       const ctx = c.getContext("2d");
-      ctx.translate(128, 244);
-      const sc = 230 / h;
+      ctx.translate(cx, foot);
       const drawLeg = (front) => {
-        const a = Math.sin(phase * TAU + (front ? Math.PI : 0)) * 0.24,
-          x = front ? 5 : -6,
-          y = -104;
-        segment(ctx, front ? frontUp : backUp, x, y, a, 52, 19);
-        const kx = x + Math.sin(a) * 52,
-          ky = y + Math.cos(a) * 52;
-        segment(ctx, front ? frontLow : backLow, kx, ky, -a * 0.6, 51, 20);
+        const t = (phase + (front ? 0 : 0.5)) % 1;
+        const stance = t < 0.5,
+          progress = stance ? t * 2 : (t - 0.5) * 2;
+        const hx = front ? 6 : -7,
+          hy = -104;
+        const ax = stance ? 21 - progress * 42 : -21 + progress * 42;
+        const ay = -5 - (stance ? 0 : Math.sin(progress * Math.PI) * 9);
+        const dx = ax - hx,
+          dy = ay - hy;
+        // The supporting leg stays almost straight; only the lifted leg bends.
+        const extension = stance ? (Math.hypot(dx, dy) + 0.6) / 104 : 1;
+        const l1 = 52 * extension,
+          l2 = 52 * extension;
+        const d = Math.min(l1 + l2 - 0.1, Math.hypot(dx, dy));
+        const a =
+          Math.atan2(dx, dy) +
+          Math.acos(
+            Math.max(
+              -1,
+              Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)),
+            ),
+          );
+        const kx = hx + Math.sin(a) * l1,
+          ky = hy + Math.cos(a) * l1;
+        ctx.save();
+        segment(ctx, upper, hx, hy, a, l1, thighWidth);
+        segment(
+          ctx,
+          lower,
+          kx,
+          ky,
+          Math.atan2(ax - kx, ay - ky),
+          l2,
+          calfWidth,
+        );
+        ctx.drawImage(shoe, ax - 10, ay - 5, 32, 12);
+        ctx.restore();
       };
       drawLeg(false);
-      ctx.drawImage(body, -cx * sc, -h * sc, body.width * sc, body.height * sc);
       drawLeg(true);
+      // A short hip overlap joins both legs beneath the painted shirt hem.
+      ctx.drawImage(upper, left - cx, -108, right - left + 1, 13);
+      ctx.drawImage(body, -cx, -foot);
       return c;
     });
   }

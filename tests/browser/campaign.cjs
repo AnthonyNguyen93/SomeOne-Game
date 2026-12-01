@@ -11,7 +11,7 @@ const results = [],
 async function pageFor(fixture, mobile = false) {
   const p = await browser.newPage({
     viewport: mobile
-      ? { width: 390, height: 844 }
+      ? { width: 844, height: 390 }
       : { width: 1440, height: 1000 },
     isMobile: mobile,
     hasTouch: mobile,
