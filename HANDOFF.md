@@ -12,7 +12,7 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 - Các phim giữa game dẫn tới việc tìm và đối chiếu biên nhận. Kết cục phụ thuộc vào việc trả đủ đúng kỳ, trả trễ hoặc thương lượng gia hạn, hay phải bảo lưu. Ngày 37 là mốc hẹn được nhắc ở kết gia hạn.
 - Mỗi khu có tranh và ánh sáng theo buổi. Bản đồ màu nước quanh hồ Hoàn Kiếm cho chọn, ghim và di chuyển giữa tám khu. Chi phí đi bộ, xe buýt và xe máy lấy từ cùng quy tắc di chuyển với giao diện chính.
 - Các nghề có minigame, kết quả theo thao tác và phiếu ca được lưu. Ca ngoài trời khó hơn khi mưa. Làm quá sức có thể khiến Minh phải dưỡng thương và lỡ kỳ nợ.
-- Bảng Nhiệm vụ có hướng dẫn gần nhất, cùng các lời nhờ và mục tiêu Minh đã nhận hoặc tự chọn. Nhiệm vụ phụ mở qua người giao khi đủ mốc. Quay lại gặp họ để nhận thưởng. Các mục tiêu tiết kiệm xuất hiện ở phòng trọ, sạp quần áo hoặc trạm shipper khi chơi tới đó.
+- Bảng Nhiệm vụ liệt kê các lời nhờ và mục tiêu Minh đã nhận hoặc tự chọn. Khi danh sách trống, bảng đề xuất bước tiếp theo. Nhắc nợ và cảnh mới được ưu tiên. Nhiệm vụ phụ mở qua người giao khi đủ mốc. Quay lại gặp họ để nhận thưởng. Các mục tiêu tiết kiệm xuất hiện ở phòng trọ, sạp quần áo hoặc trạm shipper khi chơi tới đó.
 - Phim mở đầu dùng bản nhạc 42 giây `ve-pho.mp3`. Khi đi phố, bản `bong-cay-ben-ho.mp3` phát xen giữa tiếng môi trường và hạ nhỏ khi có câu nói. Các câu tiếng Việt dùng giọng VAIS1000. Điện thoại dùng giao diện ngang và tạm dừng phiên chơi khi xoay dọc.
 
 ## Tìm phần cần sửa

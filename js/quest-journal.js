@@ -202,30 +202,34 @@
       const sim = this.sim;
       const view = document.createElement("section");
       view.className = "quest-journal";
-      const story = global.HanoiStory.getStoryState(sim);
       const hint = this.getDebtHint();
-      const dest = hint?.place || {
-        zoneId: story.zoneHint,
-        label: zones[story.zoneHint]?.name,
-      };
-      const guide = this.appendStoryCallout(
-        view,
-        hint?.title || "Việc trước mắt",
-        hint?.message || story.objective,
-      );
-      if (hint?.film) {
-        guide.append(
-          this._makeBtn("Xem cảnh mới", "primary", () =>
-            this.openDebtFilm(hint.film),
-          ),
+      const tracked = document.createDocumentFragment();
+      this._appendActiveJournal(tracked);
+      if (hint || !tracked.childElementCount) {
+        const story = global.HanoiStory.getStoryState(sim);
+        const dest = hint?.place || {
+          zoneId: story.zoneHint,
+          label: zones[story.zoneHint]?.name,
+        };
+        const guide = this.appendStoryCallout(
+          view,
+          hint?.title || "Việc trước mắt",
+          hint?.message || story.objective,
         );
-      } else if (dest.zoneId && !sim.activeShift && !sim.isGameOver()) {
-        guide.append(
-          this._journalPin(
-            dest.spotId === "debt_ledger" ? "Ghim sổ nợ" : "Ghim nơi cần đến",
-            dest,
-          ),
-        );
+        if (hint?.film) {
+          guide.append(
+            this._makeBtn("Xem cảnh mới", "primary", () =>
+              this.openDebtFilm(hint.film),
+            ),
+          );
+        } else if (dest.zoneId && !sim.activeShift && !sim.isGameOver()) {
+          guide.append(
+            this._journalPin(
+              dest.spotId === "debt_ledger" ? "Ghim sổ nợ" : "Ghim nơi cần đến",
+              dest,
+            ),
+          );
+        }
       }
 
       if (sim.debt > 0) {
@@ -236,7 +240,7 @@
         progress.textContent = `Nợ còn ${fmt(sim.debt)} · Hẹn ngày ${deadline.dueDay}${remaining ? " · Cần nộp " + fmt(remaining) : " · Đã nộp đủ kỳ này"}`;
         view.append(progress);
       }
-      this._appendActiveJournal(view);
+      view.append(tracked);
       this._appendJournalHistory(view);
       body.append(view);
     });

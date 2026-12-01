@@ -38,6 +38,7 @@ const { launchBrowser, gameUrl, outputDir } = require("./environment.cjs");
         .isVisible(),
       false,
     );
+    await page.waitForTimeout(300);
     await page.screenshot({ path: out + "/fresh-phone.png" });
     await close();
 
@@ -75,10 +76,12 @@ const { launchBrowser, gameUrl, outputDir } = require("./environment.cjs");
     assert.match(await journal.innerText(), /Chữ Tín Đầu Phố.*?Đã xong/s);
     assert.match(await journal.innerText(), /Mang chìa khóa.*?trước 10:00/);
     assert.match(await journal.innerText(), /Để dành mua Wave/);
+    assert.doesNotMatch(await journal.innerText(), /Việc trước mắt/);
     assert.doesNotMatch(
       await journal.innerText(),
       /Phụ Quán Giờ Cao Điểm|Tay Lái 36 Phố Phường|Nồi lẩu|Vest Đổi Đời|Nhận thưởng ngay/,
     );
+    await page.waitForTimeout(300);
     await page.screenshot({ path: out + "/tracked-phone.png" });
     await journal.getByRole("button", { name: /Ghim Chú Hùng/ }).tap();
     assert.equal(
