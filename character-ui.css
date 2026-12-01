@@ -1,0 +1,69 @@
+/* Explicit dimensions keep flex layout from stretching the 96px portrait bitmap. */
+.character-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.character-summary .phone-stats-portrait {
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  max-width: 72px;
+  max-height: 72px;
+  flex: 0 0 72px;
+  align-self: flex-start;
+  float: none;
+  margin: 0;
+  object-fit: contain;
+  border-radius: 5px;
+  border: 1px solid #aa9566;
+}
+.character-summary p {
+  min-width: 0;
+  line-height: 1.5;
+}
+.character-button {
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  flex-shrink: 0;
+}
+.character-button #hud-portrait {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 3px;
+}
+html[data-desktop-play="true"] .character-button {
+  display: inline-flex;
+  min-height: 44px;
+}
+html[data-phone-landscape="true"] .character-button {
+  display: inline-flex;
+  min-height: 32px;
+  padding: 3px 6px;
+}
+html[data-phone-landscape="true"] .character-button #hud-portrait {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+}
+html[data-phone-landscape="true"] .character-label {
+  display: none;
+}
+@media (max-width: 960px) {
+  .character-summary .phone-stats-portrait {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    max-width: 56px;
+    max-height: 56px;
+    flex-basis: 56px;
+  }
+}
+html[data-phone-landscape="true"] .hud-left,
+html[data-desktop-play="true"] .hud-left {
+  justify-content: flex-start;
+}

@@ -8,6 +8,9 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 
 ## Bản hiện tại
 
+- Chân dung Minh là nút mở nhân vật ở góc trái trên HUD, trước ngày/giờ, trên PC và điện thoại ngang. Canvas HUD 96×96 hiển thị 32px (PC), 24px (mobile), cập nhật cùng portrait theo tâm trạng/trang phục. Avatar trong hộp thoại được nhóm với tên trong `.character-summary`, chốt kích thước 72px/56px và `flex: none`, không còn bị flex kéo ngang. CSS ở `character-ui.css`; kiểm tra `tests/browser/character-ui.cjs` trên bảy kích thước PC/mobile, DPR 2, thay tâm trạng và resize.
+
+
 - PC từ 961px gom HUD vào khung chơi 16:9: ngày/giờ, thời tiết, tiền/nợ, Về trọ, Nhiệm vụ, Nhân vật, Cài đặt. Dải năm chỉ số ở mép dưới, hướng dẫn hiện tại ở ngay trên. Bỏ thanh tám khu và cột bên khi chơi trên PC; bản đồ vẫn chọn đủ tám khu. Nhân vật mở chỉ số, kỹ năng, trang phục/phương tiện và nhật ký. Âm thanh, âm lượng, toàn màn hình, lưu và chơi lại nằm trong Cài đặt, có nút Đóng/chạm ngoài/Escape. Hạn nợ chi tiết có trong tooltip của Nợ và bảng Nhiệm vụ. `js/desktop-layout.js` chuyển chính các node HUD theo breakpoint, giữ ID, sự kiện và trả về vị trí mobile khi đổi kích thước; CSS ở `desktop-play.css`. Kiểm tra tại `tests/browser/desktop-layout.cjs`.
 
 

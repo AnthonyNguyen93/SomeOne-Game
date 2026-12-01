@@ -98,10 +98,12 @@
       picture.height = 96;
       picture.getContext("2d").drawImage(app.elPortrait, 0, 0, 96, 96);
       picture.className = "phone-stats-portrait";
-      body.append(picture);
+      const heading = document.createElement("div");
+      heading.className = "character-summary";
       const name = document.createElement("p");
       name.textContent = "Nguyễn Văn Minh · " + app.sim.getFormattedClock();
-      body.append(name);
+      heading.append(picture, name);
+      body.append(heading);
       for (const [key, label] of [
         ["stamina", "Thể lực"],
         ["mood", "Tinh thần"],

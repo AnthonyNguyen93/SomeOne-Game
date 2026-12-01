@@ -665,6 +665,12 @@
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, pw, ph);
       }
+      const hudPortrait = document.getElementById('hud-portrait');
+      if (hudPortrait) {
+        const hudContext = hudPortrait.getContext('2d');
+        hudContext.clearRect(0, 0, hudPortrait.width, hudPortrait.height);
+        hudContext.drawImage(this.elPortrait, 0, 0, hudPortrait.width, hudPortrait.height);
+      }
     }
 
     renderLogs() {

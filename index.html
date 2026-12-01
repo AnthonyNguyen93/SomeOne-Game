@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="night-and-voices.css" />
   <link rel="stylesheet" href="mobile-vitals.css" />
   <link rel="stylesheet" href="desktop-play.css" />
+  <link rel="stylesheet" href="character-ui.css" />
 </head>
 <body>
   <section id="orientation-gate" class="orientation-gate" hidden role="alertdialog" aria-modal="true" aria-labelledby="orientation-title" tabindex="-1">
@@ -45,6 +46,7 @@
     <header class="top-hud" data-day-phase="morning">
       <div class="game-brand"><strong>Ngõ Nhỏ, Đời Lớn</strong><span>Chuyện mưu sinh phố cổ</span></div>
       <div class="hud-left">
+        <button id="btn-phone-stats" class="btn phone-stats-button character-button" type="button" aria-label="Thể trạng" title="Xem nhân vật Nguyễn Văn Minh"><canvas id="hud-portrait" width="96" height="96" aria-hidden="true"></canvas><span class="character-label">Minh</span></button>
         <span class="badge-day" id="hud-day">Ngày 1/30</span>
         <span class="badge-clock" id="hud-clock">🌅 06:00 (Sáng)</span>
         <span class="badge-clock badge-weather" id="hud-weather">☀️ Nắng nhẹ phố cổ</span>
@@ -57,7 +59,6 @@
       <div class="hud-actions">
         <button id="btn-home" class="btn" type="button" title="Về phòng trọ nghỉ ngơi">🏠 Về Trọ</button>
         <button id="btn-quests" class="btn" type="button" title="Xem nhiệm vụ & mục tiêu phố cổ">📜 Nhiệm Vụ<span id="debt-hint" hidden></span></button>
-        <button id="btn-phone-stats" class="btn phone-stats-button" type="button">Thể trạng</button>
         <button id="btn-hud-tools" class="btn mobile-tools-btn" type="button" aria-expanded="false" aria-controls="hud-utils" title="Âm thanh, toàn màn hình, lưu & phím tắt">⚙️ Tiện ích</button>
         <div id="hud-utils" class="hud-utils">
           <div class="hud-utils-head"><strong>Tiện ích</strong><button id="btn-hud-tools-close" class="btn" type="button" aria-label="Đóng cài đặt">Đóng ✕</button></div>

@@ -35,9 +35,9 @@
       const tools = document.getElementById("btn-hud-tools");
       if (!document.getElementById("hud-utils").classList.contains("open"))
         tools.textContent = desktop ? "⚙ Cài đặt" : "⚙️ Tiện ích";
-      document.getElementById("btn-phone-stats").textContent = desktop
-        ? "Nhân vật"
-        : "Thể trạng";
+      document
+        .getElementById("btn-phone-stats")
+        .setAttribute("aria-label", desktop ? "Nhân vật" : "Thể trạng");
     }
     sync();
     window.addEventListener("resize", sync);
