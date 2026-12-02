@@ -2,7 +2,9 @@
 
 [Chơi ngay](https://anthonynguyen93.github.io/SomeOne-Game/)
 
-Bản dựng từ commit nguồn [`6118351`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/6118351244162288ba74d96ce2f4bb3d3c4d3f18) trên nhánh `main`.
+Bản dựng từ commit nguồn [`01cc29b`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/01cc29bf0cd361b6b282bc1a8cbb44abd4f41d47) trên nhánh `main`.
+
+© 2026 AnthonyNguyen93. Thông tin quyền sử dụng, link chính thức và giấy phép phông chữ nằm trong **Cài đặt / Tiện ích → Thông tin & bản quyền**.
 
 Tám kết cục có tiêu đề, tranh và huy hiệu riêng. Bộ sưu tập giữ lại khi chơi lại. Sáng hôm sau có tổng kết thu, chi, trả nợ và thưởng chuỗi chăm sóc. Sau khi sạch nợ, Minh có thể tích lũy mua Wave, lo cho mẹ và giúp Chị Hoa mở quán. Cửa sổ ngang thấp tự thu gọn, pha chế giữ đủ nút, biển mép đường nhận E từ khoảng cách rộng hơn. Phát tờ rơi thêm khách, ném vòng có thưởng chuỗi, Bờ Hồ có thế cờ chiếu bí.
 
