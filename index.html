@@ -2473,7 +2473,7 @@ body {
   width: 100%;
   accent-color: #bda76f;
 }
-html[data-phone-landscape="true"] .shell {
+html[data-compact-landscape="true"] .shell {
   height: 100dvh;
   min-height: 0;
   padding: max(4px, env(safe-area-inset-top))
@@ -2482,16 +2482,16 @@ html[data-phone-landscape="true"] .shell {
   gap: 4px;
   overflow: hidden;
 }
-html[data-phone-landscape="true"] .game-brand,
-html[data-phone-landscape="true"] .badge-weather,
-html[data-phone-landscape="true"] .debt-pill small,
-html[data-phone-landscape="true"] .zone-bar,
-html[data-phone-landscape="true"] .story-banner,
-html[data-phone-landscape="true"] .side-panel,
-html[data-phone-landscape="true"] .world-caption {
+html[data-compact-landscape="true"] .game-brand,
+html[data-compact-landscape="true"] .badge-weather,
+html[data-compact-landscape="true"] .debt-pill small,
+html[data-compact-landscape="true"] .zone-bar,
+html[data-compact-landscape="true"] .story-banner,
+html[data-compact-landscape="true"] .side-panel,
+html[data-compact-landscape="true"] .world-caption {
   display: none;
 }
-html[data-phone-landscape="true"] .top-hud {
+html[data-compact-landscape="true"] .top-hud {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 8px;
@@ -2499,43 +2499,43 @@ html[data-phone-landscape="true"] .top-hud {
   position: relative;
   flex: none;
 }
-html[data-phone-landscape="true"] .hud-left,
-html[data-phone-landscape="true"] .hud-center {
+html[data-compact-landscape="true"] .hud-left,
+html[data-compact-landscape="true"] .hud-center {
   width: auto;
   flex-wrap: nowrap;
   gap: 3px;
   min-width: 0;
 }
-html[data-phone-landscape="true"] .badge-day,
-html[data-phone-landscape="true"] .badge-clock,
-html[data-phone-landscape="true"] .money-pill,
-html[data-phone-landscape="true"] .debt-pill,
-html[data-phone-landscape="true"] .badge-zone {
+html[data-compact-landscape="true"] .badge-day,
+html[data-compact-landscape="true"] .badge-clock,
+html[data-compact-landscape="true"] .money-pill,
+html[data-compact-landscape="true"] .debt-pill,
+html[data-compact-landscape="true"] .badge-zone {
   font-size: 11px;
   padding: 2px 4px;
   white-space: nowrap;
 }
-html[data-phone-landscape="true"] .badge-zone {
+html[data-compact-landscape="true"] .badge-zone {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-html[data-phone-landscape="true"] .hud-actions {
+html[data-compact-landscape="true"] .hud-actions {
   grid-column: 1/-1;
   display: flex;
   justify-content: flex-end;
   gap: 5px;
   width: auto;
 }
-html[data-phone-landscape="true"] .hud-actions > .btn {
+html[data-compact-landscape="true"] .hud-actions > .btn {
   min-height: 32px;
   padding: 5px 10px;
   font-size: 11px;
 }
-html[data-phone-landscape="true"] .phone-stats-button,
-html[data-phone-landscape="true"] .mobile-tools-btn {
+html[data-compact-landscape="true"] .phone-stats-button,
+html[data-compact-landscape="true"] .mobile-tools-btn {
   display: inline-flex;
 }
-html[data-phone-landscape="true"] .hud-utils {
+html[data-compact-landscape="true"] .hud-utils {
   display: none;
   position: absolute;
   top: calc(100% + 4px);
@@ -2548,24 +2548,24 @@ html[data-phone-landscape="true"] .hud-utils {
   background: #20372b;
   border: 1px solid #b49a65;
 }
-html[data-phone-landscape="true"] .hud-utils.open {
+html[data-compact-landscape="true"] .hud-utils.open {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-html[data-phone-landscape="true"] .hud-utils-head { display: flex; }
-html[data-phone-landscape="true"] .sound-mixer { grid-column: 1 / -1; }
-html[data-phone-landscape="true"] .sound-mixer-panel {
+html[data-compact-landscape="true"] .hud-utils-head { display: flex; }
+html[data-compact-landscape="true"] .sound-mixer { grid-column: 1 / -1; }
+html[data-compact-landscape="true"] .sound-mixer-panel {
   position: static;
   width: 100%;
   margin-top: 6px;
 }
-html[data-phone-landscape="true"] .main-grid {
+html[data-compact-landscape="true"] .main-grid {
   flex: 1;
   display: block;
   min-height: 0;
   overflow: hidden;
 }
-html[data-phone-landscape="true"] .stage-wrap {
+html[data-compact-landscape="true"] .stage-wrap {
   height: 100%;
   width: 100%;
   max-width: none;
@@ -2575,7 +2575,7 @@ html[data-phone-landscape="true"] .stage-wrap {
   border: 0;
   border-radius: 0;
 }
-html[data-phone-landscape="true"] #world-canvas {
+html[data-compact-landscape="true"] #world-canvas {
   flex: none;
   width: var(--phone-world-width, 100%);
   height: auto;
@@ -2583,10 +2583,10 @@ html[data-phone-landscape="true"] #world-canvas {
   aspect-ratio: 16/9;
   object-fit: fill;
 }
-html[data-phone-landscape="true"] .world-controls {
+html[data-compact-landscape="true"] .world-controls {
   display: contents;
 }
-html[data-phone-landscape="true"] .world-controls button {
+html[data-compact-landscape="true"] .world-controls button {
   position: absolute;
   z-index: 5;
   min-width: 56px;
@@ -2601,55 +2601,55 @@ html[data-phone-landscape="true"] .world-controls button {
     22px "Noto Serif VN", Georgia,
     serif;
 }
-html[data-phone-landscape="true"] #world-left {
+html[data-compact-landscape="true"] #world-left {
   left: 8px;
 }
-html[data-phone-landscape="true"] #world-right {
+html[data-compact-landscape="true"] #world-right {
   left: 72px;
 }
-html[data-phone-landscape="true"] #world-interact {
+html[data-compact-landscape="true"] #world-interact {
   right: 8px;
   font-size: 14px;
   padding: 0 16px;
 }
-html[data-phone-landscape="true"] .modal-card {
+html[data-compact-landscape="true"] .modal-card {
   max-height: 96dvh;
   width: min(960px, 98vw);
 }
-html[data-phone-landscape="true"] .modal-head {
+html[data-compact-landscape="true"] .modal-head {
   padding: 5px 12px;
 }
-html[data-phone-landscape="true"] .modal-head h3 {
+html[data-compact-landscape="true"] .modal-head h3 {
   font-size: 17px;
 }
-html[data-phone-landscape="true"] .modal-body {
+html[data-compact-landscape="true"] .modal-body {
   padding: 8px 12px;
 }
-html[data-phone-landscape="true"] .minigame-card .work-scene-art {
+html[data-compact-landscape="true"] .minigame-card .work-scene-art {
   display: none;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-content {
+html[data-compact-landscape="true"] .phone-work-layout .work-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 7px 14px;
   padding: 4px;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-hud,
-html[data-phone-landscape="true"] .phone-work-layout .work-feedback {
+html[data-compact-landscape="true"] .phone-work-layout .work-hud,
+html[data-compact-landscape="true"] .phone-work-layout .work-feedback {
   grid-column: 1/-1;
   margin: 0;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-feedback {
+html[data-compact-landscape="true"] .phone-work-layout .work-feedback {
   font-size: 11px;
   line-height: 1.35;
   padding: 5px 8px;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-board {
+html[data-compact-landscape="true"] .phone-work-layout .work-board {
   grid-column: 1;
   min-width: 0;
   gap: 6px;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-actions {
+html[data-compact-landscape="true"] .phone-work-layout .work-actions {
   grid-column: 2;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2657,60 +2657,60 @@ html[data-phone-landscape="true"] .phone-work-layout .work-actions {
   gap: 6px;
   margin: 0;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-order {
+html[data-compact-landscape="true"] .phone-work-layout .work-order {
   padding: 6px;
   font-size: 11px;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-action {
+html[data-compact-landscape="true"] .phone-work-layout .work-action {
   min-height: 40px;
   padding: 5px;
   font-size: 11px;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-action .work-prop {
+html[data-compact-landscape="true"] .phone-work-layout .work-action .work-prop {
   width: 48px;
   height: 48px;
 }
-html[data-phone-landscape="true"] .phone-work-layout .work-glass {
+html[data-compact-landscape="true"] .phone-work-layout .work-glass {
   height: 118px;
 }
-html[data-phone-landscape="true"] .minigame-card:has(.work-scene[data-job="parking"]) {
+html[data-compact-landscape="true"] .minigame-card:has(.work-scene[data-job="parking"]) {
   padding: 6px;
   gap: 4px;
 }
-html[data-phone-landscape="true"] .work-scene[data-job="parking"] .work-content {
+html[data-compact-landscape="true"] .work-scene[data-job="parking"] .work-content {
   padding: 8px;
 }
-html[data-phone-landscape="true"] .work-scene[data-job="parking"] .mg-wrap {
+html[data-compact-landscape="true"] .work-scene[data-job="parking"] .mg-wrap {
   gap: 6px;
 }
-html[data-phone-landscape="true"] .mg-parking-grid {
+html[data-compact-landscape="true"] .mg-parking-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
 }
-html[data-phone-landscape="true"] .mg-bike-card {
+html[data-compact-landscape="true"] .mg-bike-card {
   padding: 5px;
   gap: 2px;
   min-width: 0;
 }
-html[data-phone-landscape="true"] .mg-bike-plate {
+html[data-compact-landscape="true"] .mg-bike-plate {
   font-size: 12px;
 }
-html[data-phone-landscape="true"] .mg-bike-badge {
+html[data-compact-landscape="true"] .mg-bike-badge {
   padding-inline: 4px;
 }
-html[data-phone-landscape="true"] .mg-bike-card .work-prop {
+html[data-compact-landscape="true"] .mg-bike-card .work-prop {
   width: 36px;
   height: 36px;
 }
-html[data-phone-landscape="true"] .work-parking-lane .work-prop {
+html[data-compact-landscape="true"] .work-parking-lane .work-prop {
   width: 38px;
   height: 38px;
 }
 @media (max-width: 700px) {
-  html[data-phone-landscape="true"] .badge-zone {
+  html[data-compact-landscape="true"] .badge-zone {
     display: none;
   }
-  html[data-phone-landscape="true"] .hud-actions > .btn {
+  html[data-compact-landscape="true"] .hud-actions > .btn {
     padding: 4px 7px;
   }
 }
@@ -3495,14 +3495,14 @@ html[data-phone-landscape="true"] .work-parking-lane .work-prop {
 .phone-vitals {
   display: none;
 }
-html[data-phone-landscape="true"] {
+html[data-compact-landscape="true"] {
   --phone-vitals-height: 36px;
   --phone-vitals-top: max(4px, env(safe-area-inset-top));
   --phone-vitals-bottom: calc(
     var(--phone-vitals-top) + var(--phone-vitals-height)
   );
 }
-html[data-phone-landscape="true"] .phone-vitals {
+html[data-compact-landscape="true"] .phone-vitals {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
@@ -3573,24 +3573,24 @@ html[data-phone-landscape="true"] .phone-vitals {
 .phone-vital[data-level="critical"] .phone-vital-alert {
   display: inline;
 }
-html[data-phone-landscape="true"] .shell {
+html[data-compact-landscape="true"] .shell {
   padding-top: calc(var(--phone-vitals-bottom) + 4px);
 }
-html[data-phone-landscape="true"] .hud-utils {
+html[data-compact-landscape="true"] .hud-utils {
   max-height: calc(100dvh - var(--phone-vitals-bottom) - 85px);
 }
-html[data-phone-landscape="true"] .modal-backdrop {
+html[data-compact-landscape="true"] .modal-backdrop {
   top: var(--phone-vitals-bottom);
   padding: 6px max(6px, env(safe-area-inset-right))
     max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
 }
-html[data-phone-landscape="true"] .modal-card,
-html[data-phone-landscape="true"] #action-modal .intro-modal-card {
-  max-height: calc(
+html[data-compact-landscape="true"] .modal-card,
+html[data-compact-landscape="true"] #action-modal .intro-modal-card {
+  max-height: min(94dvh, calc(
     100dvh - var(--phone-vitals-bottom) - 16px - env(safe-area-inset-bottom)
-  );
+  ));
 }
-html[data-phone-landscape="true"] #action-modal .intro-modal-card {
+html[data-compact-landscape="true"] #action-modal .intro-modal-card {
   width: min(
     880px,
     94vw,
@@ -3598,7 +3598,7 @@ html[data-phone-landscape="true"] #action-modal .intro-modal-card {
   );
 }
 @media (max-width: 600px) {
-  html[data-phone-landscape="true"] .phone-vitals {
+  html[data-compact-landscape="true"] .phone-vitals {
     gap: 3px;
     font-size: 10px;
   }
@@ -3614,10 +3614,10 @@ html[data-phone-landscape="true"] #action-modal .intro-modal-card {
 }
 /* Wider phones can keep navigation on one row to recover space for the street. */
 @media (min-width: 800px) {
-  html[data-phone-landscape="true"] .top-hud {
+  html[data-compact-landscape="true"] .top-hud {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
-  html[data-phone-landscape="true"] .hud-actions {
+  html[data-compact-landscape="true"] .hud-actions {
     grid-column: auto;
   }
 }
@@ -3827,17 +3827,17 @@ html[data-desktop-play="true"] .character-button {
   display: inline-flex;
   min-height: 44px;
 }
-html[data-phone-landscape="true"] .character-button {
+html[data-compact-landscape="true"] .character-button {
   display: inline-flex;
   min-height: 32px;
   padding: 3px 6px;
 }
-html[data-phone-landscape="true"] .character-button #hud-portrait {
+html[data-compact-landscape="true"] .character-button #hud-portrait {
   width: 24px;
   height: 24px;
   flex-basis: 24px;
 }
-html[data-phone-landscape="true"] .character-label {
+html[data-compact-landscape="true"] .character-label {
   display: none;
 }
 @media (max-width: 960px) {
@@ -3850,7 +3850,7 @@ html[data-phone-landscape="true"] .character-label {
     flex-basis: 56px;
   }
 }
-html[data-phone-landscape="true"] .hud-left,
+html[data-compact-landscape="true"] .hud-left,
 html[data-desktop-play="true"] .hud-left {
   justify-content: flex-start;
 }
@@ -4140,6 +4140,179 @@ ul.modal-note {
   .work-gambling .mg-gambling-board > .btn {
     min-height: 44px;
   }
+}
+
+[data-compact-landscape="true"] .modal-card {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-compact-landscape="true"] .work-scene .work-scene-art {
+  display: none;
+}
+.modal-card:has(.work-scene[data-job="barista"]) {
+  max-width: 860px;
+}
+.work-scene[data-job="barista"] .work-scene-art {
+  height: 76px;
+  min-height: 76px;
+  aspect-ratio: auto;
+}
+.work-scene[data-job="barista"] .work-scene-caption {
+  padding: 8px 12px;
+}
+.work-scene[data-job="barista"][data-stage="mix"] .work-board {
+  display: grid;
+  grid-template-columns: minmax(64px, 1fr) minmax(0, 3fr);
+  gap: 6px 10px;
+}
+.work-scene[data-job="barista"] .work-order {
+  grid-column: 1 / -1;
+}
+.work-scene[data-job="barista"][data-stage="mix"] .work-glass {
+  grid-column: 1;
+  grid-row: 2 / span 3;
+}
+.work-scene[data-job="barista"] .barista-toppings,
+.work-scene[data-job="barista"] .work-preferences {
+  grid-column: 2;
+}
+.work-scene[data-job="barista"] .barista-toppings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-content {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  padding: 6px;
+  gap: 4px 8px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-actions {
+  grid-template-columns: 1fr;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-glass {
+  height: 64px;
+  width: 58px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-action .work-prop {
+  width: 27px;
+  height: 27px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-preferences {
+  display: grid;
+  grid-template-columns: minmax(74px, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-preferences > .work-prop {
+  display: none;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-preferences > strong {
+  font-size: 11px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-preferences > .btn {
+  min-width: 0;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-feedback {
+  min-height: 0;
+}
+
+.ending-hero {
+  display: grid;
+  grid-template-columns: minmax(120px, 37%) minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  background: #182e25;
+  border: 1px solid #b49a65;
+}
+.ending-art {
+  width: 100%;
+  height: clamp(95px, 22vh, 180px);
+  object-fit: cover;
+}
+.ending-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 8px;
+  background: #e4c587;
+  color: #2d291c;
+}
+.ending-context { font-size: 13px; color: #d6bd88; }
+.ending-collection { padding: 7px 12px; border: 1px solid #82784e; }
+.ending-collection summary { cursor: pointer; }
+.ending-collection ul { padding-left: 24px; }
+
+.chess-puzzle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.chess-puzzle-board {
+  --chess-line: #9d7846;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  aspect-ratio: 9 / 10;
+  max-height: min(52dvh, 340px);
+  margin-inline: auto;
+  background-color: #dfc697;
+  background-image: linear-gradient(to right, var(--chess-line) 1px, transparent 1px),
+                    linear-gradient(to bottom, var(--chess-line) 1px, transparent 1px);
+  background-size: calc(100% / 9) calc(100% / 10);
+  border: 1px solid var(--chess-line);
+}
+.chess-puzzle-board span {
+  align-self: center;
+  justify-self: center;
+  padding: 1px 2px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: clamp(9px, 1.2vw, 13px);
+  background: #fff0cb;
+}
+.chess-red { color: #8e271f; }
+.chess-black { color: #202d27; }
+.chess-puzzle .modal-actions { margin-block: 8px; }
+
+.work-scene[data-job="barista"] .work-content {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 6px 12px;
+}
+.work-scene[data-job="barista"] .work-hud,
+.work-scene[data-job="barista"] .work-feedback {
+  grid-column: 1 / -1;
+}
+.work-scene[data-job="barista"] .work-actions {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  min-width: 0;
+  margin: 0;
+}
+.work-scene[data-job="barista"] .work-actions > .btn {
+  flex: none;
+}
+.work-scene[data-job="barista"] .barista-toppings .work-prop {
+  width: 36px;
+  height: 36px;
+}
+.chess-puzzle-board {
+  width: min(100%, 46.8dvh, 306px);
+}
+
+html[data-compact-landscape="true"] .modal-card.minigame-card {
+  padding: 8px;
+  gap: 5px;
+}
+html[data-compact-landscape="true"] .minigame-card .modal-body {
+  padding: 4px 6px;
+}
+html[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-actions > .work-item {
+  flex-direction: row;
+  min-height: 44px;
+}
+
+html[data-compact-landscape="true"] .work-scene[data-job="barista"][data-stage="mix"] .work-board {
+  gap: 3px 8px;
+}
+html[data-compact-landscape="true"] .work-scene[data-job="barista"] .barista-toppings > .work-item {
+  flex-direction: row;
+  min-height: 44px;
 }
 
 </style>
@@ -4681,6 +4854,7 @@ ul.modal-note {
   const state = {
     blocked: false,
     mobile: false,
+    compact: false,
     pausedTotal: 0,
     pausedAt: null,
   };
@@ -4698,7 +4872,7 @@ ul.modal-note {
       );
   }
   function layout() {
-    if (!state.mobile || state.blocked) return;
+    if (!state.compact || state.blocked) return;
     const stage = document.querySelector(".stage-wrap");
     if (!stage) return;
     const box = stage.getBoundingClientRect();
@@ -4725,6 +4899,9 @@ ul.modal-note {
     document.documentElement.dataset.phoneLandscape = String(
       state.mobile && !next,
     );
+    state.compact = !next && (state.mobile ||
+      global.matchMedia("(max-height: 540px) and (orientation: landscape)").matches);
+    document.documentElement.dataset.compactLandscape = String(state.compact);
     if (gate) gate.hidden = !next;
     if (next !== state.blocked) {
       const at = raw();
@@ -4948,14 +5125,17 @@ ul.modal-note {
     const ke = sim.keyErrand || {};
 
     if (sim.day === 15 && sim.hour >= 18 && sim.hour <= 20 && sim.campaign?.hotpot === 'none') return { chapter: 'Chuyện xóm trọ', objective: 'Tối nay ghé quán phở thăm Chị Hoa trước 20:00.', zoneHint: 'food_street' };
-    if (sim.canStartFinale?.()) return { chapter: 'Tuần cuối • Một chỗ đứng', objective: 'Nếu qua phố ẩm thực, ghé hỏi thăm Chị Hoa.', zoneHint: 'food_street' };
+    if (sim.canStartFinale?.()) return { chapter: 'Tuần cuối • Một chỗ đứng', objective: 'Ghé Chị Hoa để nhận chuyến giao bếp cho quán mới trước ngày 30.', zoneHint: 'food_street' };
     if (sim.campaign?.broth.repair === 'available' && sim.day > sim.campaign.broth.completedDay && sim.hour <= 10) return { chapter: 'Sửa lời hẹn lỡ', objective: 'Ghé Chị Hoa trước hoặc đúng 10:00, rửa nồi 1h giúp chị để hàn gắn chuyến giao lỡ.', zoneHint: 'food_street' };
     if (sim.debt <= 0) {
-      return {
-        chapter: 'Chương Cuối • Sạch Nợ',
-        objective: sim.formatDebtProgressText ? `${sim.formatDebtProgressText()} Tiếp tục tích lũy trước Ngày 30.` : 'Đã trả sạch nợ!',
-        zoneHint: 'market'
-      };
+      const chapter = 'Sạch nợ · Gây dựng cuộc sống';
+      if (sim.vehicle !== 'owned_bike') {
+        return { chapter, objective: 'Tích lũy mua Wave chính chủ ở Trạm Shipper. Có xe và bằng nghề, hỏi Chị Hoa về chuyến giao cho quán mới.', zoneHint: 'market' };
+      }
+      if (sim.money < 5000000 || !sim.campaign?.homeSupport) {
+        return { chapter, objective: `Dành quỹ 5.000.000đ (${formatVND(sim.money)} đang có) và xem mục gửi tiền tái khám cho mẹ ở phòng trọ.`, zoneHint: 'alley' };
+      }
+      return { chapter, objective: 'Đổi lên trọ bậc 2 để ổn định chỗ ở, hoặc giữ 12.000.000đ tới cuối ngày 30. Tuần cuối ghé hỏi Chị Hoa về quán mới.', zoneHint: 'alley' };
     }
     if (ke.status === 'accepted' && sim.day === ke.dueDay && sim.hour < 10) {
       return {
@@ -5263,29 +5443,27 @@ ul.modal-note {
     };
   }
 
+  const ENDINGS = {
+    TURNAROUND_KING: { title: "ĐỔI ĐỜI GIỮA LÒNG HÀ NỘI!", badge: "Vốn tự tay gây dựng", zone: "market", line: "Sổ nợ đã khép. Minh dành được một khoản vốn đủ để lo cho mẹ và bắt đầu tính chuyện lâu dài ở Hà Nội." },
+    PROUD_CRAFTSMAN: { title: "THỢ CỨNG TRỤ CỘT PHỐ CỔ!", badge: "Tay nghề vững", zone: "construction", line: "Minh rời ca cuối với cuốn sổ nợ đã gạch hết. Những người từng chỉ việc cho Minh giờ yên tâm giao cho cậu một ca khó." },
+    DEBT_FREE_SURVIVOR: { title: "TRẢ SẠCH NỢ — TRỤ LẠI THÀNH CÔNG", badge: "Kịp ngày lên lớp", zone: "alley", line: "Minh cất biên nhận cuối vào chiếc ba lô cũ. Sáng mai cậu có thể đi học mà không còn phải tính kỳ góp kế tiếp." },
+    DEBT_EXTENDED: { title: "MỘT KỲ HẸN MỚI (GIA HẠN NGÀY 37)", badge: "Giữ được chỗ học", zone: "alley", line: "Bà Tâm làm chứng cho lịch trả phần còn lại vào ngày 37. Minh vẫn đi học và có thêm thời gian thu xếp công việc." },
+    TIME_UP_DEBT: { title: "HẾT HẠN 30 NGÀY", badge: "Sổ nợ còn mở", zone: "street", line: "Ngày cuối khép lại mà khoản nợ vẫn còn. Minh xin bảo lưu một kỳ để cùng mẹ và dì Liên tìm cách lo nốt." },
+    DEBT_CRUSHED: { title: "LỠ HAI KỲ TRẢ NỢ", badge: "Hai kỳ góp lỡ hẹn", zone: "night_alley", line: "Người thu nợ quay lại sau kỳ góp thứ hai bị lỡ. Minh rời ngõ sớm hơn dự định, mang cuốn sổ về bàn với dì Liên." },
+    HEALTH_COLLAPSE: { title: "KIỆT SỨC NHẬP VIỆN", badge: "Đã quá sức", zone: "alley", line: "Minh không còn đủ sức đứng hết ca. Hành trình dừng lại ở trạm xá, nơi cậu cần hồi phục trước khi nghĩ đến tiền công." },
+    MOOD_BURNOUT: { title: "SUY SỤP TINH THẦN", badge: "Một quãng nghỉ", zone: "park", line: "Áp lực ở phố đã quá sức chịu đựng. Minh gọi về nhà, xin một quãng nghỉ để được ở cạnh những người biết lắng nghe." },
+  };
+
   function ending(sim) {
-    const reason = sim.flags.ending;
-    if (reason === "DEBT_EXTENDED")
-      return {
-        title: "Một kỳ hẹn mới",
-        line: "Minh giữ được chỗ học. Bà Tâm làm chứng cho lịch trả phần còn lại vào ngày 37. Cậu ghé ngõ sau giờ học để báo tin cho dì Liên.",
-      };
-    if (sim.isVictory())
-      return sim.flags.overdueStrikes
-        ? {
-            title: "Một kỳ hẹn mới",
-            line: "Minh trả cả tiền gốc lẫn phần lãi phát sinh. Cậu trở lại giảng đường và giữ cuốn sổ làm lời nhắc về lần đã cố quá sức.",
-          }
-        : {
-            title: "Kịp ngày lên lớp",
-            line: "Minh gửi tờ biên nhận cuối về quê. Dì Liên tất toán khoản vay, mẹ bỏ băng cổ tay. Sáng mai Minh đi học với chiếc ba lô cũ.",
-          };
-    if (reason === "DEBT_CRUSHED" || reason === "TIME_UP_DEBT")
-      return {
-        title: "Tạm gác giảng đường",
-        line: "Khoản nợ vẫn còn và người thu nợ đến ngõ hỏi tin. Minh xin bảo lưu, về quê cùng mẹ và dì Liên bàn lại cách trả.",
-      };
-    return null;
+    const key = sim.flags.ending;
+    const result = Object.hasOwn(ENDINGS, key) ? ENDINGS[key] : null;
+    if (!result) return null;
+    const context = sim.isVictory()
+      ? sim.flags.overdueStrikes
+        ? "Dì Liên nhận biên nhận đã thanh toán cả tiền gốc lẫn lãi phát sinh sau lần lỡ hẹn."
+        : "Mẹ nhắn đã đỡ đau tay. Dì Liên cất biên nhận cuối vào ngăn tủ nhà."
+      : "";
+    return { ...result, context };
   }
 
   global.NobodyDebtArc = {
@@ -5303,6 +5481,7 @@ ul.modal-note {
     extensionStatus,
     acceptExtension,
     conditions,
+    ENDINGS,
     ending,
   };
 })(typeof window !== "undefined" ? window : globalThis);
@@ -5436,16 +5615,22 @@ ul.modal-note {
         seenStories: [],
         parkingPracticeDone: false,
         morningBanner: null,
+        morningSummaryPending: false,
+        chessPuzzleSolved: false,
         nightAlleyChoice: null,
         ending: null
       };
+
+      this.dayLedger = { income: 0, spending: 0, debtPaid: 0, clean: true, partial: false };
+      this.lastDaySummary = null;
+      this.careStreak = 0;
 
       this.logs = [
         {
           day: 1,
           hour: 6,
           tone: 'info',
-          text: 'Minh đến Hà Nội nhập học với 350.000đ. Cậu phải trả lại dì Liên 15.000.000đ tiền thuốc thang cho mẹ và học phí trong 30 ngày.'
+          text: 'Mình đến Hà Nội nhập học với 350.000đ. Mình có 30 ngày để trả lại dì Liên 15.000.000đ tiền thuốc thang cho mẹ và học phí.'
         }
       ];
     }
@@ -5471,6 +5656,23 @@ ul.modal-note {
       if (this.logs.length > 60) {
         this.logs.length = 60;
       }
+    }
+
+    changeCash(amount, repayment = false) {
+      this.money += amount;
+      if (repayment) this.dayLedger.debtPaid -= amount;
+      else if (amount > 0) this.dayLedger.income += amount;
+      else this.dayLedger.spending -= amount;
+    }
+
+    _recordCare() {
+      if (this.hunger <= 20 || this.statuses.injured > 0) this.dayLedger.clean = false;
+    }
+
+    getMorningSummaryText() {
+      const row = this.lastDaySummary;
+      if (!row) return '';
+      return `${row.partial ? 'Đã ghi nhận' : 'Hôm qua'} · Thu ${formatVND(row.income)} · Chi ${formatVND(row.spending)} · Trả nợ ${formatVND(row.debtPaid)}${row.careBonus ? ' · Chuỗi chăm sóc +5 Tinh thần' : ''}`;
     }
 
     getDayPhase() {
@@ -5596,6 +5798,7 @@ ul.modal-note {
       this.hour += hours;
       const hungerDrain = hours * CFG.HUNGER_DRAIN_PER_HOUR;
       this.hunger = clamp(this.hunger - hungerDrain);
+      this._recordCare();
 
       if (this.hunger <= 15) {
         this.health = clamp(this.health - Math.ceil(hours * 1.5));
@@ -5641,10 +5844,12 @@ ul.modal-note {
         return this._handleExhaustionFaint();
       }
 
-      this.money += moneyDelta;
+      this._recordCare();
+      this.changeCash(moneyDelta);
       this.stamina = clamp(this.stamina + staminaDelta);
       this.mood = clamp(this.mood + moodDelta);
       this.hunger = clamp(this.hunger + hungerDelta);
+      this._recordCare();
       this.health = clamp(this.health + healthDelta);
       this.hygiene = clamp(this.hygiene + hygieneDelta);
       this.reputation = clamp(this.reputation + reputationDelta);
@@ -5667,19 +5872,20 @@ ul.modal-note {
     }
 
     _handleExhaustionFaint() {
+      this.dayLedger.clean = false;
       this.flags.faintedCount++;
       this.stamina = 40;
       this.health = clamp(this.health - 15);
       this.mood = clamp(this.mood - 12);
 
       if (this.money >= CFG.FAINT_HOSPITAL_FEE) {
-        this.money -= CFG.FAINT_HOSPITAL_FEE;
-        this.addLog(`Làm việc quá sức nên ngất xỉu! Tốn ${formatVND(CFG.FAINT_HOSPITAL_FEE)} tiền trạm xá.`, 'danger');
+        this.changeCash(-CFG.FAINT_HOSPITAL_FEE);
+        this.addLog(`Mình làm quá sức đến ngất. Mình mất ${formatVND(CFG.FAINT_HOSPITAL_FEE)} tiền trạm xá.`, 'danger');
       } else {
         const shortfall = CFG.FAINT_HOSPITAL_FEE - this.money;
-        this.money = 0;
+        this.changeCash(-this.money);
         this.debt += shortfall;
-        this.addLog(`Kiệt sức phải đi trạm xá nhưng thiếu tiền, đành ghi nợ thêm ${formatVND(shortfall)}.`, 'danger');
+        this.addLog(`Mình kiệt sức phải vào trạm xá. Vì thiếu tiền, mình ghi nợ thêm ${formatVND(shortfall)}.`, 'danger');
       }
 
       this._checkVitalCollapse();
@@ -5709,7 +5915,7 @@ ul.modal-note {
       const cost = CFG.VEHICLE_DEFS.owned_bike.buyCost;
       if (this.vehicle === 'owned_bike') return { ok: false, reason: 'ALREADY_OWNED' };
       if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
-      this.money -= cost;
+      this.changeCash(-cost);
       this.vehicle = 'owned_bike';
       this.mood = clamp(this.mood + 10);
       this.addLog(`Mình mua được chiếc Wave cũ với ${formatVND(cost)}. Từ mai giao hàng bằng xe của mình.`, 'good');
@@ -5742,6 +5948,7 @@ ul.modal-note {
       if (this.statuses.injured <= 0) return { ok: false, reason: 'NO_INJURY' };
       const cost = this.getInjuryTreatmentCost();
       if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
+      this._recordCare();
       this.statuses.injured = 0;
       this.statuses.workRestUntilDay = 0;
       return this.applyAction({
@@ -5806,7 +6013,7 @@ ul.modal-note {
       }
       if (this.money < def.cost) return { ok: false, reason: 'NO_MONEY' };
 
-      this.money -= def.cost;
+      this.changeCash(-def.cost);
       this.ownedOutfits.push(outfitId);
       this.outfit = outfitId;
       this.mood = clamp(this.mood + (def.moodOnBuy || 0));
@@ -5823,9 +6030,9 @@ ul.modal-note {
           this.mood = clamp(this.mood + 12);
           this.reputation = clamp(this.reputation + 4);
         }
-        this.addLog(`Hoàn thành tâm nguyện: Tự tay kiếm tiền quay lại rước "${def.name}" (${formatVND(def.cost)})! Cô Lan và hàng phố đều trầm trồ (+12 Tinh thần, +4 Uy tín).`, 'good');
+        this.addLog(`Mình tự dành đủ tiền quay lại mua "${def.name}" (${formatVND(def.cost)})! Cô Lan và hàng phố đều trầm trồ (+12 Tinh thần, +4 Uy tín).`, 'good');
       } else {
-        this.addLog(`Mua và mặc ngay "${def.name}" (${formatVND(def.cost)})! Diện mạo bảnh bao hơn hẳn.`, 'good');
+        this.addLog(`Mình mua và mặc ngay "${def.name}" (${formatVND(def.cost)})! Diện mạo bảnh bao hơn hẳn.`, 'good');
       }
       this._checkVitalCollapse();
       return { ok: true, fulfilledWishlist };
@@ -5874,7 +6081,7 @@ ul.modal-note {
       if (this.quests[questId]) return { ok: false, reason: 'ALREADY_STARTED' };
       if (!this.canOfferQuest(questId)) return { ok: false, reason: 'LOCKED' };
       this.quests[questId] = 'active';
-      this.addLog(`Nhận nhiệm vụ mới: "${CFG.QUEST_DEFS[questId].title}".`, 'info');
+      this.addLog(`Mình nhận việc mới: "${CFG.QUEST_DEFS[questId].title}".`, 'info');
       return { ok: true };
     }
 
@@ -5905,7 +6112,7 @@ ul.modal-note {
       this.applyAction({
         ...def.reward,
         hours: 0,
-        logText: `Hoàn thành nhiệm vụ "${def.title}": ${def.rewardText}!`,
+        logText: `Mình làm xong việc "${def.title}": ${def.rewardText}!`,
         tone: 'good'
       });
       return { ok: true, def };
@@ -5925,7 +6132,7 @@ ul.modal-note {
         conditions: this.getShiftConditions(jobId) };
       if (mode === 'broth') this.campaign.broth = { status: 'accepted', day: this.day, dueHour: this.hour + CFG.JOB_DEFS.shipper.hours, result: null, repair: 'none' };
       if (mode === 'finale') this.campaign.finale = { status: 'accepted', day: this.day, deadline: Math.min(30, this.day + 1) };
-      this.addLog(`Nhận ca ${CFG.JOB_DEFS[jobId].name} (${({regular:'ca thường',compact:'ca quen rút gọn',broth:'chuyến nước dùng',finale:'mở quán mới',private:'chuyến Wave chính chủ',diagnostic:'chẩn đoán theo nhu cầu khách'})[mode]}) — phiếu #${id}.`, 'info');
+      this.addLog(`Mình nhận ca ${CFG.JOB_DEFS[jobId].name} (${({regular:'ca thường',compact:'ca quen rút gọn',broth:'chuyến nước dùng',finale:'mở quán mới',private:'chuyến Wave chính chủ',diagnostic:'chẩn đoán theo nhu cầu khách'})[mode]}) — phiếu #${id}.`, 'info');
       return { ok: true, shift: this.activeShift };
     }
 
@@ -5942,13 +6149,13 @@ ul.modal-note {
         const d = outcome.delivery || { onTime: 0, late: 0, undelivered: 2 };
         const status = d.undelivered ? 'partial' : (d.late ? 'late' : 'ontime');
         this.campaign.broth = { ...this.campaign.broth, status, result: d, completedDay: shift.day, repair: status === 'ontime' ? 'unneeded' : 'available' };
-        this.remember(status === 'ontime' ? 'Chị Hoa kịp mở hàng nhờ nồi nước dùng Minh giao.' : (status === 'partial' ? 'Minh còn thiếu một điểm giao; Chị Hoa phải nhờ hàng bên.' : 'Nước dùng tới muộn, Chị Hoa phải xin lỗi khách chờ.'));
+        this.remember(status === 'ontime' ? 'Mình giao nồi nước dùng kịp để Chị Hoa mở hàng.' : (status === 'partial' ? 'Mình còn thiếu một điểm giao, Chị Hoa phải nhờ hàng bên.' : 'Mình giao nước dùng muộn khiến Chị Hoa phải xin lỗi khách.'));
       }
       if (shift.mode === 'finale') {
         const success = outcome.delivery?.undelivered === 0 && outcome.delivery?.late === 0 && shift.day <= this.campaign.finale.deadline;
         this.campaign.finale.status = success ? 'completed' : 'missed';
         this.campaign.finale.result = outcome.delivery;
-        this.remember(success ? 'Bếp quán mới của Chị Hoa về kịp nhờ chuyến giao của Minh.' : 'Quán mới của Chị Hoa mở chậm; Minh đã đến giúp nhưng chưa kịp hẹn.');
+        this.remember(success ? 'Mình giao bếp tới kịp buổi mở quán của Chị Hoa.' : 'Mình tới giúp nhưng lỡ hẹn, quán mới của Chị Hoa phải mở muộn.');
       }
       if (shift.mode === 'private') this.campaign.privateDay = shift.day;
       this.campaign.receipts.unshift({ id, ...shift, outcome, result });
@@ -5965,7 +6172,7 @@ ul.modal-note {
     declineBroth() {
       if (this.campaign.broth.status !== 'none' || !this.canDoJob('shipper').ok || this.isGameOver()) return false;
       this.campaign.broth = { status: 'declined', day: this.day, repair: 'none' };
-      this.remember('Minh từ chối chuyến nước dùng để giữ lịch ca quen; Chị Hoa nhờ người khác.');
+      this.remember('Mình không nhận chuyến nước dùng để giữ lịch ca quen. Chị Hoa nhờ người khác.');
       return true;
     }
 
@@ -5973,7 +6180,7 @@ ul.modal-note {
       const b = this.campaign.broth;
       if (this.isGameOver() || this.activeShift || b.repair !== 'available' || this.day <= b.completedDay || this.hour > 10) return { ok: false };
       b.repair = 'done';
-      this.remember('Sáng hôm sau, Minh rửa nồi một giờ giúp Chị Hoa sửa lời hẹn lỡ.');
+      this.remember('Sáng hôm sau mình giúp Chị Hoa rửa nồi một giờ để bù lời hẹn lỡ.');
       return this.applyAction({ hours: 1, staminaDelta: -5, moodDelta: 5, reputationDelta: 2, logText: 'Chị Hoa: Cảm ơn em quay lại, chị nhớ việc em làm chứ không chỉ lời hứa.' });
     }
 
@@ -5986,9 +6193,9 @@ ul.modal-note {
       if (!['stay', 'work'].includes(choice)) return { ok: false };
       if (choice === 'work' && (!this.canDoJob('parking').ok || !this.checkVitalGate('job', 'parking').ok)) return { ok: false };
       this.campaign.hotpot = choice;
-      this.remember(choice === 'stay' ? 'Tối ngày 15 Minh ở lại nồi lẩu xóm trọ; Chị Hoa dành một bát nóng.' : 'Tối ngày 15 Minh chọn ca trông xe thay nồi lẩu; xóm trọ để phần cho sáng mai.');
+      this.remember(choice === 'stay' ? 'Tối ngày 15 mình ở lại ăn lẩu xóm trọ. Chị Hoa dành cho mình một bát nóng.' : 'Tối ngày 15 mình đi ca trông xe. Xóm trọ để phần lẩu cho mình vào sáng mai.');
       if (choice === 'work') return { ok: true, jobId: 'parking' };
-      return this.applyAction({ hours: 3, moodDelta: 18, hungerDelta: 45, skillDelta: { social: 2 }, logText: 'Ở lại nồi lẩu 18:00–21:00: không nhận công ca tối, +18 Tinh thần, +45 Độ no.', tone: 'good' });
+      return this.applyAction({ hours: 3, moodDelta: 18, hungerDelta: 45, skillDelta: { social: 2 }, logText: 'Mình ở lại ăn lẩu từ 18:00 đến 21:00. Bỏ ca tối nhưng được +18 Tinh thần và +45 Độ no.', tone: 'good' });
     }
 
     getDebtRolloverWarning(hours = null) {
@@ -6004,7 +6211,7 @@ ul.modal-note {
     sendSupportHome() {
       if (this.isGameOver() || this.activeShift || this.campaign.homeSupport || this.money < 1500000) return { ok: false };
       this.campaign.homeSupport = true;
-      this.remember('Minh gửi 1.500.000đ về quê để mẹ tái khám cổ tay, sau khi tự cân đối kỳ nợ.');
+      this.remember('Mình dành 1.500.000đ gửi về cho mẹ tái khám cổ tay sau khi cân đối kỳ nợ.');
       return this.applyAction({ hours: 0, moneyDelta: -1500000, moodDelta: 15, reputationDelta: 3, logText: 'Mẹ: Mẹ nhận được rồi. Cổ tay đỡ đau nhiều. Con nhớ chừa tiền ăn ở và đi học đều nhé.' });
     }
 
@@ -6013,7 +6220,22 @@ ul.modal-note {
       if (!memories.length && this.stats.shiftsAttempted) memories.push(`Minh đã thử ${this.stats.shiftsAttempted} ca để trụ lại phố cổ.`);
       if (memories.length < 3 && this.keyErrand.status === 'completed_ontime') memories.push('Chị Hoa còn nhớ chùm chìa khóa Minh mang tới trước 10:00.');
       if (memories.length < 3 && this.vehicle === 'owned_bike') memories.push('Chiếc Wave chính chủ là tài sản Minh tự tay gây dựng.');
-      return { line: this.campaign.finale.status === 'completed' ? 'Chị Hoa: Mai ghé quán mới nhé, chị giữ chỗ cho em.' : (this.isVictory() ? 'Minh gọi về quê: Mẹ ơi, con trả xong nợ rồi. Mai con lại tới giảng đường.' : 'Minh: Giá như hôm ấy mình dừng lại nhìn kỹ cuốn sổ nợ.'), memories: memories.slice(0, 3), alternative: this.campaign.hotpot === 'work' ? 'Lần sau, thử ở lại nồi lẩu để nghe chuyện Chị Hoa.' : 'Lần sau, thử giữ lời hẹn nước dùng và giúp mở quán mới.' };
+      const advice = {
+        HEALTH_COLLAPSE: 'Lần sau, ăn đủ và nghỉ ở trọ trước khi nhận ca nặng. Đừng cố làm lúc sức khỏe xuống thấp.',
+        MOOD_BURNOUT: 'Lần sau, chừa giờ ngồi ghế đá Bờ Hồ hoặc ghé nói chuyện với hàng xóm khi Tinh thần xuống thấp.',
+        DEBT_CRUSHED: 'Lần sau, xem số tiền còn thiếu và nộp đủ kỳ góp ở Sổ Nợ trước khi qua đêm.',
+        TIME_UP_DEBT: 'Lần sau, chia tiền công để góp từng kỳ và dành phần còn lại cho hạn ngày 30.',
+        DEBT_EXTENDED: 'Lần sau, tích lũy từ các ca ổn định để thử tất toán ngay trong 30 ngày.',
+      };
+      const alternative = advice[this.flags.ending] ||
+        (this.campaign.hotpot === 'work'
+          ? 'Lần sau, thử ở lại nồi lẩu xóm trọ.'
+          : this.campaign.finale.status !== 'completed'
+            ? 'Lần sau, thử giữ lời hẹn nước dùng để cùng Chị Hoa mở quán mới.'
+            : 'Lần sau, thử học một nghề khác và xem Minh trụ lại phố bằng cách nào.');
+      const line = this.campaign.finale.status === 'completed' && (!this.isGameOver() || this.isVictory())
+        ? 'Chị Hoa: Mai ghé quán mới nhé, chị giữ chỗ cho em.' : '';
+      return { line, memories: memories.slice(0, 3), alternative };
     }
 
     // ==================== PHASE 2: CHÌA KHÓA ĐỂ QUÊN (KEY ERRAND) ====================
@@ -6089,8 +6311,8 @@ ul.modal-note {
         this.keyErrand.completedDay = this.day;
         this.keyErrand.completedOnTime = true;
         this.keyErrand.rewardPaid = true;
-        this.remember('Chị Hoa nhớ chùm chìa khóa Minh giao đúng hẹn trước 10:00.');
-        this.money += 40000;
+        this.remember('Chị Hoa vẫn nhớ lần mình giao chìa khóa đúng hẹn trước 10:00.');
+        this.changeCash(40000);
         this.mood = clamp(this.mood + 6);
         this.reputation = clamp(this.reputation + 2);
         this.stats.todaySummary = 'giao chìa khóa cho Chị Hoa đúng hẹn (Khu 3)';
@@ -6104,7 +6326,7 @@ ul.modal-note {
         return { ok: true, onTime: true, money: 40000 };
       }
 
-      this.remember('Minh quay lại trả chìa khóa dù đã lỡ hẹn; Chị Hoa cảm ơn nhưng không trả công.');
+      this.remember('Mình quay lại trả chìa khóa dù đã lỡ hẹn. Chị Hoa cảm ơn mình.');
       this.keyErrand.status = 'completed_late';
       this.keyErrand.completedDay = this.day;
       this.keyErrand.completedOnTime = false;
@@ -6138,7 +6360,7 @@ ul.modal-note {
 
       const er = rng();
       if (allowWindfall && er < 0.12) {
-        this.money += 50000;
+        this.changeCash(50000);
         this.mood = clamp(this.mood + 4);
         this.dailyEvent = 'Nhặt được 50.000đ ai đánh rơi đầu ngõ (+4 Tinh thần).';
         this.addLog(`Biến cố sáng sớm: ${this.dailyEvent}`, 'good');
@@ -6405,9 +6627,9 @@ ul.modal-note {
       // Ensure fine never causes NO_MONEY block inside job resolution
       if (this.money + netMoney < 0) {
         const deficit = -(this.money + netMoney);
-        this.money = 0;
+        this.changeCash(-this.money);
         this.debt += deficit;
-        this.addLog(`Không đủ tiền đền sự cố, bị ghi thêm ${formatVND(deficit)} vào sổ nợ!`, 'danger');
+        this.addLog(`Mình không đủ tiền đền sự cố, phải ghi thêm ${formatVND(deficit)} vào sổ nợ!`, 'danger');
         const res = this.applyAction({
           hours: context.outcome?.hours || job.hours,
           moneyDelta: 0,
@@ -6460,10 +6682,10 @@ ul.modal-note {
         if (pts < 1 || pts > CFG.LOTTERY_CONFIG.LO_MAX_POINTS) return { ok: false, reason: 'INVALID_POINTS' };
         const cost = pts * CFG.LOTTERY_CONFIG.LO_PRICE_PER_POINT;
         if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
-        this.money -= cost;
+        this.changeCash(-cost);
         this.gambledToday = true;
         this.pendingLottery.push({ type: 'lo', number: numStr, points: pts, cost });
-        this.addLog(`Ghi con Lô ${numStr} (${pts} điểm = ${formatVND(cost)}), chờ 19:00 mở thưởng.`, 'info');
+        this.addLog(`Mình ghi con Lô ${numStr} (${pts} điểm = ${formatVND(cost)}), chờ 19:00 mở thưởng.`, 'info');
         return { ok: true, cost };
       }
 
@@ -6473,10 +6695,10 @@ ul.modal-note {
           return { ok: false, reason: 'INVALID_STAKE' };
         }
         if (this.money < stake) return { ok: false, reason: 'NO_MONEY' };
-        this.money -= stake;
+        this.changeCash(-stake);
         this.gambledToday = true;
         this.pendingLottery.push({ type: 'de', number: numStr, stake, cost: stake });
-        this.addLog(`Ghi con Đề ${numStr} (${formatVND(stake)}), chờ 19:00 mở thưởng.`, 'info');
+        this.addLog(`Mình ghi con Đề ${numStr} (${formatVND(stake)}), chờ 19:00 mở thưởng.`, 'info');
         return { ok: true, cost: stake };
       }
 
@@ -6520,20 +6742,20 @@ ul.modal-note {
       }
 
       if (totalWon > 0) {
-        this.money += totalWon;
+        this.changeCash(totalWon);
         this.mood = clamp(this.mood + (totalWon >= 500000 ? 22 : 12));
         this.gambleStreak++;
         if (totalWon >= 500000 || this.gambleStreak >= 3) {
           this.statuses.gamblerRush = Math.min(3, this.statuses.gamblerRush + 1);
         }
-        this.addLog(`KQXS 19h (ĐB: ${special}): TRÚNG LỚN ${formatVND(totalWon)}!`, 'good');
+        this.addLog(`KQXS 19h (ĐB: ${special}): Mình trúng ${formatVND(totalWon)}!`, 'good');
       } else {
         this.mood = clamp(this.mood - 6);
         this.gambleStreak++;
         if (this.gambleStreak >= 3) {
           this.statuses.gamblerRush = Math.min(3, this.statuses.gamblerRush + 1);
         }
-        this.addLog(`KQXS 19h (ĐB: ${special}): Trắng tay, mất sạch tiền ghi lô đề hôm nay.`, 'warn');
+        this.addLog(`KQXS 19h (ĐB: ${special}): Mình mất hết tiền ghi lô đề hôm nay.`, 'warn');
       }
 
       this.lastLotteryResult = { day: this.day, special, prizes, totalWon };
@@ -6646,13 +6868,15 @@ ul.modal-note {
       return { ok: true, side, dice, sum, isTriple, won, net, readTell };
     }
 
-    playRingToss(hits = 0) {
+    playRingToss(hits = 0, longestStreak = 0) {
       if (this.isGameOver()) return { ok: false, reason: 'GAME_OVER' };
       if (this.money < CFG.RING_TOSS_COST) return { ok: false, reason: 'NO_MONEY' };
 
       const prizeTable = [0, 35000, 85000, 190000];
       const clampedHits = Math.max(0, Math.min(3, Math.floor(hits)));
-      const prize = prizeTable[clampedHits];
+      const combo = Math.min(clampedHits, Math.max(0, Math.floor(longestStreak) || 0));
+      const comboBonus = combo >= 2 ? (combo - 1) * 10000 : 0;
+      const prize = prizeTable[clampedHits] + comboBonus;
       const net = prize - CFG.RING_TOSS_COST;
 
       this.applyAction({
@@ -6661,12 +6885,12 @@ ul.modal-note {
         moodDelta: clampedHits > 0 ? clampedHits * 4 : -3,
         skillDelta: clampedHits > 0 ? { dexterity: 1 } : null,
         logText: clampedHits > 0
-          ? `Ném vòng trúng ${clampedHits}/3 chai, đổi thưởng ${formatVND(prize)} (lãi ${formatVND(net)}).`
-          : 'Ném vòng trượt cả 3 vòng, mất 15.000đ tiền vé.',
+          ? `Mình ném trúng ${clampedHits}/3 chai và nhận ${formatVND(prize)}${comboBonus ? `, gồm ${formatVND(comboBonus)} thưởng chuỗi` : ''}.`
+          : 'Mình trượt cả 3 vòng, mất 15.000đ tiền vé.',
         tone: net > 0 ? 'good' : 'warn'
       });
 
-      return { ok: true, hits: clampedHits, prize, net };
+      return { ok: true, hits: clampedHits, prize, net, comboBonus };
     }
 
     // ==================== NIGHTLIFE (NGÕ ĐÈN MỜ - PG-13 STRESS RELIEF) ====================
@@ -6720,12 +6944,16 @@ ul.modal-note {
           tone: 'good'
         });
       }
-      if (kind === 'chess') {
+      if (kind === 'chess' || kind === 'chess_puzzle') {
+        if (this.isGameOver()) return { ok: false };
+        const solved = kind === 'chess_puzzle' && !this.flags.chessPuzzleSolved;
+        if (solved) this.flags.chessPuzzleSolved = true;
         return this.applyAction({
           hours: 1,
           moodDelta: 5,
-          skillDelta: { intelligence: 2 },
-          logText: 'Mình ngồi xem các cụ đánh cờ, học được cách nhịn một nước để chờ thời (+2 Thông minh).',
+          skillDelta: { intelligence: solved ? 3 : 2 },
+          logText: solved ? 'Mình tìm được nước chiếu bí và nghe các cụ giải thế (+3 Thông minh).'
+            : 'Mình ngồi xem các cụ đánh cờ, học được cách nhịn một nước để chờ thời (+2 Thông minh).',
           tone: 'good'
         });
       }
@@ -6745,7 +6973,7 @@ ul.modal-note {
       const pay = Math.min(Math.floor(amount), this.money, this.debt);
       if (pay <= 0) return { ok: false, reason: 'INVALID_AMOUNT' };
 
-      this.money -= pay;
+      this.changeCash(-pay, true);
       this.debt -= pay;
       this.weeklyPaid += pay;
       this.totalDebtPaid += pay;
@@ -6806,27 +7034,28 @@ ul.modal-note {
       if (this.vehicle === 'rented_bike') {
         const bikeRent = CFG.VEHICLE_DEFS.rented_bike.rentPerNight;
         if (this.money >= bikeRent) {
-          this.money -= bikeRent;
+          this.changeCash(-bikeRent);
         } else {
           this.vehicle = 'none';
-          this.addLog('Không đủ 60.000đ tiền thuê xe qua đêm, chủ xe lấy lại xe.', 'warn');
+          this.addLog('Mình thiếu 60.000đ tiền thuê qua đêm nên phải trả xe.', 'warn');
         }
       }
 
       const tier = stay.tier;
       if (stay.fallback) {
-        this.addLog('Không đủ tiền đóng trọ đêm nay, đành ra ghế đá ngủ tạm ngoài trời.', 'warn');
+        this.addLog('Mình thiếu tiền đóng trọ đêm nay, đành ra ghế đá ngủ tạm.', 'warn');
       } else if (tier.rentPerNight > 0) {
-        this.money -= tier.rentPerNight;
+        this.changeCash(-tier.rentPerNight);
       }
 
-      this.addLog(`Phí qua đêm: ${formatVND(cashBeforeNightFees - this.money)} (trọ ${formatVND(tier.rentPerNight)}, thuê xe ${formatVND(cashBeforeNightFees - this.money - tier.rentPerNight)}). Còn ${formatVND(this.money)} trong túi.`, 'info');
+      this.addLog(`Phí qua đêm: ${formatVND(cashBeforeNightFees - this.money)} (trọ ${formatVND(tier.rentPerNight)}, thuê xe ${formatVND(cashBeforeNightFees - this.money - tier.rentPerNight)}). Mình còn ${formatVND(this.money)} trong túi.`, 'info');
 
       const recoveryMult = (forcedExhausted || this.hunger < 20) ? 0.65 : 1.0;
       this.stamina = clamp(this.stamina + Math.round(tier.staminaRecover * recoveryMult));
       this.health = clamp(this.health + tier.healthDelta);
       this.mood = clamp(this.mood + tier.moodDelta - (forcedExhausted ? 5 : 0));
       this.hunger = clamp(this.hunger - 12);
+      this._recordCare();
       this.hygiene = clamp(this.hygiene - (tier.id === 0 ? 14 : 6));
 
       // Tick status effects overnight
@@ -6834,7 +7063,7 @@ ul.modal-note {
         this.health = clamp(this.health - 4);
         this.statuses.injured--;
         if (this.statuses.injured === 0) {
-          this.addLog('Vết thương đã tự lành hẳn.', 'good');
+          this.addLog('Vết thương của mình đã lành.', 'good');
         }
       }
       if (this.statuses.gamblerRush > 0 && !this.gambledToday) {
@@ -6848,7 +7077,7 @@ ul.modal-note {
       // Weekly debt checkpoint
       if (CFG.WEEKLY_CHECK_DAYS.includes(this.day) && this.debt > 0) {
         if (this.weeklyPaid >= CFG.WEEKLY_MIN_PAYMENT) {
-          this.addLog(`Chốt nợ tuần (Ngày ${this.day}): Đã đóng đủ ${formatVND(this.weeklyPaid)}. Dì Liên đã nhận tiền đúng hẹn.`, 'good');
+          this.addLog(`Ngày ${this.day}, mình đã góp đủ ${formatVND(this.weeklyPaid)}. Dì Liên đã nhận tiền đúng hẹn.`, 'good');
         } else {
           this.campaign.lastDebtFailure = { missing: Math.min(this.debt, CFG.WEEKLY_MIN_PAYMENT - this.weeklyPaid), strike: this.flags.overdueStrikes + 1, cash: this.money };
           this.flags.overdueStrikes++;
@@ -6856,7 +7085,7 @@ ul.modal-note {
           this.mood = clamp(this.mood - 24);
           this.health = clamp(this.health - 12);
           this.addLog(
-            `Trễ hẹn nợ tuần (Ngày ${this.day}), chưa nộp ${formatVND(this.campaign.lastDebtFailure.missing)} dù còn ${formatVND(this.money)} trong túi! Người thu nợ tìm tới đầu ngõ. Khoản nợ cộng thêm ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} tiền lãi (lỡ ${this.flags.overdueStrikes}/${CFG.MAX_OVERDUE_STRIKES} kỳ).`,
+            `Mình lỡ kỳ nợ ngày ${this.day}, chưa nộp ${formatVND(this.campaign.lastDebtFailure.missing)} dù còn ${formatVND(this.money)} trong túi! Người thu nợ tìm tới đầu ngõ. Khoản nợ cộng thêm ${formatVND(CFG.OVERDUE_PENALTY_DEBT)} tiền lãi (lỡ ${this.flags.overdueStrikes}/${CFG.MAX_OVERDUE_STRIKES} kỳ).`,
             'danger'
           );
           if (this.flags.overdueStrikes >= CFG.MAX_OVERDUE_STRIKES) {
@@ -6871,29 +7100,35 @@ ul.modal-note {
 
       if (this.day >= CFG.MAX_DAYS) {
         if (this.debt <= 0) {
-          if (this.money >= 5000000 && this.lodgingTier >= 2) {
+          if ((this.money >= 5000000 && this.lodgingTier >= 2) || this.money >= 12000000) {
             this.flags.ending = 'TURNAROUND_KING';
-            this.addLog('Hết 30 ngày: Sạch nợ, dư giả vốn liếng và có chỗ đứng tại Phố cổ Hà Nội!', 'good');
+            this.addLog('Hết 30 ngày, mình trả xong nợ và dành được vốn để trụ lại Hà Nội.', 'good');
           } else if (
             (this.vehicle === 'owned_bike' || this.outfit === 'vest_turnaround') &&
             (this.skills.craft >= 18 || this.skills.logistics >= 18)
           ) {
             this.flags.ending = 'PROUD_CRAFTSMAN';
-            this.addLog('Hết 30 ngày: Sạch nợ cùng tay nghề vững vàng và tài sản tự tay gây dựng!', 'good');
+            this.addLog('Hết 30 ngày, mình trả sạch nợ và tự gây dựng được tay nghề.', 'good');
           } else {
             this.flags.ending = 'DEBT_FREE_SURVIVOR';
-            this.addLog('Hết 30 ngày: Trả sạch nợ nần cho gia đình, chính thức trụ lại được Hà Nội!', 'good');
+            this.addLog('Hết 30 ngày, mình đã trả hết nợ cho gia đình và có thể tiếp tục đi học.', 'good');
           }
         } else if (this.campaign.debtArc?.extension) {
           this.flags.ending = 'DEBT_EXTENDED';
           this.addLog(`Dì Liên và Bà Tâm đã ký lịch mới: trả ${formatVND(this.debt)} còn lại vào ngày 37.`, 'info');
         } else {
           this.flags.ending = 'TIME_UP_DEBT';
-          this.addLog(`Hết hạn 30 ngày nhưng vẫn còn nợ ${formatVND(this.debt)}. Chưa thể thoát vòng xoáy nợ nần.`, 'danger');
+          this.addLog(`Mình hết hạn 30 ngày mà còn nợ ${formatVND(this.debt)}. Chưa thể thoát vòng xoáy nợ nần.`, 'danger');
         }
         return { ok: true, ended: true, nightStay: stay };
       }
 
+      const fullHealthyDay = this.dayLedger.clean && !this.dayLedger.partial;
+      this.careStreak = fullHealthyDay ? this.careStreak + 1 : 0;
+      const careBonus = this.careStreak > 0 && this.careStreak % 3 === 0;
+      this.lastDaySummary = { ...this.dayLedger, careBonus };
+      this.dayLedger = { income: 0, spending: 0, debtPaid: 0, clean: true, partial: false };
+      this.flags.morningSummaryPending = true;
       this.stats.yesterdaySummary = this.stats.todaySummary || 'nghỉ ngơi và làm quen xóm trọ';
       this.stats.todaySummary = null;
       this.day += 1;
@@ -6903,6 +7138,10 @@ ul.modal-note {
       this.gambledToday = false;
       this.talkedNpcsToday = [];
       this.rollDailyWeatherAndEvent(Math.random, this.day >= 3);
+      if (careBonus) {
+        this.mood = clamp(this.mood + 5);
+        this.addLog('Mình đã giữ sức suốt ba ngày liền. Sáng nay thấy nhẹ lòng hơn (+5 Tinh thần).', 'good');
+      }
 
       let morningHook = null;
       if (this.keyErrand?.status === 'accepted' && this.day === this.keyErrand.dueDay) {
@@ -6928,7 +7167,10 @@ ul.modal-note {
 
     serialize() {
       return JSON.stringify({
-        version: 5,
+        version: 6,
+        dayLedger: this.dayLedger,
+        lastDaySummary: this.lastDaySummary,
+        careStreak: this.careStreak,
         activeShift: this.activeShift,
         campaign: this.campaign,
         day: this.day,
@@ -7054,6 +7296,18 @@ ul.modal-note {
       if (typeof this.flags.parkingPracticeDone !== 'boolean') {
         this.flags.parkingPracticeDone = (this.stats.jobAttemptCounts?.parking || 0) > 0;
       }
+      if (data.dayLedger && typeof data.dayLedger === 'object') {
+        for (const key of ['income', 'spending', 'debtPaid']) {
+          if (Number.isFinite(data.dayLedger[key])) this.dayLedger[key] = Math.max(0, data.dayLedger[key]);
+        }
+        this.dayLedger.clean = data.dayLedger.clean === true;
+        this.dayLedger.partial = data.dayLedger.partial === true;
+      } else {
+        this.dayLedger.partial = this.day !== 1 || this.hour !== CFG.START_HOUR;
+      }
+      this._recordCare();
+      if (data.lastDaySummary && typeof data.lastDaySummary === 'object') this.lastDaySummary = data.lastDaySummary;
+      if (Number.isInteger(data.careStreak) && data.careStreak >= 0) this.careStreak = data.careStreak;
       if (Array.isArray(data.logs)) this.logs = data.logs;
     }
 
@@ -7205,7 +7459,7 @@ ul.modal-note {
       previousPin: s.pinnedDest ? { ...s.pinnedDest } : null,
     });
     s.addLog(
-      `Nhận lời mang ${d.item} tới ${global.HanoiNpcs.NAMED_NPCS[d.to].name} trước 18h.`,
+      `Mình nhận lời mang ${d.item} tới ${global.HanoiNpcs.NAMED_NPCS[d.to].name} trước 18h.`,
       "info",
     );
     return { ok: true, active: a };
@@ -7246,15 +7500,15 @@ ul.modal-note {
       s.hunger = clamp(s.hunger + 30, 0, 100);
       s.mood = clamp(s.mood + 4, 0, 100);
     } else {
-      s.money += 20000;
+      s.changeCash(20000);
       s.mood = clamp(s.mood + 2, 0, 100);
     }
     s.addLog(
-      `Mang ${d.item} tới nơi. ${choice === "meal" ? "Ngồi ăn cùng người quen (+30 Độ no, +4 Tinh thần)." : "Nhận 20.000đ đi đường, +2 Tinh thần."} Người trong phố nhớ tên Minh.`,
+      `Mang ${d.item} tới nơi. ${choice === "meal" ? "Ngồi ăn cùng người quen (+30 Độ no, +4 Tinh thần)." : "Nhận 20.000đ đi đường, +2 Tinh thần."} Người trong phố nhớ tên mình.`,
       "good",
     );
     if (l.rapport[d.to] === 3) {
-      const memory = `Có người ở ${global.HanoiNpcs.NAMED_NPCS[d.to].zoneId === "park" ? "bờ hồ" : "phố cổ"} đã nhớ tên Minh sau những việc giúp nhau.`;
+      const memory = `Có người ở ${global.HanoiNpcs.NAMED_NPCS[d.to].zoneId === "park" ? "bờ hồ" : "phố cổ"} đã nhớ tên mình sau những việc giúp nhau.`;
       if (!s.campaign.memories.includes(memory))
         s.campaign.memories.push(memory);
     }
@@ -7286,7 +7540,7 @@ ul.modal-note {
     s.stamina = clamp(s.stamina + 8, 0, 100);
     s.mood = clamp(s.mood + 5, 0, 100);
     s.addLog(
-      `${global.HanoiNpcs.NAMED_NPCS[id].name.split(" (")[0]} mời Minh ngồi nghỉ, uống chút nước (+8 Thể lực, +5 Tinh thần).`,
+      `${global.HanoiNpcs.NAMED_NPCS[id].name.split(" (")[0]} mời mình ngồi nghỉ, uống chút nước (+8 Thể lực, +5 Tinh thần).`,
       "good",
     );
     return { ok: true };
@@ -7325,10 +7579,10 @@ ul.modal-note {
     life.rapport[id] = clamp(rapport(s, id) + 1, 0, 5);
     const name = global.HanoiNpcs.NAMED_NPCS[id].name.split(" (")[0];
     if (life.rapport[id] === 3)
-      s.remember(`${name} đã nhớ tên Minh qua những ca làm chỉn chu.`);
+      s.remember(`${name} đã nhớ tên mình qua những ca làm chỉn chu.`);
     return life.rapport[id] >= 3
-      ? `${name} đã coi Minh là người quen. Hôm nào mệt, cứ ghé nghỉ chân.`
-      : `${name} nhớ mặt Minh sau một ca làm chỉn chu.`;
+      ? `${name} đã coi mình là người quen và dặn hôm nào mệt thì cứ ghé nghỉ chân.`
+      : `${name} nhớ mặt mình sau một ca làm chỉn chu.`;
   }
   function greeting(s, npc) {
     const l = s.campaign.streetLife,
@@ -8165,6 +8419,8 @@ ul.modal-note {
       : `Đã trả ${formatVND(sim.totalDebtPaid)}`;
 
     if (npcId === "ba_tam") {
+      if (sim.debt === 0 && sim.lodgingTier < 2 && !sim.statuses?.injured)
+        return "Sổ nợ khép rồi, cháu tính chỗ ở lâu dài đi. Lên trọ bậc 2 nghỉ khỏe hơn, miễn để lại đủ tiền ăn và đi học.";
       if ((sim.statuses?.injured || 0) > 0 || sim.health <= 45) {
         return "Ơ, cháu chống tay vào tường thế kia, lưng đau lắm à? Vào ngồi đi, bà rót chén nước ấm rồi mình tính.";
       }
@@ -9328,6 +9584,7 @@ ul.modal-note {
   const Loader = global.HanoiSpriteLoader;
   const Npcs = global.HanoiNpcs;
 
+  const EDGE_INTERACT_RANGE = 72;
   const WALK_SPEED = 250;
   const HUNGRY_WALK_SPEED = 230;
 
@@ -9523,17 +9780,6 @@ ul.modal-note {
           )
             return;
           e.preventDefault();
-          const zone = Zones.getZone(this.zoneId);
-          const edge =
-            this.playerX <= 34
-              ? zone.leftExit
-              : this.playerX >= zone.width - 34
-                ? zone.rightExit
-                : null;
-          if (edge) {
-            if (!e.repeat) this._activateEdge(edge);
-            return;
-          }
           if (!e.repeat) this._interactNearby();
         }
       });
@@ -9551,13 +9797,17 @@ ul.modal-note {
 
       if (this.canvas) {
         this.canvas.addEventListener("mousemove", (e) => {
-          if (this.paused || !Npcs) return;
+          if (this.paused || this.transition || global.NobodyMobileOrientation?.blocked) {
+            this.canvas.style.cursor = "";
+            return;
+          }
           const rect = this.canvas.getBoundingClientRect();
           const sx = ((e.clientX - rect.left) / rect.width) * Zones.VIEW_W;
           const sy = ((e.clientY - rect.top) / rect.height) * Zones.WORLD_H;
           const wx = sx + this.cameraX;
           const hovered = this._findNpcAt(wx, sy);
           this.hoveredNpcId = hovered ? hovered.id : null;
+          this.canvas.style.cursor = this._exitBadgeAt(sx, sy) || hovered ? "pointer" : "";
         });
 
         this.canvas.addEventListener("click", (e) => {
@@ -9568,17 +9818,12 @@ ul.modal-note {
           const wx = sx + this.cameraX;
 
           const z = Zones.getZone(this.zoneId);
-          const hitExit = (key) => {
-            const bounds = this.exitBadges?.[key];
-            return bounds && sx >= bounds.x && sx <= bounds.x + bounds.w &&
-              sy >= bounds.y && sy <= bounds.y + bounds.h;
-          };
-          if (z.leftExit && hitExit("left")) {
-            this.walkTo(16, null);
-            return;
-          }
-          if (z.rightExit && hitExit("right")) {
-            this.walkTo(z.width - 16, null);
+          const badge = this._exitBadgeAt(sx, sy);
+          if (badge) {
+            const edge = badge === "left" ? z.leftExit : z.rightExit;
+            const distance = badge === "left" ? this.playerX : z.width - this.playerX;
+            if (distance <= EDGE_INTERACT_RANGE) this._activateEdge(edge);
+            else this.walkTo(badge === "left" ? 16 : z.width - 16, null);
             return;
           }
 
@@ -9637,11 +9882,29 @@ ul.modal-note {
         : null;
     }
 
+    _exitBadgeAt(x, y) {
+      return Object.keys(this.exitBadges).find(key => {
+        const bounds = this.exitBadges[key];
+        return x >= bounds.x && x <= bounds.x + bounds.w &&
+          y >= bounds.y && y <= bounds.y + bounds.h;
+      });
+    }
+
     _interactNearby() {
       if (this.transition) return;
       const npc = this.nearbyNpc();
-      if (npc) this.onInteractNpc?.(npc);
-      else if (this.nearbySpot) this.onInteractSpot?.(this.nearbySpot);
+      const target = npc || this.nearbySpot;
+      const zone = Zones.getZone(this.zoneId);
+      const distance = Math.min(this.playerX, zone.width - this.playerX);
+      const edge = this.playerX < zone.width / 2 ? zone.leftExit : zone.rightExit;
+      if (edge && distance <= EDGE_INTERACT_RANGE &&
+          (!target || distance <= Math.abs(this.playerX - target.x))) {
+        this._activateEdge(edge);
+      } else if (npc) {
+        this.onInteractNpc?.(npc);
+      } else if (this.nearbySpot) {
+        this.onInteractSpot?.(this.nearbySpot);
+      }
     }
 
     _findNpcAt(wx, sy) {
@@ -10558,9 +10821,10 @@ ul.modal-note {
     _drawExitBadge(ctx, edgeX, label, alignRight, isPinnedDir = false) {
       ctx.save();
       const zone = Zones.getZone(this.zoneId);
-      const near = alignRight
-        ? this.playerX >= zone.width - 34
-        : this.playerX <= 34;
+      const distance = alignRight ? zone.width - this.playerX : this.playerX;
+      const target = this.nearbyNpc() || this.nearbySpot;
+      const near = distance <= EDGE_INTERACT_RANGE &&
+        (!target || distance <= Math.abs(this.playerX - target.x));
       const exit = alignRight ? zone.rightExit : zone.leftExit;
       const plan = near ? Zones.computeTravelCost(zone.id, exit.target, "walk") : null;
       const displayLabel = (near ? "[E] " : "") + (isPinnedDir ? `📌 ${label}` : label) +
@@ -13915,6 +14179,8 @@ ul.modal-note {
     let playing = false;
     let ringIdx = 0;
     let hits = 0;
+    let streak = 0;
+    let longestStreak = 0;
     let cursor = 10;
     let dir = 1;
     let rafId = null;
@@ -13924,7 +14190,7 @@ ul.modal-note {
     const info = el(
       'p',
       'mg-note',
-      `Vé 15.000đ/lượt (3 vòng) • Trúng 1/2/3 chai nhận 35k / 85k / 190k • Khéo léo (${sim.skills.dexterity}) đang mở rộng vùng trúng (+${Math.round(dexBonus * 100)}%).`
+      `Vé 15.000đ/lượt (3 vòng) • Trúng 1/2/3 chai nhận 35k / 85k / 190k • Trúng liền 2/3 vòng: thêm 10k/20k • Khéo léo (${sim.skills.dexterity}) đang mở rộng vùng trúng (+${Math.round(dexBonus * 100)}%).`
     );
 
     const head = el('div', 'mg-header');
@@ -13976,10 +14242,13 @@ ul.modal-note {
       const dist = Math.abs(cursor - targetCenter);
       if (dist <= zoneHalf) {
         hits++;
+        streak++;
+        longestStreak = Math.max(longestStreak, streak);
         sound?.playSfx('coin');
         feedback.className = 'mg-feedback good';
-        feedback.textContent = `Trúng cổ chai rồi! (${hits}/${ringIdx} vòng trúng)`;
+        feedback.textContent = `Trúng cổ chai! ${hits}/${ringIdx} vòng${streak >= 2 ? ` · Chuỗi ${streak}` : ''}.`;
       } else {
+        streak = 0;
         sound?.playSfx('click');
         feedback.className = 'mg-feedback warn';
         feedback.textContent = `Lệch nhẹ! Vòng nảy khỏi cổ chai.`;
@@ -13992,13 +14261,13 @@ ul.modal-note {
         throwBtn.classList.add('hidden');
         startBtn.classList.remove('hidden');
         startBtn.textContent = '⭕ Chơi thêm lượt nữa (15.000đ)';
-        const res = sim.playRingToss(hits);
+        const res = sim.playRingToss(hits, longestStreak);
         if (res.ok) {
           if (res.net > 0) sound?.playSfx('coin');
           else sound?.playSfx('error');
           feedback.className = res.net > 0 ? 'mg-feedback good' : 'mg-feedback danger';
           feedback.textContent = res.hits > 0
-            ? `Tổng kết: Trúng ${res.hits}/3 chai -> Thưởng ${fmt(res.prize)} (Lãi ${fmt(res.net)})${res.hits > 0 ? ' • +1 Khéo léo' : ''}!`
+            ? `Tổng kết: Trúng ${res.hits}/3 chai -> Thưởng ${fmt(res.prize)} (lãi ${fmt(res.net)})${res.comboBonus ? ` · Gồm ${fmt(res.comboBonus)} thưởng chuỗi` : ''} · +1 Khéo léo.`
             : 'Trượt cả 3 vòng, mất 15.000đ tiền vé.';
           onAfterAction?.();
         }
@@ -14038,6 +14307,8 @@ ul.modal-note {
       targetCenter = 32; safe.style.left = `${targetCenter-zoneHalf}%`;
       bottles.querySelectorAll('.work-prop').forEach((b,i)=>b.classList.toggle('target',i===0));
       hits = 0;
+      streak = 0;
+      longestStreak = 0;
       cursor = 10;
       dir = 1;
       playing = true;
@@ -15081,40 +15352,33 @@ ul.modal-note {
         }),
       );
   };
-  const audience = [
-    {
-      tile: 6,
-      name: "Sinh viên",
-      need: "Đang tìm quán ngồi học",
-      offer: "cafe",
-    },
-    {
-      tile: 7,
-      name: "Nhân viên văn phòng",
-      need: "Đang tìm suất cơm trưa",
-      offer: "lunch",
-    },
-    {
-      tile: 8,
-      name: "Bác hàng xóm",
-      need: "Đã có đồ ăn, đang vội về nhà",
-      offer: null,
-    },
-  ];
+  const audience = {
+    cafe: [
+      { tile: 6, name: "Sinh viên", need: "Em cần chỗ có ổ cắm để làm bài tới tối" },
+      { tile: 8, name: "Họa sĩ ký họa", need: "Tôi muốn ngồi yên phác lại dãy nhà ngoài phố" },
+      { tile: 7, name: "Người dạy thêm", need: "Cô cần bàn rộng và yên để soạn giáo án" },
+      { tile: 6, name: "Khách chờ xe", need: "Còn một giờ nữa mới chạy, có quán ngồi đọc sách không?" },
+    ],
+    lunch: [
+      { tile: 7, name: "Nhân viên văn phòng", need: "Chỗ nào bán cơm trưa mang lên phòng làm việc?" },
+      { tile: 8, name: "Cô bán hàng", need: "Cô muốn mua suất cơm nóng đem về sạp" },
+      { tile: 6, name: "Thợ giao hàng", need: "Tôi chỉ có hai mươi phút ăn trưa, có hàng cơm gần đây không?" },
+      { tile: 7, name: "Khách đi công tác", need: "Tìm giúp tôi chỗ ăn cơm gần tòa nhà với" },
+    ],
+    passing: [
+      { tile: 8, name: "Bác hàng xóm", need: "Bác có cơm nhà rồi, đang vội về đón cháu" },
+      { tile: 6, name: "Người chạy bộ", need: "Tôi chỉ vòng qua hồ, không ghé hàng đâu" },
+      { tile: 7, name: "Người đi họp", need: "Tôi sắp muộn cuộc hẹn, xin phép đi trước nhé" },
+      { tile: 8, name: "Khách đang gọi điện", need: "Xin lỗi, tôi đang có cuộc gọi" },
+    ],
+  };
   function visitors(s) {
-    const intents = ["cafe", "lunch", null];
-    return audience.map((p, i) => {
-      const offer = intents[(s.seed + s.round + i) % 3];
-      return {
-        ...p,
-        offer,
-        need:
-          offer === "cafe"
-            ? "Cần một chỗ ngồi yên tĩnh làm việc"
-            : offer === "lunch"
-              ? "Đang tìm quán ăn bữa trưa"
-              : "Đang vội, không nhận tờ rơi",
-      };
+    const kinds = ["cafe", "lunch", "passing"];
+    return kinds.map((_, i) => {
+      const kind = kinds[(s.seed + s.round + i) % kinds.length];
+      const pool = audience[kind];
+      const person = pool[(s.seed + s.round) % pool.length];
+      return { ...person, offer: kind === "passing" ? null : kind };
     });
   }
   global.NobodyWorkVisitors = visitors;
@@ -15134,11 +15398,11 @@ ul.modal-note {
     if (!s.offer) {
       board.append(el("h3", "work-title", "Chọn loại tờ rơi cho ca này"));
       actions.append(
-        item("Quán cà phê có góc học bài", 10, () => {
+        item("Quán cà phê có góc học bài", 19, () => {
           s.offer = "cafe";
           render();
         }),
-        item("Suất cơm trưa văn phòng", 10, () => {
+        item("Suất cơm trưa văn phòng", 18, () => {
           s.offer = "lunch";
           render();
         }),
@@ -15477,8 +15741,8 @@ ul.modal-note {
       base: null,
       milk: false,
       pearls: false,
-      sugar: 1,
-      ice: 1,
+      sugar: null,
+      ice: null,
       dose: 0,
     };
     const cup = s.cup;
@@ -15528,7 +15792,7 @@ ul.modal-note {
       );
       return;
     }
-    const grid = el("div", "work-item-grid");
+    const grid = el("div", "work-item-grid barista-toppings");
     grid.append(
       item(cup.milk ? "Đã thêm sữa" : "Thêm sữa", 20, () => {
         cup.milk = true;
@@ -15548,7 +15812,7 @@ ul.modal-note {
       row.dataset.preference = key;
       row.append(
         art.prop(key === "sugar" ? 26 : 25, label),
-        el("strong", "", label + ": "),
+        el("strong", "", label + (cup[key] === null ? " · Chưa chọn" : "")),
       );
       for (let i = 0; i < 3; i++)
         row.append(
@@ -15564,8 +15828,7 @@ ul.modal-note {
         );
       board.append(row);
     }
-    actions.append(
-      button("Giao ly cho khách", () => {
+    const serve = button("Giao ly cho khách", () => {
         const checks = [
           cup.base === r.base,
           cup.milk === r.milk,
@@ -15583,7 +15846,10 @@ ul.modal-note {
         );
         reward(q);
         next();
-      }),
+      });
+    serve.disabled = cup.sugar === null || cup.ice === null;
+    actions.append(
+      serve,
       button("Đổ ly pha lại (hỏng nguyên liệu, tính phí ca)", () => {
         s.damages++;
         s.elapsed += 3;
@@ -16910,6 +17176,7 @@ ul.modal-note {
             this.openSpotInteraction(Zones.getZone('alley').spots.find(spot => spot.id === 'lodging'));
           } else {
             this._maybeShowPendingAlertsOrBeats();
+            this._focusGame();
           }
         },
         onZoneChange: (z) => {
@@ -17093,7 +17360,7 @@ ul.modal-note {
       document.getElementById('btn-save')?.addEventListener('click', () => {
         if (this.world) this.sim.setWorldPosition(this.world.zoneId, this.world.playerX);
         this.sim.saveToStorage();
-        this.sim.addLog('Đã lưu tiến trình vào bộ nhớ trình duyệt.', 'good');
+        this.sim.addLog('Mình đã lưu ván chơi.', 'good');
         this.renderLogs();
       });
 
@@ -17162,7 +17429,7 @@ ul.modal-note {
       }
       if (plan.cost > 0 && !this.sim.canAfford(plan.cost)) {
         this.sound?.playSfx('error');
-        this.sim.addLog(`Không đủ ${fmt(plan.cost)} để đi bằng ${plan.label}.`, 'warn');
+        this.sim.addLog(`Mình chưa đủ ${fmt(plan.cost)} để đi bằng ${plan.label}.`, 'warn');
         this.renderLogs();
         return false;
       }
@@ -17312,7 +17579,7 @@ ul.modal-note {
         return;
       }
       // 2. Show morning day-transition hook (e.g. Chìa khóa để quên reminder / yesterday reflection)
-      if (this.sim.flags.morningBanner) {
+      if (this.sim.flags.morningBanner || this.sim.flags.morningSummaryPending) {
         this._openMorningDayModal();
         return;
       }
@@ -17656,7 +17923,7 @@ ul.modal-note {
           });
         } else if (spot.id === 'water_tap') {
           actions.appendChild(this._makeBtn('💧 Rửa mặt lấy tinh thần (+4 Tinh thần, 1h)', '', () => {
-            this.sim.applyAction({ hours: 1, moodDelta: 4, hygieneDelta: 15, logText: 'Tạt gáo nước lạnh rửa mặt ở bể chung, đầu óc tỉnh táo hơn.' });
+            this.sim.applyAction({ hours: 1, moodDelta: 4, hygieneDelta: 15, logText: 'Mình tạt gáo nước lạnh lên mặt, đầu óc tỉnh hẳn.' });
             this.sound?.playSfx('wash');
             this.closeModal();
             this.refreshAll();
@@ -17773,7 +18040,7 @@ ul.modal-note {
           actions.appendChild(this._makeBtn('💊 Mua thuốc bổ (60.000đ • +20 Sức khỏe • 1h)', '', () => {
             const res = this.sim.applyAction({
               hours: 1, moneyDelta: -60000, healthDelta: 20,
-              logText: 'Uống liều thuốc bổ ở quầy thuốc đầu chợ, người bớt nhức mỏi.', tone: 'good'
+              logText: 'Mình uống thuốc ở quầy đầu chợ, người bớt nhức mỏi.', tone: 'good'
             });
             if (!res.ok) this.sim.addLog('Không đủ 60.000đ mua thuốc.', 'warn');
             this.closeModal();
@@ -17802,6 +18069,7 @@ ul.modal-note {
             this.closeModal();
             this.refreshAll();
           }, 1));
+          actions.appendChild(this._makeBtn('Giải một nước chiếu bí', '', () => this._openChessPuzzle()));
         } else if (spot.id === 'ring_toss') {
           const gate = this.sim.checkVitalGate('game');
           if (!gate.ok) {
@@ -18392,21 +18660,54 @@ ul.modal-note {
     }
 
     openEndingModal() {
-      const titles = {
-        TURNAROUND_KING: 'ĐỔI ĐỜI GIỮA LÒNG HÀ NỘI!',
-        PROUD_CRAFTSMAN: 'THỢ CỨNG TRỤ CỘT PHỐ CỔ!',
-        DEBT_FREE_SURVIVOR: 'TRẢ SẠCH NỢ — TRỤ LẠI THÀNH CÔNG',
-        DEBT_CRUSHED: 'LỠ HAI KỲ TRẢ NỢ',
-        HEALTH_COLLAPSE: 'KIỆT SỨC NHẬP VIỆN',
-        MOOD_BURNOUT: 'SUY SỤP TINH THẦN',
-        TIME_UP_DEBT: 'HẾT HẠN 30 NGÀY'
-      };
+      const arc = global.NobodyDebtArc;
       const endKey = this.sim.flags.ending;
+      const ending = arc.ending(this.sim);
+      const endings = arc.ENDINGS;
+      const key = 'nobody_hanoi_endings_v1';
+      let unlocked = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem(key) || '[]');
+        if (Array.isArray(stored)) unlocked = [...new Set(stored.filter(id => Object.hasOwn(endings, id)))];
+      } catch {}
+      if (ending && !unlocked.includes(endKey)) unlocked.push(endKey);
+      try { localStorage.setItem(key, JSON.stringify(unlocked)); } catch {}
       const oDef = CFG.OUTFIT_DEFS?.[this.sim.outfit];
       const vDef = CFG.VEHICLE_DEFS?.[this.sim.vehicle];
-      const debtEnding = global.NobodyDebtArc.ending(this.sim);
-      this.openModal(debtEnding?.title || titles[endKey] || 'KẾT THÚC', (body) => {
-        if (debtEnding) this.appendStoryCallout(body, debtEnding.title, debtEnding.line);
+      this.openModal(ending?.title || 'KẾT THÚC', (body) => {
+        if (ending) {
+          const hero = document.createElement('section');
+          hero.className = 'ending-hero';
+          const art = global.HanoiTimeScenes.imageElement(this.world, ending.zone, this.sim.isVictory() ? 8 : 20, 'ending-art');
+          const copy = document.createElement('div');
+          const badge = document.createElement('strong');
+          badge.className = 'ending-badge';
+          badge.textContent = ending.badge;
+          const line = document.createElement('p');
+          line.textContent = ending.line;
+          copy.append(badge, line);
+          if (ending.context) {
+            const context = document.createElement('p');
+            context.className = 'ending-context';
+            context.textContent = ending.context;
+            copy.appendChild(context);
+          }
+          hero.append(art, copy);
+          body.appendChild(hero);
+        }
+        const collection = document.createElement('details');
+        collection.className = 'ending-collection';
+        const count = document.createElement('summary');
+        count.textContent = `Kết cục đã mở khóa · ${unlocked.length}/${Object.keys(endings).length}`;
+        collection.appendChild(count);
+        const list = document.createElement('ul');
+        for (const [id, entry] of Object.entries(endings)) {
+          const row = document.createElement('li');
+          row.textContent = unlocked.includes(id) ? entry.title : 'Chưa mở khóa';
+          list.appendChild(row);
+        }
+        collection.appendChild(list);
+        body.appendChild(collection);
         this._appendEndingReflection(body);
         const box = document.createElement('div');
         box.className = `mg-summary-box ${this.sim.isVictory() ? 'good' : 'danger'}`;
@@ -18423,6 +18724,60 @@ ul.modal-note {
       });
     }
 
+    _openChessPuzzle() {
+      this.openModal('Một nước chiếu bí', body => {
+        const board = document.createElement('div');
+        board.className = 'chess-puzzle-board';
+        board.setAttribute('role', 'img');
+        board.setAttribute('aria-label', 'Cột 1 đến 9 từ trái qua phải. Tướng đen ở cột 5 hàng 1. Xe đỏ ở cột 4 và 6 hàng 2, Mã đỏ cột 3 hàng 3, Tốt đỏ cột 5 hàng 6, Tướng đỏ cột 5 hàng 10.');
+        for (const [file, rank, piece, black] of [
+          [5, 1, 'Tướng', true], [4, 2, 'Xe'], [6, 2, 'Xe'],
+          [3, 3, 'Mã'], [5, 6, 'Tốt'], [5, 10, 'Tướng']
+        ]) {
+          const token = document.createElement('span');
+          token.className = black ? 'chess-black' : 'chess-red';
+          token.textContent = piece;
+          token.style.gridColumn = file;
+          token.style.gridRow = rank;
+          if (file === 4 && rank === 2) token.classList.add('chess-moving-rook');
+          board.appendChild(token);
+        }
+        const copy = document.createElement('div');
+        const hint = document.createElement('p');
+        hint.textContent = 'Cụ Kính giao bên đỏ đi trước. Đếm cột từ trái sang, hàng từ trên xuống. Đi Xe bên trái để Tướng đen hết đường thoát.';
+        const feedback = document.createElement('p');
+        feedback.setAttribute('role', 'status');
+        const choices = document.createElement('div');
+        choices.className = 'modal-actions';
+        const moves = [
+          ['Xe sang cột 2, hàng 2', 'Xe chưa chiếu Tướng. Thử tìm một nước vào cùng cột với Tướng đen.'],
+          ['Xe sang cột 5, hàng 2', null],
+          ['Xe lùi cột 4, hàng 3', 'Nước này không chiếu Tướng. Nhìn hai Xe đang giữ hàng 2.']
+        ];
+        for (const [label, miss] of moves) {
+          choices.appendChild(this._makeBtn(label, '', () => {
+            if (miss) { feedback.textContent = miss; return; }
+            board.querySelector('.chess-moving-rook').style.gridColumn = 5;
+            board.setAttribute('aria-label', 'Xe đỏ vừa đi sang cột 5 hàng 2 và chiếu bí Tướng đen.');
+            feedback.textContent = 'Chiếu bí! Xe bên phải giữ Xe chiếu. Mã giữ đường thoát bên trái, Xe bên phải chặn đường bên kia.';
+            choices.replaceChildren(this._makeBtn(
+              this.sim.flags.chessPuzzleSolved ? 'Ngồi nghe giải thế (+2 Thông minh · 1h)' : 'Ngồi nghe giải thế (+3 Thông minh · 1h)',
+              'primary', () => {
+                this.sim.relaxAtPark('chess_puzzle');
+                this.closeModal();
+                this.refreshAll();
+              }, 1
+            ));
+          }));
+        }
+        copy.append(hint, choices, feedback);
+        const layout = document.createElement('section');
+        layout.className = 'chess-puzzle';
+        layout.append(board, copy);
+        body.appendChild(layout);
+      });
+    }
+
     _appendRecoveryShortcuts(actions, suggestions = ['home', 'eat']) {
       if (suggestions.includes('home')) {
         actions.appendChild(this._makeBtn('🏠 Về Ngõ Trọ nghỉ ngơi / ngủ qua đêm', 'primary', () => this._openHomeTrip()));
@@ -18432,7 +18787,7 @@ ul.modal-note {
         const nearby = current === 'street' || current === 'food_street';
         const zoneId = nearby ? current : 'street';
         const spot = Zones.getZone(zoneId).spots.find(s => s.id === (zoneId === 'street' ? 'rice_shop' : 'banhmi_cart'));
-        const label = zoneId === 'street' ? 'Ăn cơm bình dân (35.000đ)' : 'Mua bánh mì trứng (20.000đ)';
+        const label = zoneId === 'street' ? 'Ăn cơm bình dân (35.000đ)' : 'Mở Xe Bánh Mì Vỉa Hè (20.000đ)';
         actions.appendChild(this._makeBtn(nearby ? `🍚 ${label} ngay ở khu này` : `🍚 Sang Khu 2 · ${label}`, 'primary', () => {
           if (nearby) {
             this.openSpotInteraction(spot);
@@ -18458,18 +18813,19 @@ ul.modal-note {
 
     _openMorningDayModal() {
       const msg = this.sim.flags.morningBanner;
-      if (!msg) return;
+      const ledger = this.sim.flags.morningSummaryPending ? this.sim.getMorningSummaryText() : '';
+      if (!msg && !ledger) return;
       this.sim.flags.morningBanner = null;
+      this.sim.flags.morningSummaryPending = false;
       this.sim.saveToStorage();
       this.openModal(`☀️ Buổi Sáng Ngày ${this.sim.day}/${CFG.MAX_DAYS}`, (body) => {
-        const card = document.createElement('div');
-        card.className = 'story-intro-card';
-        card.innerHTML = `
-          <span class="story-intro-tag">${this.sim.getWeatherLabel()} • 06:00 Sáng</span>
-          <h3 class="story-intro-title">Nhắn Nhủ Đầu Ngày</h3>
-          <p class="story-intro-body">${msg}</p>
-        `;
-        body.appendChild(card);
+        this.appendStoryCallout(body, this.sim.getWeatherLabel(), msg || 'Một ngày mới ngoài ngõ.');
+        if (ledger) {
+          const note = document.createElement('p');
+          note.className = 'modal-note';
+          note.textContent = ledger;
+          body.appendChild(note);
+        }
 
         const actions = document.createElement('div');
         actions.className = 'modal-actions';
@@ -18642,7 +18998,8 @@ ul.modal-note {
           <strong>🗺️ Lộ trình 30 ngày trả nợ 15.000.000đ:</strong><br>
           1. <b>Khởi đầu (Ngày 1–4):</b> Hỏi Bà Tâm / Chú Hùng → Làm Trông xe (Khu 4), Phát tờ rơi (Khu 4) hoặc Ve chai / Phụ hồ (Khu 5).<br>
           2. <b>Lên tay nghề (Ngày 5–14):</b> Tắm sạch ở Ngõ Trọ, ghé Chợ Cô Lan (Khu 6) mua đồ gọn gàng, học chứng chỉ Pha chế (150k) hoặc Shipper (${fmt(CFG.CERTIFICATES.delivery.cost)} + thuê xe) / Sửa xe (400k).<br>
-          3. <b>Cân bằng sống còn:</b> Luôn giữ Thể lực, Độ no > 20, Tinh thần > 15 và Sạch sẽ >= 55. Hết lực thì về Ngõ Trọ nghỉ hoặc ăn Cơm Bình Dân trước khi làm tiếp!
+          3. <b>Giữ sức:</b> Chừa giờ ăn và nghỉ trước ca nặng. Ba ngày liền giữ Độ no trên 20, không bị thương hay ngất sẽ được +5 Tinh thần vào sáng hôm sau.<br>
+          4. <b>Sau khi sạch nợ:</b> Tích lũy mua Wave, dành quỹ cho mẹ và giúp Chị Hoa mở quán. Trọ bậc 2 giúp hồi sức tốt hơn. Để đạt kết cục Đổi đời, giữ ít nhất 5.000.000đ với trọ bậc 2 hoặc để dành 12.000.000đ tới cuối ngày 30.
         `;
         body.appendChild(tips);
 
@@ -18834,7 +19191,11 @@ ul.modal-note {
         );
         text(
           body,
-          `Công nền ${fmt(CFG.JOB_DEFS.shipper.basePay)} × tay nghề × hiệu suất. Đúng hẹn: đủ công đơn; muộn: 55%; chưa giao: 0. Không đền xe/hàng khi chỉ chậm. Thời gian 5h: ${global.NobodyFormatClock(s.hour)} → ${s.previewActionOutcome({ hours: 5 }).endHourLabel}. Giờ hẹn trong ca: Chị Hoa ${global.NobodyFormatClock(s.hour + 2)}, Cô Lan ${global.NobodyFormatClock(s.hour + 4)} (mốc 18s/32s trên tuyến). Đường tắt: mỗi ô vàng mất 4 giây; đường vòng thêm bước. Đồng hồ chỉ chạy sau khi chọn tuyến. Lịch sẽ bỏ lỡ: ${s.keyErrand.status === "accepted" ? "hẹn chìa khóa trước 10:00; " : ""}ca quen cùng 5h${s.day === 15 ? " và nồi lẩu nếu qua giờ 20:00" : ""}.`,
+          "Chị Hoa: Em lấy nồi ở quán chị trước, rồi ghé bên cô Lan. Đường tắt tiện lúc vắng, nhưng đông xe thì cứ đi vòng cho chắc.",
+        );
+        text(body,
+          `Ca 5h · Tới quán trước ${global.NobodyFormatClock(s.hour + 2)}, tới Cô Lan trước ${global.NobodyFormatClock(s.hour + 4)}. Trên tuyến: 18/32 giây. Ô vàng chậm 4 giây. Giao muộn nhận 55% công đơn.`,
+          "action-preview-box"
         );
         body.appendChild(
           this._makeBtn("Nhận chuyến — xem bản đồ tuyến", "primary", () =>
@@ -18921,7 +19282,7 @@ ul.modal-note {
   };
   p._appendEndingReflection = function (body) {
     const r = this.sim.getEndingReflection();
-    text(body, r.line, "story-intro-body");
+    if (r.line) text(body, r.line, "story-intro-body");
     for (const m of r.memories) text(body, "• " + m);
     const failure = this.sim.campaign.lastDebtFailure;
     if (failure && this.sim.flags.ending === "DEBT_CRUSHED")
@@ -19419,6 +19780,7 @@ ul.modal-note {
       const sim = this.sim;
       const view = document.createElement("section");
       view.className = "quest-journal";
+      view.append(this._makeBtn("Cốt truyện & Hướng đi", "", () => this.openStoryGuideModal()));
       const hint = this.getDebtHint();
       const tracked = document.createDocumentFragment();
       this._appendActiveJournal(tracked);
@@ -19553,6 +19915,10 @@ ul.modal-note {
             finish,
           ),
         );
+        if (this.sim.flags.morningSummaryPending) {
+          fees.textContent = this.sim.getMorningSummaryText();
+          this.sim.flags.morningSummaryPending = false;
+        }
         const hook = this.sim.flags.morningBanner;
         if (hook) {
           const reminder = document.createElement("p");
@@ -19560,8 +19926,8 @@ ul.modal-note {
           reminder.textContent = hook;
           controls.before(reminder);
           this.sim.flags.morningBanner = null;
-          this.sim.saveToStorage();
         }
+        this.sim.saveToStorage();
         if (
           this.sim.keyErrand?.status === "accepted" &&
           this.sim.day === this.sim.keyErrand.dueDay
@@ -19664,7 +20030,7 @@ ul.modal-note {
     let lastMode = null;
     function sync() {
       const desktop =
-        innerWidth >= 961 && !window.NobodyMobileOrientation?.mobile;
+        innerWidth >= 961 && !window.NobodyMobileOrientation?.mobile && !window.NobodyMobileOrientation?.compact;
       if (lastMode !== null && lastMode !== desktop)
         window.NobodyApp?._setHudToolsOpen(false);
       lastMode = desktop;

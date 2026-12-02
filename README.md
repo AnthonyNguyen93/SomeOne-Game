@@ -2,9 +2,9 @@
 
 [Chơi ngay](https://anthonynguyen93.github.io/SomeOne-Game/)
 
-Bản dựng từ commit nguồn [`20b84e6`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/20b84e69b6c9920953612ab2ad5edd309f513fd2) trên nhánh `main`.
+Bản dựng từ commit nguồn [`6118351`](https://github.com/AnthonyNguyen93/SomeOne-Game/commit/6118351244162288ba74d96ce2f4bb3d3c4d3f18) trên nhánh `main`.
 
-Đã sửa các lỗi trong đợt audit mới. Băng bó mở lại ca khi đủ điều kiện. Đi bộ tốn 15 phút và 1 Thể lực mỗi khu. Đích ghim dễ đọc, Chị Hoa và bảng việc Quán Phở có vùng tương tác riêng, lối dắt xe hiện xe chắn bằng hình và kết quả Bầu Cua gọn hơn.
+Tám kết cục có tiêu đề, tranh và huy hiệu riêng. Bộ sưu tập giữ lại khi chơi lại. Sáng hôm sau có tổng kết thu, chi, trả nợ và thưởng chuỗi chăm sóc. Sau khi sạch nợ, Minh có thể tích lũy mua Wave, lo cho mẹ và giúp Chị Hoa mở quán. Cửa sổ ngang thấp tự thu gọn, pha chế giữ đủ nút, biển mép đường nhận E từ khoảng cách rộng hơn. Phát tờ rơi thêm khách, ném vòng có thưởng chuỗi, Bờ Hồ có thế cờ chiếu bí.
 
 Tin từ Mẹ và Dì Liên xuất hiện ở các mốc trong tháng. Sổ Nợ ghi lịch góp ngày 7/14/21/30. Khi gặp Linh sau 18h, Minh có thể cân nhắc việc phát giấy mời dưới đèn. Băng bó ngày 1–2 giá 55.000đ, từ ngày 3 giá 90.000đ. Về trọ có báo giá trước khi đi. Intro đổi từng ảnh, nhãn cảnh và minigame đã được chỉnh để dễ đọc.
 
@@ -18,7 +18,7 @@ Sửa bảng Tiện ích trên điện thoại: có nút Đóng luôn hiện khi
 
 48 câu tiếng phố theo bối cảnh, âm lượng/phụ đề riêng và cảnh về trọ — ngủ — thức dậy. Giữ tương thích dữ liệu ván trước khi đổi tên.
 
-Kiểm chứng: 91 kiểm thử logic, nhóm trình duyệt (desktop/điện thoại ngang), nghiệm thu trọn ca Trông xe/Phụ hồ tại 1024×768, 1015×922, 1280×800, màn sáng ở ba kích thước điện thoại ngang, bản HTML tự chứa và lưu/tải lại.
+Kiểm chứng: 95 kiểm thử logic, nhóm trình duyệt (desktop/điện thoại ngang), nghiệm thu trọn ca Trông xe/Phụ hồ tại 1024×768, 1015×922, 1280×800, màn sáng ở ba kích thước điện thoại ngang, bản HTML tự chứa và lưu/tải lại.
 
 Mã nguồn và hướng dẫn phát triển ở [nhánh main](https://github.com/AnthonyNguyen93/SomeOne-Game/tree/main). Nhánh này chứa bản HTML được dựng bằng `scripts/build-playtest.py`; không sửa mã game trực tiếp tại đây.
 
