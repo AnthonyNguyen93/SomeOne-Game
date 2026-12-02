@@ -8,6 +8,11 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 
 ## Bản hiện tại
 
+- Tám kết cục lấy tên, lời kết, tranh khu phố và huy hiệu từ `NobodyDebtArc.ENDINGS`. Bộ sưu tập lưu trong `nobody_hanoi_endings_v1`, tách khỏi ván chơi. Trả sạch nợ và có 12 triệu cuối tháng cũng đủ đạt Đổi đời với trọ thường. Sau khi sạch nợ, hướng dẫn chuyển sang mục tiêu Wave, quỹ gia đình và chuyện quán mới.
+- Chế độ ngang thu gọn áp dụng cho điện thoại hoặc viewport ngang cao tối đa 540px. Nhiệm vụ mở được Cốt truyện & Hướng đi. Pha chế hiện bước chưa chọn đường/đá và chia bàn thao tác với nút hành động thành hai cột. Biển mép đường cho bấm E trong phạm vi 72 đơn vị và nhận click theo vị trí đã vẽ.
+- Save v6 lưu thu, chi và tiền trả nợ theo các giao dịch tiền túi. Tổng kết bao gồm phí đêm, thu/chi của vé cược hoặc ca quyết toán theo số tiền thực cộng/trừ. Ván cũ bắt đầu ghi từ khi tải bản mới. Mỗi chuỗi 3 ngày đủ no, không chấn thương hay ngất cộng 5 Tinh thần vào sáng hôm sau.
+- Phát tờ rơi có 12 mẫu khách. Ném vòng thêm 10.000đ hoặc 20.000đ khi trúng liền 2 hoặc 3 vòng. Giải thế cờ của Cụ Kính thưởng thêm 1 Thông minh một lần trong mỗi ván. Kiểm tra các phần mới bằng `tests/browser/playtest-polish.cjs`, `tests/balance-audit-30days.js` và `tests/campaign-economy-audit.js`.
+
 - Đã xử lý các lỗi P0–P2 trong [báo cáo Anti](https://github.com/AnthonyNguyen93/SomeOne-Game/blob/9563fc45c06c83a808bf608e97400bba9feeced7/AUDIT_ANTI.md). Băng bó xóa chấn thương và hạn dưỡng thương. Bản lưu đã băng bó nhưng mắc khóa ca cũ tự hết khóa khi nạp. Các điều kiện nhận ca khác vẫn tính bình thường.
 - Nhãn ghim có chữ tối trên nền giấy sáng. Ở Quán Phở, vùng bưng bê và vùng nói chuyện với Chị Hoa tách riêng. Ghim lời hẹn đưa tới Chị Hoa. Trông xe nhận biết lối vướng qua hình xe, với mô tả hỗ trợ trình đọc màn hình. Kết quả Bầu Cua và Tài Xỉu gọn hơn trên PC và điện thoại ngang. Giữ A/D trong lúc đổi khu có hiệu lực ngay khi chuyển cảnh kết thúc. Nhật ký dùng ngôi “mình” cho các hành động.
 

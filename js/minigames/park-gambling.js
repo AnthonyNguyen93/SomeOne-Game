@@ -51,6 +51,8 @@
     let playing = false;
     let ringIdx = 0;
     let hits = 0;
+    let streak = 0;
+    let longestStreak = 0;
     let cursor = 10;
     let dir = 1;
     let rafId = null;
@@ -60,7 +62,7 @@
     const info = el(
       'p',
       'mg-note',
-      `Vé 15.000đ/lượt (3 vòng) • Trúng 1/2/3 chai nhận 35k / 85k / 190k • Khéo léo (${sim.skills.dexterity}) đang mở rộng vùng trúng (+${Math.round(dexBonus * 100)}%).`
+      `Vé 15.000đ/lượt (3 vòng) • Trúng 1/2/3 chai nhận 35k / 85k / 190k • Trúng liền 2/3 vòng: thêm 10k/20k • Khéo léo (${sim.skills.dexterity}) đang mở rộng vùng trúng (+${Math.round(dexBonus * 100)}%).`
     );
 
     const head = el('div', 'mg-header');
@@ -112,10 +114,13 @@
       const dist = Math.abs(cursor - targetCenter);
       if (dist <= zoneHalf) {
         hits++;
+        streak++;
+        longestStreak = Math.max(longestStreak, streak);
         sound?.playSfx('coin');
         feedback.className = 'mg-feedback good';
-        feedback.textContent = `Trúng cổ chai rồi! (${hits}/${ringIdx} vòng trúng)`;
+        feedback.textContent = `Trúng cổ chai! ${hits}/${ringIdx} vòng${streak >= 2 ? ` · Chuỗi ${streak}` : ''}.`;
       } else {
+        streak = 0;
         sound?.playSfx('click');
         feedback.className = 'mg-feedback warn';
         feedback.textContent = `Lệch nhẹ! Vòng nảy khỏi cổ chai.`;
@@ -128,13 +133,13 @@
         throwBtn.classList.add('hidden');
         startBtn.classList.remove('hidden');
         startBtn.textContent = '⭕ Chơi thêm lượt nữa (15.000đ)';
-        const res = sim.playRingToss(hits);
+        const res = sim.playRingToss(hits, longestStreak);
         if (res.ok) {
           if (res.net > 0) sound?.playSfx('coin');
           else sound?.playSfx('error');
           feedback.className = res.net > 0 ? 'mg-feedback good' : 'mg-feedback danger';
           feedback.textContent = res.hits > 0
-            ? `Tổng kết: Trúng ${res.hits}/3 chai -> Thưởng ${fmt(res.prize)} (Lãi ${fmt(res.net)})${res.hits > 0 ? ' • +1 Khéo léo' : ''}!`
+            ? `Tổng kết: Trúng ${res.hits}/3 chai -> Thưởng ${fmt(res.prize)} (lãi ${fmt(res.net)})${res.comboBonus ? ` · Gồm ${fmt(res.comboBonus)} thưởng chuỗi` : ''} · +1 Khéo léo.`
             : 'Trượt cả 3 vòng, mất 15.000đ tiền vé.';
           onAfterAction?.();
         }
@@ -174,6 +179,8 @@
       targetCenter = 32; safe.style.left = `${targetCenter-zoneHalf}%`;
       bottles.querySelectorAll('.work-prop').forEach((b,i)=>b.classList.toggle('target',i===0));
       hits = 0;
+      streak = 0;
+      longestStreak = 0;
       cursor = 10;
       dir = 1;
       playing = true;

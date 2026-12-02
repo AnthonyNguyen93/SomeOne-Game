@@ -30,8 +30,8 @@
       base: null,
       milk: false,
       pearls: false,
-      sugar: 1,
-      ice: 1,
+      sugar: null,
+      ice: null,
       dose: 0,
     };
     const cup = s.cup;
@@ -81,7 +81,7 @@
       );
       return;
     }
-    const grid = el("div", "work-item-grid");
+    const grid = el("div", "work-item-grid barista-toppings");
     grid.append(
       item(cup.milk ? "Đã thêm sữa" : "Thêm sữa", 20, () => {
         cup.milk = true;
@@ -101,7 +101,7 @@
       row.dataset.preference = key;
       row.append(
         art.prop(key === "sugar" ? 26 : 25, label),
-        el("strong", "", label + ": "),
+        el("strong", "", label + (cup[key] === null ? " · Chưa chọn" : "")),
       );
       for (let i = 0; i < 3; i++)
         row.append(
@@ -117,8 +117,7 @@
         );
       board.append(row);
     }
-    actions.append(
-      button("Giao ly cho khách", () => {
+    const serve = button("Giao ly cho khách", () => {
         const checks = [
           cup.base === r.base,
           cup.milk === r.milk,
@@ -136,7 +135,10 @@
         );
         reward(q);
         next();
-      }),
+      });
+    serve.disabled = cup.sugar === null || cup.ice === null;
+    actions.append(
+      serve,
       button("Đổ ly pha lại (hỏng nguyên liệu, tính phí ca)", () => {
         s.damages++;
         s.elapsed += 3;

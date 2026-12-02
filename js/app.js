@@ -85,6 +85,7 @@
             this.openSpotInteraction(Zones.getZone('alley').spots.find(spot => spot.id === 'lodging'));
           } else {
             this._maybeShowPendingAlertsOrBeats();
+            this._focusGame();
           }
         },
         onZoneChange: (z) => {
@@ -268,7 +269,7 @@
       document.getElementById('btn-save')?.addEventListener('click', () => {
         if (this.world) this.sim.setWorldPosition(this.world.zoneId, this.world.playerX);
         this.sim.saveToStorage();
-        this.sim.addLog('Đã lưu tiến trình vào bộ nhớ trình duyệt.', 'good');
+        this.sim.addLog('Mình đã lưu ván chơi.', 'good');
         this.renderLogs();
       });
 
@@ -337,7 +338,7 @@
       }
       if (plan.cost > 0 && !this.sim.canAfford(plan.cost)) {
         this.sound?.playSfx('error');
-        this.sim.addLog(`Không đủ ${fmt(plan.cost)} để đi bằng ${plan.label}.`, 'warn');
+        this.sim.addLog(`Mình chưa đủ ${fmt(plan.cost)} để đi bằng ${plan.label}.`, 'warn');
         this.renderLogs();
         return false;
       }
@@ -487,7 +488,7 @@
         return;
       }
       // 2. Show morning day-transition hook (e.g. Chìa khóa để quên reminder / yesterday reflection)
-      if (this.sim.flags.morningBanner) {
+      if (this.sim.flags.morningBanner || this.sim.flags.morningSummaryPending) {
         this._openMorningDayModal();
         return;
       }
@@ -831,7 +832,7 @@
           });
         } else if (spot.id === 'water_tap') {
           actions.appendChild(this._makeBtn('💧 Rửa mặt lấy tinh thần (+4 Tinh thần, 1h)', '', () => {
-            this.sim.applyAction({ hours: 1, moodDelta: 4, hygieneDelta: 15, logText: 'Tạt gáo nước lạnh rửa mặt ở bể chung, đầu óc tỉnh táo hơn.' });
+            this.sim.applyAction({ hours: 1, moodDelta: 4, hygieneDelta: 15, logText: 'Mình tạt gáo nước lạnh lên mặt, đầu óc tỉnh hẳn.' });
             this.sound?.playSfx('wash');
             this.closeModal();
             this.refreshAll();
@@ -948,7 +949,7 @@
           actions.appendChild(this._makeBtn('💊 Mua thuốc bổ (60.000đ • +20 Sức khỏe • 1h)', '', () => {
             const res = this.sim.applyAction({
               hours: 1, moneyDelta: -60000, healthDelta: 20,
-              logText: 'Uống liều thuốc bổ ở quầy thuốc đầu chợ, người bớt nhức mỏi.', tone: 'good'
+              logText: 'Mình uống thuốc ở quầy đầu chợ, người bớt nhức mỏi.', tone: 'good'
             });
             if (!res.ok) this.sim.addLog('Không đủ 60.000đ mua thuốc.', 'warn');
             this.closeModal();
@@ -977,6 +978,7 @@
             this.closeModal();
             this.refreshAll();
           }, 1));
+          actions.appendChild(this._makeBtn('Giải một nước chiếu bí', '', () => this._openChessPuzzle()));
         } else if (spot.id === 'ring_toss') {
           const gate = this.sim.checkVitalGate('game');
           if (!gate.ok) {
@@ -1567,21 +1569,54 @@
     }
 
     openEndingModal() {
-      const titles = {
-        TURNAROUND_KING: 'ĐỔI ĐỜI GIỮA LÒNG HÀ NỘI!',
-        PROUD_CRAFTSMAN: 'THỢ CỨNG TRỤ CỘT PHỐ CỔ!',
-        DEBT_FREE_SURVIVOR: 'TRẢ SẠCH NỢ — TRỤ LẠI THÀNH CÔNG',
-        DEBT_CRUSHED: 'LỠ HAI KỲ TRẢ NỢ',
-        HEALTH_COLLAPSE: 'KIỆT SỨC NHẬP VIỆN',
-        MOOD_BURNOUT: 'SUY SỤP TINH THẦN',
-        TIME_UP_DEBT: 'HẾT HẠN 30 NGÀY'
-      };
+      const arc = global.NobodyDebtArc;
       const endKey = this.sim.flags.ending;
+      const ending = arc.ending(this.sim);
+      const endings = arc.ENDINGS;
+      const key = 'nobody_hanoi_endings_v1';
+      let unlocked = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem(key) || '[]');
+        if (Array.isArray(stored)) unlocked = [...new Set(stored.filter(id => Object.hasOwn(endings, id)))];
+      } catch {}
+      if (ending && !unlocked.includes(endKey)) unlocked.push(endKey);
+      try { localStorage.setItem(key, JSON.stringify(unlocked)); } catch {}
       const oDef = CFG.OUTFIT_DEFS?.[this.sim.outfit];
       const vDef = CFG.VEHICLE_DEFS?.[this.sim.vehicle];
-      const debtEnding = global.NobodyDebtArc.ending(this.sim);
-      this.openModal(debtEnding?.title || titles[endKey] || 'KẾT THÚC', (body) => {
-        if (debtEnding) this.appendStoryCallout(body, debtEnding.title, debtEnding.line);
+      this.openModal(ending?.title || 'KẾT THÚC', (body) => {
+        if (ending) {
+          const hero = document.createElement('section');
+          hero.className = 'ending-hero';
+          const art = global.HanoiTimeScenes.imageElement(this.world, ending.zone, this.sim.isVictory() ? 8 : 20, 'ending-art');
+          const copy = document.createElement('div');
+          const badge = document.createElement('strong');
+          badge.className = 'ending-badge';
+          badge.textContent = ending.badge;
+          const line = document.createElement('p');
+          line.textContent = ending.line;
+          copy.append(badge, line);
+          if (ending.context) {
+            const context = document.createElement('p');
+            context.className = 'ending-context';
+            context.textContent = ending.context;
+            copy.appendChild(context);
+          }
+          hero.append(art, copy);
+          body.appendChild(hero);
+        }
+        const collection = document.createElement('details');
+        collection.className = 'ending-collection';
+        const count = document.createElement('summary');
+        count.textContent = `Kết cục đã mở khóa · ${unlocked.length}/${Object.keys(endings).length}`;
+        collection.appendChild(count);
+        const list = document.createElement('ul');
+        for (const [id, entry] of Object.entries(endings)) {
+          const row = document.createElement('li');
+          row.textContent = unlocked.includes(id) ? entry.title : 'Chưa mở khóa';
+          list.appendChild(row);
+        }
+        collection.appendChild(list);
+        body.appendChild(collection);
         this._appendEndingReflection(body);
         const box = document.createElement('div');
         box.className = `mg-summary-box ${this.sim.isVictory() ? 'good' : 'danger'}`;
@@ -1598,6 +1633,60 @@
       });
     }
 
+    _openChessPuzzle() {
+      this.openModal('Một nước chiếu bí', body => {
+        const board = document.createElement('div');
+        board.className = 'chess-puzzle-board';
+        board.setAttribute('role', 'img');
+        board.setAttribute('aria-label', 'Cột 1 đến 9 từ trái qua phải. Tướng đen ở cột 5 hàng 1. Xe đỏ ở cột 4 và 6 hàng 2, Mã đỏ cột 3 hàng 3, Tốt đỏ cột 5 hàng 6, Tướng đỏ cột 5 hàng 10.');
+        for (const [file, rank, piece, black] of [
+          [5, 1, 'Tướng', true], [4, 2, 'Xe'], [6, 2, 'Xe'],
+          [3, 3, 'Mã'], [5, 6, 'Tốt'], [5, 10, 'Tướng']
+        ]) {
+          const token = document.createElement('span');
+          token.className = black ? 'chess-black' : 'chess-red';
+          token.textContent = piece;
+          token.style.gridColumn = file;
+          token.style.gridRow = rank;
+          if (file === 4 && rank === 2) token.classList.add('chess-moving-rook');
+          board.appendChild(token);
+        }
+        const copy = document.createElement('div');
+        const hint = document.createElement('p');
+        hint.textContent = 'Cụ Kính giao bên đỏ đi trước. Đếm cột từ trái sang, hàng từ trên xuống. Đi Xe bên trái để Tướng đen hết đường thoát.';
+        const feedback = document.createElement('p');
+        feedback.setAttribute('role', 'status');
+        const choices = document.createElement('div');
+        choices.className = 'modal-actions';
+        const moves = [
+          ['Xe sang cột 2, hàng 2', 'Xe chưa chiếu Tướng. Thử tìm một nước vào cùng cột với Tướng đen.'],
+          ['Xe sang cột 5, hàng 2', null],
+          ['Xe lùi cột 4, hàng 3', 'Nước này không chiếu Tướng. Nhìn hai Xe đang giữ hàng 2.']
+        ];
+        for (const [label, miss] of moves) {
+          choices.appendChild(this._makeBtn(label, '', () => {
+            if (miss) { feedback.textContent = miss; return; }
+            board.querySelector('.chess-moving-rook').style.gridColumn = 5;
+            board.setAttribute('aria-label', 'Xe đỏ vừa đi sang cột 5 hàng 2 và chiếu bí Tướng đen.');
+            feedback.textContent = 'Chiếu bí! Xe bên phải giữ Xe chiếu. Mã giữ đường thoát bên trái, Xe bên phải chặn đường bên kia.';
+            choices.replaceChildren(this._makeBtn(
+              this.sim.flags.chessPuzzleSolved ? 'Ngồi nghe giải thế (+2 Thông minh · 1h)' : 'Ngồi nghe giải thế (+3 Thông minh · 1h)',
+              'primary', () => {
+                this.sim.relaxAtPark('chess_puzzle');
+                this.closeModal();
+                this.refreshAll();
+              }, 1
+            ));
+          }));
+        }
+        copy.append(hint, choices, feedback);
+        const layout = document.createElement('section');
+        layout.className = 'chess-puzzle';
+        layout.append(board, copy);
+        body.appendChild(layout);
+      });
+    }
+
     _appendRecoveryShortcuts(actions, suggestions = ['home', 'eat']) {
       if (suggestions.includes('home')) {
         actions.appendChild(this._makeBtn('🏠 Về Ngõ Trọ nghỉ ngơi / ngủ qua đêm', 'primary', () => this._openHomeTrip()));
@@ -1607,7 +1696,7 @@
         const nearby = current === 'street' || current === 'food_street';
         const zoneId = nearby ? current : 'street';
         const spot = Zones.getZone(zoneId).spots.find(s => s.id === (zoneId === 'street' ? 'rice_shop' : 'banhmi_cart'));
-        const label = zoneId === 'street' ? 'Ăn cơm bình dân (35.000đ)' : 'Mua bánh mì trứng (20.000đ)';
+        const label = zoneId === 'street' ? 'Ăn cơm bình dân (35.000đ)' : 'Mở Xe Bánh Mì Vỉa Hè (20.000đ)';
         actions.appendChild(this._makeBtn(nearby ? `🍚 ${label} ngay ở khu này` : `🍚 Sang Khu 2 · ${label}`, 'primary', () => {
           if (nearby) {
             this.openSpotInteraction(spot);
@@ -1633,18 +1722,19 @@
 
     _openMorningDayModal() {
       const msg = this.sim.flags.morningBanner;
-      if (!msg) return;
+      const ledger = this.sim.flags.morningSummaryPending ? this.sim.getMorningSummaryText() : '';
+      if (!msg && !ledger) return;
       this.sim.flags.morningBanner = null;
+      this.sim.flags.morningSummaryPending = false;
       this.sim.saveToStorage();
       this.openModal(`☀️ Buổi Sáng Ngày ${this.sim.day}/${CFG.MAX_DAYS}`, (body) => {
-        const card = document.createElement('div');
-        card.className = 'story-intro-card';
-        card.innerHTML = `
-          <span class="story-intro-tag">${this.sim.getWeatherLabel()} • 06:00 Sáng</span>
-          <h3 class="story-intro-title">Nhắn Nhủ Đầu Ngày</h3>
-          <p class="story-intro-body">${msg}</p>
-        `;
-        body.appendChild(card);
+        this.appendStoryCallout(body, this.sim.getWeatherLabel(), msg || 'Một ngày mới ngoài ngõ.');
+        if (ledger) {
+          const note = document.createElement('p');
+          note.className = 'modal-note';
+          note.textContent = ledger;
+          body.appendChild(note);
+        }
 
         const actions = document.createElement('div');
         actions.className = 'modal-actions';
@@ -1817,7 +1907,8 @@
           <strong>🗺️ Lộ trình 30 ngày trả nợ 15.000.000đ:</strong><br>
           1. <b>Khởi đầu (Ngày 1–4):</b> Hỏi Bà Tâm / Chú Hùng → Làm Trông xe (Khu 4), Phát tờ rơi (Khu 4) hoặc Ve chai / Phụ hồ (Khu 5).<br>
           2. <b>Lên tay nghề (Ngày 5–14):</b> Tắm sạch ở Ngõ Trọ, ghé Chợ Cô Lan (Khu 6) mua đồ gọn gàng, học chứng chỉ Pha chế (150k) hoặc Shipper (${fmt(CFG.CERTIFICATES.delivery.cost)} + thuê xe) / Sửa xe (400k).<br>
-          3. <b>Cân bằng sống còn:</b> Luôn giữ Thể lực, Độ no > 20, Tinh thần > 15 và Sạch sẽ >= 55. Hết lực thì về Ngõ Trọ nghỉ hoặc ăn Cơm Bình Dân trước khi làm tiếp!
+          3. <b>Giữ sức:</b> Chừa giờ ăn và nghỉ trước ca nặng. Ba ngày liền giữ Độ no trên 20, không bị thương hay ngất sẽ được +5 Tinh thần vào sáng hôm sau.<br>
+          4. <b>Sau khi sạch nợ:</b> Tích lũy mua Wave, dành quỹ cho mẹ và giúp Chị Hoa mở quán. Trọ bậc 2 giúp hồi sức tốt hơn. Để đạt kết cục Đổi đời, giữ ít nhất 5.000.000đ với trọ bậc 2 hoặc để dành 12.000.000đ tới cuối ngày 30.
         `;
         body.appendChild(tips);
 

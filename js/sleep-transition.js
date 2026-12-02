@@ -84,6 +84,10 @@
             finish,
           ),
         );
+        if (this.sim.flags.morningSummaryPending) {
+          fees.textContent = this.sim.getMorningSummaryText();
+          this.sim.flags.morningSummaryPending = false;
+        }
         const hook = this.sim.flags.morningBanner;
         if (hook) {
           const reminder = document.createElement("p");
@@ -91,8 +95,8 @@
           reminder.textContent = hook;
           controls.before(reminder);
           this.sim.flags.morningBanner = null;
-          this.sim.saveToStorage();
         }
+        this.sim.saveToStorage();
         if (
           this.sim.keyErrand?.status === "accepted" &&
           this.sim.day === this.sim.keyErrand.dueDay

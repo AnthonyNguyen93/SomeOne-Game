@@ -3,6 +3,7 @@
   const state = {
     blocked: false,
     mobile: false,
+    compact: false,
     pausedTotal: 0,
     pausedAt: null,
   };
@@ -20,7 +21,7 @@
       );
   }
   function layout() {
-    if (!state.mobile || state.blocked) return;
+    if (!state.compact || state.blocked) return;
     const stage = document.querySelector(".stage-wrap");
     if (!stage) return;
     const box = stage.getBoundingClientRect();
@@ -47,6 +48,9 @@
     document.documentElement.dataset.phoneLandscape = String(
       state.mobile && !next,
     );
+    state.compact = !next && (state.mobile ||
+      global.matchMedia("(max-height: 540px) and (orientation: landscape)").matches);
+    document.documentElement.dataset.compactLandscape = String(state.compact);
     if (gate) gate.hidden = !next;
     if (next !== state.blocked) {
       const at = raw();

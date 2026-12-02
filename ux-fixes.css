@@ -282,3 +282,176 @@ ul.modal-note {
     min-height: 44px;
   }
 }
+
+[data-compact-landscape="true"] .modal-card {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-compact-landscape="true"] .work-scene .work-scene-art {
+  display: none;
+}
+.modal-card:has(.work-scene[data-job="barista"]) {
+  max-width: 860px;
+}
+.work-scene[data-job="barista"] .work-scene-art {
+  height: 76px;
+  min-height: 76px;
+  aspect-ratio: auto;
+}
+.work-scene[data-job="barista"] .work-scene-caption {
+  padding: 8px 12px;
+}
+.work-scene[data-job="barista"][data-stage="mix"] .work-board {
+  display: grid;
+  grid-template-columns: minmax(64px, 1fr) minmax(0, 3fr);
+  gap: 6px 10px;
+}
+.work-scene[data-job="barista"] .work-order {
+  grid-column: 1 / -1;
+}
+.work-scene[data-job="barista"][data-stage="mix"] .work-glass {
+  grid-column: 1;
+  grid-row: 2 / span 3;
+}
+.work-scene[data-job="barista"] .barista-toppings,
+.work-scene[data-job="barista"] .work-preferences {
+  grid-column: 2;
+}
+.work-scene[data-job="barista"] .barista-toppings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-content {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  padding: 6px;
+  gap: 4px 8px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-actions {
+  grid-template-columns: 1fr;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-glass {
+  height: 64px;
+  width: 58px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-action .work-prop {
+  width: 27px;
+  height: 27px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-preferences {
+  display: grid;
+  grid-template-columns: minmax(74px, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-preferences > .work-prop {
+  display: none;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-preferences > strong {
+  font-size: 11px;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-preferences > .btn {
+  min-width: 0;
+}
+[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-feedback {
+  min-height: 0;
+}
+
+.ending-hero {
+  display: grid;
+  grid-template-columns: minmax(120px, 37%) minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  background: #182e25;
+  border: 1px solid #b49a65;
+}
+.ending-art {
+  width: 100%;
+  height: clamp(95px, 22vh, 180px);
+  object-fit: cover;
+}
+.ending-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 8px;
+  background: #e4c587;
+  color: #2d291c;
+}
+.ending-context { font-size: 13px; color: #d6bd88; }
+.ending-collection { padding: 7px 12px; border: 1px solid #82784e; }
+.ending-collection summary { cursor: pointer; }
+.ending-collection ul { padding-left: 24px; }
+
+.chess-puzzle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.chess-puzzle-board {
+  --chess-line: #9d7846;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  aspect-ratio: 9 / 10;
+  max-height: min(52dvh, 340px);
+  margin-inline: auto;
+  background-color: #dfc697;
+  background-image: linear-gradient(to right, var(--chess-line) 1px, transparent 1px),
+                    linear-gradient(to bottom, var(--chess-line) 1px, transparent 1px);
+  background-size: calc(100% / 9) calc(100% / 10);
+  border: 1px solid var(--chess-line);
+}
+.chess-puzzle-board span {
+  align-self: center;
+  justify-self: center;
+  padding: 1px 2px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: clamp(9px, 1.2vw, 13px);
+  background: #fff0cb;
+}
+.chess-red { color: #8e271f; }
+.chess-black { color: #202d27; }
+.chess-puzzle .modal-actions { margin-block: 8px; }
+
+.work-scene[data-job="barista"] .work-content {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 6px 12px;
+}
+.work-scene[data-job="barista"] .work-hud,
+.work-scene[data-job="barista"] .work-feedback {
+  grid-column: 1 / -1;
+}
+.work-scene[data-job="barista"] .work-actions {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  min-width: 0;
+  margin: 0;
+}
+.work-scene[data-job="barista"] .work-actions > .btn {
+  flex: none;
+}
+.work-scene[data-job="barista"] .barista-toppings .work-prop {
+  width: 36px;
+  height: 36px;
+}
+.chess-puzzle-board {
+  width: min(100%, 46.8dvh, 306px);
+}
+
+html[data-compact-landscape="true"] .modal-card.minigame-card {
+  padding: 8px;
+  gap: 5px;
+}
+html[data-compact-landscape="true"] .minigame-card .modal-body {
+  padding: 4px 6px;
+}
+html[data-compact-landscape="true"] .work-scene[data-job="barista"] .work-actions > .work-item {
+  flex-direction: row;
+  min-height: 44px;
+}
+
+html[data-compact-landscape="true"] .work-scene[data-job="barista"][data-stage="mix"] .work-board {
+  gap: 3px 8px;
+}
+html[data-compact-landscape="true"] .work-scene[data-job="barista"] .barista-toppings > .work-item {
+  flex-direction: row;
+  min-height: 44px;
+}

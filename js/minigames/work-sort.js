@@ -123,40 +123,33 @@
         }),
       );
   };
-  const audience = [
-    {
-      tile: 6,
-      name: "Sinh viên",
-      need: "Đang tìm quán ngồi học",
-      offer: "cafe",
-    },
-    {
-      tile: 7,
-      name: "Nhân viên văn phòng",
-      need: "Đang tìm suất cơm trưa",
-      offer: "lunch",
-    },
-    {
-      tile: 8,
-      name: "Bác hàng xóm",
-      need: "Đã có đồ ăn, đang vội về nhà",
-      offer: null,
-    },
-  ];
+  const audience = {
+    cafe: [
+      { tile: 6, name: "Sinh viên", need: "Em cần chỗ có ổ cắm để làm bài tới tối" },
+      { tile: 8, name: "Họa sĩ ký họa", need: "Tôi muốn ngồi yên phác lại dãy nhà ngoài phố" },
+      { tile: 7, name: "Người dạy thêm", need: "Cô cần bàn rộng và yên để soạn giáo án" },
+      { tile: 6, name: "Khách chờ xe", need: "Còn một giờ nữa mới chạy, có quán ngồi đọc sách không?" },
+    ],
+    lunch: [
+      { tile: 7, name: "Nhân viên văn phòng", need: "Chỗ nào bán cơm trưa mang lên phòng làm việc?" },
+      { tile: 8, name: "Cô bán hàng", need: "Cô muốn mua suất cơm nóng đem về sạp" },
+      { tile: 6, name: "Thợ giao hàng", need: "Tôi chỉ có hai mươi phút ăn trưa, có hàng cơm gần đây không?" },
+      { tile: 7, name: "Khách đi công tác", need: "Tìm giúp tôi chỗ ăn cơm gần tòa nhà với" },
+    ],
+    passing: [
+      { tile: 8, name: "Bác hàng xóm", need: "Bác có cơm nhà rồi, đang vội về đón cháu" },
+      { tile: 6, name: "Người chạy bộ", need: "Tôi chỉ vòng qua hồ, không ghé hàng đâu" },
+      { tile: 7, name: "Người đi họp", need: "Tôi sắp muộn cuộc hẹn, xin phép đi trước nhé" },
+      { tile: 8, name: "Khách đang gọi điện", need: "Xin lỗi, tôi đang có cuộc gọi" },
+    ],
+  };
   function visitors(s) {
-    const intents = ["cafe", "lunch", null];
-    return audience.map((p, i) => {
-      const offer = intents[(s.seed + s.round + i) % 3];
-      return {
-        ...p,
-        offer,
-        need:
-          offer === "cafe"
-            ? "Cần một chỗ ngồi yên tĩnh làm việc"
-            : offer === "lunch"
-              ? "Đang tìm quán ăn bữa trưa"
-              : "Đang vội, không nhận tờ rơi",
-      };
+    const kinds = ["cafe", "lunch", "passing"];
+    return kinds.map((_, i) => {
+      const kind = kinds[(s.seed + s.round + i) % kinds.length];
+      const pool = audience[kind];
+      const person = pool[(s.seed + s.round) % pool.length];
+      return { ...person, offer: kind === "passing" ? null : kind };
     });
   }
   global.NobodyWorkVisitors = visitors;
@@ -176,11 +169,11 @@
     if (!s.offer) {
       board.append(el("h3", "work-title", "Chọn loại tờ rơi cho ca này"));
       actions.append(
-        item("Quán cà phê có góc học bài", 10, () => {
+        item("Quán cà phê có góc học bài", 19, () => {
           s.offer = "cafe";
           render();
         }),
-        item("Suất cơm trưa văn phòng", 10, () => {
+        item("Suất cơm trưa văn phòng", 18, () => {
           s.offer = "lunch";
           render();
         }),

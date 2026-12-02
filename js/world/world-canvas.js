@@ -5,6 +5,7 @@
   const Loader = global.HanoiSpriteLoader;
   const Npcs = global.HanoiNpcs;
 
+  const EDGE_INTERACT_RANGE = 72;
   const WALK_SPEED = 250;
   const HUNGRY_WALK_SPEED = 230;
 
@@ -200,17 +201,6 @@
           )
             return;
           e.preventDefault();
-          const zone = Zones.getZone(this.zoneId);
-          const edge =
-            this.playerX <= 34
-              ? zone.leftExit
-              : this.playerX >= zone.width - 34
-                ? zone.rightExit
-                : null;
-          if (edge) {
-            if (!e.repeat) this._activateEdge(edge);
-            return;
-          }
           if (!e.repeat) this._interactNearby();
         }
       });
@@ -228,13 +218,17 @@
 
       if (this.canvas) {
         this.canvas.addEventListener("mousemove", (e) => {
-          if (this.paused || !Npcs) return;
+          if (this.paused || this.transition || global.NobodyMobileOrientation?.blocked) {
+            this.canvas.style.cursor = "";
+            return;
+          }
           const rect = this.canvas.getBoundingClientRect();
           const sx = ((e.clientX - rect.left) / rect.width) * Zones.VIEW_W;
           const sy = ((e.clientY - rect.top) / rect.height) * Zones.WORLD_H;
           const wx = sx + this.cameraX;
           const hovered = this._findNpcAt(wx, sy);
           this.hoveredNpcId = hovered ? hovered.id : null;
+          this.canvas.style.cursor = this._exitBadgeAt(sx, sy) || hovered ? "pointer" : "";
         });
 
         this.canvas.addEventListener("click", (e) => {
@@ -245,17 +239,12 @@
           const wx = sx + this.cameraX;
 
           const z = Zones.getZone(this.zoneId);
-          const hitExit = (key) => {
-            const bounds = this.exitBadges?.[key];
-            return bounds && sx >= bounds.x && sx <= bounds.x + bounds.w &&
-              sy >= bounds.y && sy <= bounds.y + bounds.h;
-          };
-          if (z.leftExit && hitExit("left")) {
-            this.walkTo(16, null);
-            return;
-          }
-          if (z.rightExit && hitExit("right")) {
-            this.walkTo(z.width - 16, null);
+          const badge = this._exitBadgeAt(sx, sy);
+          if (badge) {
+            const edge = badge === "left" ? z.leftExit : z.rightExit;
+            const distance = badge === "left" ? this.playerX : z.width - this.playerX;
+            if (distance <= EDGE_INTERACT_RANGE) this._activateEdge(edge);
+            else this.walkTo(badge === "left" ? 16 : z.width - 16, null);
             return;
           }
 
@@ -314,11 +303,29 @@
         : null;
     }
 
+    _exitBadgeAt(x, y) {
+      return Object.keys(this.exitBadges).find(key => {
+        const bounds = this.exitBadges[key];
+        return x >= bounds.x && x <= bounds.x + bounds.w &&
+          y >= bounds.y && y <= bounds.y + bounds.h;
+      });
+    }
+
     _interactNearby() {
       if (this.transition) return;
       const npc = this.nearbyNpc();
-      if (npc) this.onInteractNpc?.(npc);
-      else if (this.nearbySpot) this.onInteractSpot?.(this.nearbySpot);
+      const target = npc || this.nearbySpot;
+      const zone = Zones.getZone(this.zoneId);
+      const distance = Math.min(this.playerX, zone.width - this.playerX);
+      const edge = this.playerX < zone.width / 2 ? zone.leftExit : zone.rightExit;
+      if (edge && distance <= EDGE_INTERACT_RANGE &&
+          (!target || distance <= Math.abs(this.playerX - target.x))) {
+        this._activateEdge(edge);
+      } else if (npc) {
+        this.onInteractNpc?.(npc);
+      } else if (this.nearbySpot) {
+        this.onInteractSpot?.(this.nearbySpot);
+      }
     }
 
     _findNpcAt(wx, sy) {
@@ -1235,9 +1242,10 @@
     _drawExitBadge(ctx, edgeX, label, alignRight, isPinnedDir = false) {
       ctx.save();
       const zone = Zones.getZone(this.zoneId);
-      const near = alignRight
-        ? this.playerX >= zone.width - 34
-        : this.playerX <= 34;
+      const distance = alignRight ? zone.width - this.playerX : this.playerX;
+      const target = this.nearbyNpc() || this.nearbySpot;
+      const near = distance <= EDGE_INTERACT_RANGE &&
+        (!target || distance <= Math.abs(this.playerX - target.x));
       const exit = alignRight ? zone.rightExit : zone.leftExit;
       const plan = near ? Zones.computeTravelCost(zone.id, exit.target, "walk") : null;
       const displayLabel = (near ? "[E] " : "") + (isPinnedDir ? `📌 ${label}` : label) +

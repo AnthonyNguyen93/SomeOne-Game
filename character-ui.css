@@ -40,17 +40,17 @@ html[data-desktop-play="true"] .character-button {
   display: inline-flex;
   min-height: 44px;
 }
-html[data-phone-landscape="true"] .character-button {
+html[data-compact-landscape="true"] .character-button {
   display: inline-flex;
   min-height: 32px;
   padding: 3px 6px;
 }
-html[data-phone-landscape="true"] .character-button #hud-portrait {
+html[data-compact-landscape="true"] .character-button #hud-portrait {
   width: 24px;
   height: 24px;
   flex-basis: 24px;
 }
-html[data-phone-landscape="true"] .character-label {
+html[data-compact-landscape="true"] .character-label {
   display: none;
 }
 @media (max-width: 960px) {
@@ -63,7 +63,7 @@ html[data-phone-landscape="true"] .character-label {
     flex-basis: 56px;
   }
 }
-html[data-phone-landscape="true"] .hud-left,
+html[data-compact-landscape="true"] .hud-left,
 html[data-desktop-play="true"] .hud-left {
   justify-content: flex-start;
 }

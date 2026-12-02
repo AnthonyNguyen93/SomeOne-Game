@@ -139,7 +139,7 @@ fs.mkdirSync(out, { recursive: true });
     });
     assert.equal(
       await page.locator("#modal-title").innerText(),
-      "Một kỳ hẹn mới",
+      "MỘT KỲ HẸN MỚI (GIA HẠN NGÀY 37)",
     );
 
     // A separate fresh day shows the fatigue warning and rainy job's real timer.

@@ -150,7 +150,11 @@
         );
         text(
           body,
-          `Công nền ${fmt(CFG.JOB_DEFS.shipper.basePay)} × tay nghề × hiệu suất. Đúng hẹn: đủ công đơn; muộn: 55%; chưa giao: 0. Không đền xe/hàng khi chỉ chậm. Thời gian 5h: ${global.NobodyFormatClock(s.hour)} → ${s.previewActionOutcome({ hours: 5 }).endHourLabel}. Giờ hẹn trong ca: Chị Hoa ${global.NobodyFormatClock(s.hour + 2)}, Cô Lan ${global.NobodyFormatClock(s.hour + 4)} (mốc 18s/32s trên tuyến). Đường tắt: mỗi ô vàng mất 4 giây; đường vòng thêm bước. Đồng hồ chỉ chạy sau khi chọn tuyến. Lịch sẽ bỏ lỡ: ${s.keyErrand.status === "accepted" ? "hẹn chìa khóa trước 10:00; " : ""}ca quen cùng 5h${s.day === 15 ? " và nồi lẩu nếu qua giờ 20:00" : ""}.`,
+          "Chị Hoa: Em lấy nồi ở quán chị trước, rồi ghé bên cô Lan. Đường tắt tiện lúc vắng, nhưng đông xe thì cứ đi vòng cho chắc.",
+        );
+        text(body,
+          `Ca 5h · Tới quán trước ${global.NobodyFormatClock(s.hour + 2)}, tới Cô Lan trước ${global.NobodyFormatClock(s.hour + 4)}. Trên tuyến: 18/32 giây. Ô vàng chậm 4 giây. Giao muộn nhận 55% công đơn.`,
+          "action-preview-box"
         );
         body.appendChild(
           this._makeBtn("Nhận chuyến — xem bản đồ tuyến", "primary", () =>
@@ -237,7 +241,7 @@
   };
   p._appendEndingReflection = function (body) {
     const r = this.sim.getEndingReflection();
-    text(body, r.line, "story-intro-body");
+    if (r.line) text(body, r.line, "story-intro-body");
     for (const m of r.memories) text(body, "• " + m);
     const failure = this.sim.campaign.lastDebtFailure;
     if (failure && this.sim.flags.ending === "DEBT_CRUSHED")

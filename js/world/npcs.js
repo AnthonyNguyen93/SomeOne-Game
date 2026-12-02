@@ -431,6 +431,8 @@
       : `Đã trả ${formatVND(sim.totalDebtPaid)}`;
 
     if (npcId === "ba_tam") {
+      if (sim.debt === 0 && sim.lodgingTier < 2 && !sim.statuses?.injured)
+        return "Sổ nợ khép rồi, cháu tính chỗ ở lâu dài đi. Lên trọ bậc 2 nghỉ khỏe hơn, miễn để lại đủ tiền ăn và đi học.";
       if ((sim.statuses?.injured || 0) > 0 || sim.health <= 45) {
         return "Ơ, cháu chống tay vào tường thế kia, lưng đau lắm à? Vào ngồi đi, bà rót chén nước ấm rồi mình tính.";
       }

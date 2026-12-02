@@ -208,29 +208,27 @@
     };
   }
 
+  const ENDINGS = {
+    TURNAROUND_KING: { title: "ĐỔI ĐỜI GIỮA LÒNG HÀ NỘI!", badge: "Vốn tự tay gây dựng", zone: "market", line: "Sổ nợ đã khép. Minh dành được một khoản vốn đủ để lo cho mẹ và bắt đầu tính chuyện lâu dài ở Hà Nội." },
+    PROUD_CRAFTSMAN: { title: "THỢ CỨNG TRỤ CỘT PHỐ CỔ!", badge: "Tay nghề vững", zone: "construction", line: "Minh rời ca cuối với cuốn sổ nợ đã gạch hết. Những người từng chỉ việc cho Minh giờ yên tâm giao cho cậu một ca khó." },
+    DEBT_FREE_SURVIVOR: { title: "TRẢ SẠCH NỢ — TRỤ LẠI THÀNH CÔNG", badge: "Kịp ngày lên lớp", zone: "alley", line: "Minh cất biên nhận cuối vào chiếc ba lô cũ. Sáng mai cậu có thể đi học mà không còn phải tính kỳ góp kế tiếp." },
+    DEBT_EXTENDED: { title: "MỘT KỲ HẸN MỚI (GIA HẠN NGÀY 37)", badge: "Giữ được chỗ học", zone: "alley", line: "Bà Tâm làm chứng cho lịch trả phần còn lại vào ngày 37. Minh vẫn đi học và có thêm thời gian thu xếp công việc." },
+    TIME_UP_DEBT: { title: "HẾT HẠN 30 NGÀY", badge: "Sổ nợ còn mở", zone: "street", line: "Ngày cuối khép lại mà khoản nợ vẫn còn. Minh xin bảo lưu một kỳ để cùng mẹ và dì Liên tìm cách lo nốt." },
+    DEBT_CRUSHED: { title: "LỠ HAI KỲ TRẢ NỢ", badge: "Hai kỳ góp lỡ hẹn", zone: "night_alley", line: "Người thu nợ quay lại sau kỳ góp thứ hai bị lỡ. Minh rời ngõ sớm hơn dự định, mang cuốn sổ về bàn với dì Liên." },
+    HEALTH_COLLAPSE: { title: "KIỆT SỨC NHẬP VIỆN", badge: "Đã quá sức", zone: "alley", line: "Minh không còn đủ sức đứng hết ca. Hành trình dừng lại ở trạm xá, nơi cậu cần hồi phục trước khi nghĩ đến tiền công." },
+    MOOD_BURNOUT: { title: "SUY SỤP TINH THẦN", badge: "Một quãng nghỉ", zone: "park", line: "Áp lực ở phố đã quá sức chịu đựng. Minh gọi về nhà, xin một quãng nghỉ để được ở cạnh những người biết lắng nghe." },
+  };
+
   function ending(sim) {
-    const reason = sim.flags.ending;
-    if (reason === "DEBT_EXTENDED")
-      return {
-        title: "Một kỳ hẹn mới",
-        line: "Minh giữ được chỗ học. Bà Tâm làm chứng cho lịch trả phần còn lại vào ngày 37. Cậu ghé ngõ sau giờ học để báo tin cho dì Liên.",
-      };
-    if (sim.isVictory())
-      return sim.flags.overdueStrikes
-        ? {
-            title: "Một kỳ hẹn mới",
-            line: "Minh trả cả tiền gốc lẫn phần lãi phát sinh. Cậu trở lại giảng đường và giữ cuốn sổ làm lời nhắc về lần đã cố quá sức.",
-          }
-        : {
-            title: "Kịp ngày lên lớp",
-            line: "Minh gửi tờ biên nhận cuối về quê. Dì Liên tất toán khoản vay, mẹ bỏ băng cổ tay. Sáng mai Minh đi học với chiếc ba lô cũ.",
-          };
-    if (reason === "DEBT_CRUSHED" || reason === "TIME_UP_DEBT")
-      return {
-        title: "Tạm gác giảng đường",
-        line: "Khoản nợ vẫn còn và người thu nợ đến ngõ hỏi tin. Minh xin bảo lưu, về quê cùng mẹ và dì Liên bàn lại cách trả.",
-      };
-    return null;
+    const key = sim.flags.ending;
+    const result = Object.hasOwn(ENDINGS, key) ? ENDINGS[key] : null;
+    if (!result) return null;
+    const context = sim.isVictory()
+      ? sim.flags.overdueStrikes
+        ? "Dì Liên nhận biên nhận đã thanh toán cả tiền gốc lẫn lãi phát sinh sau lần lỡ hẹn."
+        : "Mẹ nhắn đã đỡ đau tay. Dì Liên cất biên nhận cuối vào ngăn tủ nhà."
+      : "";
+    return { ...result, context };
   }
 
   global.NobodyDebtArc = {
@@ -248,6 +246,7 @@
     extensionStatus,
     acceptExtension,
     conditions,
+    ENDINGS,
     ending,
   };
 })(typeof window !== "undefined" ? window : globalThis);

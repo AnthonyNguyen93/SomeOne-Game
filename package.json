@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test \"tests/*.test.js\"",
-    "test:browser": "node tests/browser/character-ui.cjs && node tests/browser/desktop-layout.cjs && node tests/browser/mobile-landscape.cjs && node tests/browser/mobile-settings.cjs && node tests/browser/mobile-vitals.cjs && node tests/browser/map-opening.cjs && node tests/browser/debt-arc.cjs && node tests/browser/quest-journal.cjs && node tests/browser/night-and-voices.cjs && node tests/browser/ux-acceptance.cjs && node tests/browser/scene-notices.cjs && node tests/browser/sleep-dawn.cjs && node tests/browser/story-and-travel.cjs",
+    "test:browser": "node tests/browser/character-ui.cjs && node tests/browser/desktop-layout.cjs && node tests/browser/mobile-landscape.cjs && node tests/browser/mobile-settings.cjs && node tests/browser/mobile-vitals.cjs && node tests/browser/map-opening.cjs && node tests/browser/debt-arc.cjs && node tests/browser/quest-journal.cjs && node tests/browser/night-and-voices.cjs && node tests/browser/ux-acceptance.cjs && node tests/browser/scene-notices.cjs && node tests/browser/sleep-dawn.cjs && node tests/browser/story-and-travel.cjs && node tests/browser/playtest-polish.cjs",
     "test:bundle": "node tests/browser/workshop-bundle.cjs"
   },
   "devDependencies": {

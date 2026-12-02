@@ -15,7 +15,7 @@
     let lastMode = null;
     function sync() {
       const desktop =
-        innerWidth >= 961 && !window.NobodyMobileOrientation?.mobile;
+        innerWidth >= 961 && !window.NobodyMobileOrientation?.mobile && !window.NobodyMobileOrientation?.compact;
       if (lastMode !== null && lastMode !== desktop)
         window.NobodyApp?._setHudToolsOpen(false);
       lastMode = desktop;

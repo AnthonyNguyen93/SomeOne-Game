@@ -97,14 +97,17 @@
     const ke = sim.keyErrand || {};
 
     if (sim.day === 15 && sim.hour >= 18 && sim.hour <= 20 && sim.campaign?.hotpot === 'none') return { chapter: 'Chuyện xóm trọ', objective: 'Tối nay ghé quán phở thăm Chị Hoa trước 20:00.', zoneHint: 'food_street' };
-    if (sim.canStartFinale?.()) return { chapter: 'Tuần cuối • Một chỗ đứng', objective: 'Nếu qua phố ẩm thực, ghé hỏi thăm Chị Hoa.', zoneHint: 'food_street' };
+    if (sim.canStartFinale?.()) return { chapter: 'Tuần cuối • Một chỗ đứng', objective: 'Ghé Chị Hoa để nhận chuyến giao bếp cho quán mới trước ngày 30.', zoneHint: 'food_street' };
     if (sim.campaign?.broth.repair === 'available' && sim.day > sim.campaign.broth.completedDay && sim.hour <= 10) return { chapter: 'Sửa lời hẹn lỡ', objective: 'Ghé Chị Hoa trước hoặc đúng 10:00, rửa nồi 1h giúp chị để hàn gắn chuyến giao lỡ.', zoneHint: 'food_street' };
     if (sim.debt <= 0) {
-      return {
-        chapter: 'Chương Cuối • Sạch Nợ',
-        objective: sim.formatDebtProgressText ? `${sim.formatDebtProgressText()} Tiếp tục tích lũy trước Ngày 30.` : 'Đã trả sạch nợ!',
-        zoneHint: 'market'
-      };
+      const chapter = 'Sạch nợ · Gây dựng cuộc sống';
+      if (sim.vehicle !== 'owned_bike') {
+        return { chapter, objective: 'Tích lũy mua Wave chính chủ ở Trạm Shipper. Có xe và bằng nghề, hỏi Chị Hoa về chuyến giao cho quán mới.', zoneHint: 'market' };
+      }
+      if (sim.money < 5000000 || !sim.campaign?.homeSupport) {
+        return { chapter, objective: `Dành quỹ 5.000.000đ (${formatVND(sim.money)} đang có) và xem mục gửi tiền tái khám cho mẹ ở phòng trọ.`, zoneHint: 'alley' };
+      }
+      return { chapter, objective: 'Đổi lên trọ bậc 2 để ổn định chỗ ở, hoặc giữ 12.000.000đ tới cuối ngày 30. Tuần cuối ghé hỏi Chị Hoa về quán mới.', zoneHint: 'alley' };
     }
     if (ke.status === 'accepted' && sim.day === ke.dueDay && sim.hour < 10) {
       return {

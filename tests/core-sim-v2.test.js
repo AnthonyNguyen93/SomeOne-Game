@@ -116,3 +116,57 @@ test('M1.5: Save/Load v2 preserves vehicle, statuses, certificates, and pending 
   assert.strictEqual(loaded.pendingLottery.length, 1);
   assert.strictEqual(loaded.pendingLottery[0].number, '37');
 });
+
+test('Daily cash record survives save and tracks income, expenses, and debt separately', () => {
+  const s = new NobodySim();
+  s.applyAction({ moneyDelta: 120000 });
+  s.applyAction({ moneyDelta: -20000 });
+  s.payDebt(100000);
+  const saved = new NobodySim(s.serialize());
+  assert.equal(saved.sleep().ok, true);
+  const { income, spending, debtPaid } = saved.lastDaySummary;
+  assert.deepEqual({ income, spending, debtPaid }, { income: 120000, spending: 55000, debtPaid: 100000 });
+  assert.match(saved.getMorningSummaryText(), /Thu 120\.000đ · Chi 55\.000đ · Trả nợ 100\.000đ/);
+  assert.deepEqual(saved.dayLedger, { income: 0, spending: 0, debtPaid: 0, clean: true, partial: false });
+});
+
+test('Three healthy days earn one morning bonus; hunger or injury resets the chain even after recovery', () => {
+  const s = new NobodySim();
+  s.rollDailyWeatherAndEvent = () => {};
+  for (let day = 1; day <= 3; day++) {
+    s.hunger = 95;
+    s.mood = 50;
+    const oldDay = s.day;
+    assert.equal(s.sleep().ok, true);
+    assert.equal(s.day, oldDay + 1);
+    assert.equal(s.careStreak, day);
+    assert.equal(s.lastDaySummary.careBonus, day === 3);
+  }
+  assert.match(s.getMorningSummaryText(), /\+5 Tinh thần/);
+  const saved = new NobodySim(s.serialize());
+  saved.rollDailyWeatherAndEvent = () => {};
+  saved.applyAction({ hungerDelta: -90 });
+  saved.applyAction({ hungerDelta: 90 });
+  saved.sleep();
+  assert.equal(saved.careStreak, 0);
+  saved.hunger = 95;
+  saved.sleep();
+  assert.equal(saved.careStreak, 1);
+  saved.statuses.injured = 1;
+  assert.ok(saved.treatInjury().ok);
+  saved.sleep();
+  assert.equal(saved.careStreak, 0);
+});
+
+test('Consecutive hits give a ring bonus and the chess lesson bonus is only earned once', () => {
+  const s = new NobodySim();
+  assert.equal(s.playRingToss(2, 1).comboBonus, 0);
+  assert.equal(s.playRingToss(2, 2).comboBonus, 10000);
+  assert.equal(s.playRingToss(3, 3).comboBonus, 20000);
+  const start = s.skills.intelligence;
+  s.relaxAtPark('chess_puzzle');
+  assert.equal(s.skills.intelligence, start + 3);
+  const saved = new NobodySim(s.serialize());
+  saved.relaxAtPark('chess_puzzle');
+  assert.equal(saved.skills.intelligence, start + 5);
+});

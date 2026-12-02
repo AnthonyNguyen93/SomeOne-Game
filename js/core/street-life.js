@@ -120,7 +120,7 @@
       previousPin: s.pinnedDest ? { ...s.pinnedDest } : null,
     });
     s.addLog(
-      `Nhận lời mang ${d.item} tới ${global.HanoiNpcs.NAMED_NPCS[d.to].name} trước 18h.`,
+      `Mình nhận lời mang ${d.item} tới ${global.HanoiNpcs.NAMED_NPCS[d.to].name} trước 18h.`,
       "info",
     );
     return { ok: true, active: a };
@@ -161,15 +161,15 @@
       s.hunger = clamp(s.hunger + 30, 0, 100);
       s.mood = clamp(s.mood + 4, 0, 100);
     } else {
-      s.money += 20000;
+      s.changeCash(20000);
       s.mood = clamp(s.mood + 2, 0, 100);
     }
     s.addLog(
-      `Mang ${d.item} tới nơi. ${choice === "meal" ? "Ngồi ăn cùng người quen (+30 Độ no, +4 Tinh thần)." : "Nhận 20.000đ đi đường, +2 Tinh thần."} Người trong phố nhớ tên Minh.`,
+      `Mang ${d.item} tới nơi. ${choice === "meal" ? "Ngồi ăn cùng người quen (+30 Độ no, +4 Tinh thần)." : "Nhận 20.000đ đi đường, +2 Tinh thần."} Người trong phố nhớ tên mình.`,
       "good",
     );
     if (l.rapport[d.to] === 3) {
-      const memory = `Có người ở ${global.HanoiNpcs.NAMED_NPCS[d.to].zoneId === "park" ? "bờ hồ" : "phố cổ"} đã nhớ tên Minh sau những việc giúp nhau.`;
+      const memory = `Có người ở ${global.HanoiNpcs.NAMED_NPCS[d.to].zoneId === "park" ? "bờ hồ" : "phố cổ"} đã nhớ tên mình sau những việc giúp nhau.`;
       if (!s.campaign.memories.includes(memory))
         s.campaign.memories.push(memory);
     }
@@ -201,7 +201,7 @@
     s.stamina = clamp(s.stamina + 8, 0, 100);
     s.mood = clamp(s.mood + 5, 0, 100);
     s.addLog(
-      `${global.HanoiNpcs.NAMED_NPCS[id].name.split(" (")[0]} mời Minh ngồi nghỉ, uống chút nước (+8 Thể lực, +5 Tinh thần).`,
+      `${global.HanoiNpcs.NAMED_NPCS[id].name.split(" (")[0]} mời mình ngồi nghỉ, uống chút nước (+8 Thể lực, +5 Tinh thần).`,
       "good",
     );
     return { ok: true };
@@ -240,10 +240,10 @@
     life.rapport[id] = clamp(rapport(s, id) + 1, 0, 5);
     const name = global.HanoiNpcs.NAMED_NPCS[id].name.split(" (")[0];
     if (life.rapport[id] === 3)
-      s.remember(`${name} đã nhớ tên Minh qua những ca làm chỉn chu.`);
+      s.remember(`${name} đã nhớ tên mình qua những ca làm chỉn chu.`);
     return life.rapport[id] >= 3
-      ? `${name} đã coi Minh là người quen. Hôm nào mệt, cứ ghé nghỉ chân.`
-      : `${name} nhớ mặt Minh sau một ca làm chỉn chu.`;
+      ? `${name} đã coi mình là người quen và dặn hôm nào mệt thì cứ ghé nghỉ chân.`
+      : `${name} nhớ mặt mình sau một ca làm chỉn chu.`;
   }
   function greeting(s, npc) {
     const l = s.campaign.streetLife,

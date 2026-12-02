@@ -46,7 +46,7 @@ test("only watched proof and sufficient paid principal unlock a real extension e
   restored.day = 30;
   restored.sleep();
   assert.equal(restored.flags.ending, "DEBT_EXTENDED");
-  assert.equal(Arc.ending(restored).title, "Một kỳ hẹn mới");
+  assert.equal(Arc.ending(restored).title, "MỘT KỲ HẸN MỚI (GIA HẠN NGÀY 37)");
   assert.equal(restored.debt, 5000000);
 });
 
@@ -54,7 +54,7 @@ test("paid on time, paid after a missed checkpoint and unpaid lead to distinct s
   const paid = new Sim({ day: 30, money: 16000000 });
   paid.payDebt(15000000);
   paid.sleep();
-  assert.equal(Arc.ending(paid).title, "Kịp ngày lên lớp");
+  assert.equal(Arc.ending(paid).title, "TRẢ SẠCH NỢ — TRỤ LẠI THÀNH CÔNG");
 
   const late = new Sim({ day: 7, money: 18000000, stamina: 80, mood: 80 });
   late.sleep();
@@ -63,12 +63,13 @@ test("paid on time, paid after a missed checkpoint and unpaid lead to distinct s
   late.payDebt(late.debt);
   late.day = 30;
   late.sleep();
-  assert.equal(Arc.ending(late).title, "Một kỳ hẹn mới");
+  assert.equal(Arc.ending(late).title, Arc.ending(paid).title);
+  assert.match(Arc.ending(late).context, /lãi phát sinh/);
 
   const unpaid = new Sim({ day: 30, debt: 5000000 });
   unpaid.sleep();
   assert.equal(unpaid.flags.ending, "TIME_UP_DEBT");
-  assert.equal(Arc.ending(unpaid).title, "Tạm gác giảng đường");
+  assert.equal(Arc.ending(unpaid).title, "HẾT HẠN 30 NGÀY");
 });
 
 test("rain conditions are committed per shift and overwork can cause a missed debt checkpoint", () => {
@@ -132,4 +133,20 @@ test("paid treatment clears the job lock and old healed saves recover without an
   assert.equal(restored.statuses.workRestUntilDay, 0);
   assert.equal(restored.money, 45000);
   assert.equal(restored.canDoJob("scrap").ok, true);
+});
+
+test("large savings qualify without expensive lodging and premature endings keep practical advice", () => {
+  const wealthy = new Sim({ day: 30, money: 12035000, debt: 0, lodgingTier: 1 });
+  wealthy.sleep();
+  assert.equal(wealthy.flags.ending, "TURNAROUND_KING");
+  const titles = new Set();
+  for (const name of Object.keys(Arc.ENDINGS)) {
+    const s = new Sim({ day: 7, flags: { ending: name, overdueStrikes: 1 } });
+    const end = Arc.ending(s);
+    assert.ok(end.line && end.badge && end.zone);
+    titles.add(end.title);
+    if (["HEALTH_COLLAPSE","MOOD_BURNOUT","DEBT_CRUSHED"].includes(name))
+      assert.doesNotMatch(s.getEndingReflection().alternative, /nước dùng|mở quán/);
+  }
+  assert.equal(titles.size, 8);
 });

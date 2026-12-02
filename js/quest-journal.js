@@ -202,6 +202,7 @@
       const sim = this.sim;
       const view = document.createElement("section");
       view.className = "quest-journal";
+      view.append(this._makeBtn("Cốt truyện & Hướng đi", "", () => this.openStoryGuideModal()));
       const hint = this.getDebtHint();
       const tracked = document.createDocumentFragment();
       this._appendActiveJournal(tracked);

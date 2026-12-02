@@ -95,7 +95,7 @@ async function storyAndTravel(width, height) {
     app._openVitalWarningModal(app.sim.checkVitalGate(), true);
   });
   assert.match(await page.locator(".mg-vital-alert").innerText(), /Xe Bánh Mì ngay ở khu này/);
-  await h.button(page, /Mua bánh mì trứng.*ngay ở khu này/);
+  await h.button(page, /Mở Xe Bánh Mì Vỉa Hè.*ngay ở khu này/);
   assert.match(await page.locator("#modal-title").innerText(), /Xe Bánh Mì/);
   await h.button(page, /Mua bánh mì trứng/);
 
