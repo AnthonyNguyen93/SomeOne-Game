@@ -8,8 +8,11 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 
 ## Bản hiện tại
 
+- Đã xử lý các lỗi P0–P2 trong [báo cáo Anti](https://github.com/AnthonyNguyen93/SomeOne-Game/blob/9563fc45c06c83a808bf608e97400bba9feeced7/AUDIT_ANTI.md). Băng bó xóa chấn thương và hạn dưỡng thương. Bản lưu đã băng bó nhưng mắc khóa ca cũ tự hết khóa khi nạp. Các điều kiện nhận ca khác vẫn tính bình thường.
+- Nhãn ghim có chữ tối trên nền giấy sáng. Ở Quán Phở, vùng bưng bê và vùng nói chuyện với Chị Hoa tách riêng. Ghim lời hẹn đưa tới Chị Hoa. Trông xe nhận biết lối vướng qua hình xe, với mô tả hỗ trợ trình đọc màn hình. Kết quả Bầu Cua và Tài Xỉu gọn hơn trên PC và điện thoại ngang. Giữ A/D trong lúc đổi khu có hiệu lực ngay khi chuyển cảnh kết thúc. Nhật ký dùng ngôi “mình” cho các hành động.
+
 - Intro giữ một ảnh trên sân khấu và tối nhẹ giữa các cảnh. Phố lấy một ô tranh theo buổi, nội suy ánh sáng riêng. Nhân vật nền nhỏ hơn và dùng bóng chân ngắn. Kiểm tra nhãn ở cả tám khu lúc 11h, 18h, 19h và 20h.
-- Đi bộ qua một khu liền kề miễn phí (0đ, 0h, 0 thể lực) dù đi qua mép hay bằng bản đồ. Đi bộ xa trên bản đồ mất 1h và 5 thể lực. Bản đồ đưa Minh tới điểm ghim trong khu, hoặc tới quán cơm/xe bánh mì khi đến Khu 2/3. Về trọ từ khu khác hiện giá chuyến trước khi xác nhận. Khi Độ no ≤19, tốc độ đi bộ là 230 đơn vị cảnh/giây so với 250 khi đủ no.
+- Đi bộ tốn 15 phút và 1 Thể lực cho mỗi khu đi qua. Bản đồ và mép đường dùng chung cách tính. Xe buýt tốn 7.000đ và 30 phút khi đi từ ba khu trở lên, không mất Thể lực. Đồng hồ, nhật ký và giờ hẹn hiện cả phút. Bản đồ đưa Minh tới điểm ghim trong khu, hoặc tới quán cơm/xe bánh mì khi đến Khu 2/3. Về trọ từ khu khác hiện giá chuyến trước khi xác nhận. Khi Độ no ≤19, tốc độ đi bộ là 230 đơn vị cảnh/giây so với 250 khi đủ no.
 - Băng bó tại Nhà Thuốc giá 55.000đ trong ngày 1–2, 90.000đ kể từ ngày 3. Bảng thoại hiển thị chấn thương riêng và giữ lời hỏi han của NPC. Chị Hoa chỉ báo kết quả giao chìa ở lượt trao chìa. Gợi ý ăn tại Khu 2/3 mở quán ăn trong khu.
 - Sổ Nợ có lịch ngày 7/14/21/30 và hậu quả khi lỡ hạn. Tin từ Mẹ và Dì Liên xuất hiện khi đón ngày 4/6/13/20/27, có lưu vào nhật ký. Nói chuyện với Linh sau 18h mở một lựa chọn phát giấy mời vào sới hoặc từ chối. Lựa chọn lưu trong ván và chỉ có hiệu lực một lần.
 - Kịch bản nghiệm thu thêm tại `tests/browser/story-and-travel.cjs`, gồm phim mở đầu chạy đủ 42 giây, báo giá về trọ, băng bó, Sổ Nợ, giao chìa, lựa chọn trong Ngõ Đèn Mờ và nhắc từ quê nhà.

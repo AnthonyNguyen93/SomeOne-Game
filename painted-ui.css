@@ -182,6 +182,11 @@ body {
   border-color: #a48b56;
   font-family: "Noto Serif VN", Georgia, serif;
 }
+.story-banner .pin-badge {
+  color: #302819;
+  background: #edd7a6;
+  border-color: #8f753d;
+}
 .story-objective-text {
   color: #3c3827;
   font-size: 13px;

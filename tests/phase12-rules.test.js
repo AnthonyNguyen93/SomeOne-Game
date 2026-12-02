@@ -17,11 +17,11 @@ const Npcs = globalThis.HanoiNpcs;
 
 test('Phase 1: Unified travel cost & crossing midnight resolves sleep once', () => {
   const sim = new NobodySim();
-  // Walk from Zone 5 (construction) to Zone 1 (alley) = dist 4 -> 1h, -5 stamina
+  // Walk from Zone 5 (construction) to Zone 1 (alley) = dist 4 -> 1h, -4 stamina
   const p = Zones.computeTravelCost('construction', 'alley', 'walk', sim);
   assert.strictEqual(p.ok, true);
   assert.strictEqual(p.hours, 1);
-  assert.strictEqual(p.staminaDelta, -5);
+  assert.strictEqual(p.staminaDelta, -4);
   assert.strictEqual(p.cost, 0);
 
   // Same zone returns ok:false SAME_ZONE
@@ -42,6 +42,23 @@ test('Phase 1: Unified travel cost & crossing midnight resolves sleep once', () 
   assert.strictEqual(sim.hour, 6);
   // Rent deducted once (35.000đ for tier 1)
   assert.strictEqual(sim.money, m0 - 35000);
+});
+
+test('A mapped walk and walking each boundary cost the same time, strength and food', () => {
+  const mapped = new NobodySim();
+  const edges = new NobodySim();
+  function walk(sim, from, to) {
+    const {hours, staminaDelta} = Zones.computeTravelCost(from, to, 'walk', sim);
+    sim.applyAction({hours, staminaDelta, allowExhaustion: true});
+  }
+  walk(mapped, 'alley', 'parking_office');
+  walk(edges, 'alley', 'street');
+  walk(edges, 'street', 'food_street');
+  walk(edges, 'food_street', 'parking_office');
+  for (const key of ['hour', 'stamina', 'hunger', 'money']) assert.equal(edges[key], mapped[key]);
+  assert.match(edges.getFormattedClock(), /06:45/);
+  assert.equal(mapped.previewActionOutcome({hours: 0.25}).endHourLabel, '07:00');
+  assert.equal(new NobodySim(edges.serialize()).hour, 6.75);
 });
 
 test('Phase 1: First shift counts attempted vs clean shifts & debt progress formats accurately', () => {
@@ -171,7 +188,7 @@ test('Phase 2: Chìa khóa để quên handles before_due, 10:00 late threshold,
   simDec.resolveJobShift('mason', 1.0, false);
   assert.strictEqual(simDec.declineKeyErrand().ok, true);
   const sleepRes = simDec.sleep();
-  assert.ok(sleepRes.morningHook && sleepRes.morningHook.includes('Hôm qua Minh'));
+  assert.ok(sleepRes.morningHook && sleepRes.morningHook.includes('Hôm qua mình'));
   const tuanReact = Npcs.buildPersonalNpcReaction('anh_tuan', simDec);
   assert.ok(tuanReact && tuanReact.includes('nhờ người khác'));
 

@@ -216,13 +216,14 @@
       'Nai': '🦌'
     };
 
-    const wrap = el('div', 'mg-wrap');
+    container.closest('.work-park')?.classList.add('work-gambling');
+    const wrap = el('div', 'mg-wrap mg-gambling-controls');
     const intel = sim.skills.intelligence || 5;
     const intelEdgePct = Math.round((sim.getGamblingIntelligenceEdge ? sim.getGamblingIntelligenceEdge() : 0) * 18);
     const intelNote = el(
       'p',
       'mg-note',
-      `🧠 Thông minh hiện tại: ${intel}${intel >= 8 ? ` (Đang mở khóa Đọc Vị Lắc Bát +${intelEdgePct}% cơ hội bắt bài!)` : ' (Tăng Thông minh >= 8 qua đánh cờ/học nghề để đọc vị tốt hơn)'}`
+      `Thông minh ${intel} · ${intel >= 8 ? `+${intelEdgePct}% cơ hội đọc nhịp lắc` : 'Từ mức 8 có thể đọc nhịp lắc'}`
     );
 
     const tabs = el('div', 'mg-tabs');
@@ -232,7 +233,7 @@
     tabTx.type = 'button';
     tabs.append(tabBc, tabTx);
 
-    const stakeRow = el('div', 'mg-actions');
+    const stakeRow = el('div', 'mg-actions mg-gambling-stakes');
     [10000, 20000, 50000, 100000].forEach((amt) => {
       const b = el('button', `btn${amt === stakePerPick ? ' active' : ''}`, fmt(amt));
       b.type = 'button';
@@ -245,11 +246,14 @@
       stakeRow.appendChild(b);
     });
 
-    const board = el('div', 'mg-wrap');
+    const board = el('div', 'mg-wrap mg-gambling-board');
     const diceBox = el('div', 'mg-dice-row');
     const feedback = el('div', 'mg-feedback', 'Chọn cửa cược và mức tiền rồi xóc bát (tốn 1h).');
 
-    wrap.append(intelNote, tabs, stakeRow, board, diceBox, feedback);
+    const result = el('div', 'mg-gambling-result');
+    result.setAttribute('aria-live', 'polite');
+    result.append(diceBox, feedback);
+    wrap.append(intelNote, tabs, stakeRow, board, result);
     container.appendChild(wrap);
 
     function renderBoard() {
@@ -300,8 +304,8 @@
           setTimeout(() => sound?.playSfx(res.net >= 0 ? 'coin' : 'error'), 260);
           feedback.className = res.net >= 0 ? 'mg-feedback good' : 'mg-feedback danger';
           feedback.textContent = res.net >= 0
-            ? `Mở bát: ${res.dice.join(' - ')}! Lãi ${fmt(res.net)}${res.readTell ? ' (Nhờ Thông minh đọc vị!)' : ''}`
-            : `Mở bát: ${res.dice.join(' - ')} — Trắng tay mất ${fmt(-res.net)}.`;
+            ? `Lãi ${fmt(res.net)}${res.readTell ? ' (đọc được nhịp lắc bát)' : ''}.`
+            : `Mất ${fmt(-res.net)}.`;
           onAfterAction?.();
         });
         board.appendChild(rollBtn);
@@ -338,25 +342,35 @@
             return;
           }
           sound?.playSfx('dice');
-          diceBox.innerHTML = res.dice.map((d) => `<span class="mg-die-chip">🎲 ${d}</span>`).join('') + `<span class="mg-die-chip gold">Tổng: ${res.sum}</span>`;
+          diceBox.innerHTML = res.dice.map((d) => `<span class="mg-die-chip">🎲 ${d}</span>`).join('') + `<span class="mg-die-chip gold">Tổng ${res.sum}</span>`;
           setTimeout(() => sound?.playSfx(res.won ? 'coin' : 'error'), 260);
           feedback.className = res.won ? 'mg-feedback good' : 'mg-feedback danger';
           feedback.textContent = res.won
-            ? `Về ${res.sum} điểm! Thắng ${fmt(res.net)}${res.readTell ? ' (Thông minh bắt bài lắc bát!)' : ''}!`
-            : `Về ${res.sum} điểm${res.isTriple ? ' (BÃO nhà cái ăn hết!)' : ''}! Thua ${fmt(-res.net)}.`;
+            ? `Thắng ${fmt(res.net)}${res.readTell ? ' (đọc được nhịp lắc bát)' : ''}.`
+            : `${res.isTriple ? 'Ba mặt giống nhau. ' : ''}Mất ${fmt(-res.net)}.`;
           onAfterAction?.();
         });
         board.appendChild(rollBtn);
       }
     }
 
+    function clearResult() {
+      diceBox.replaceChildren();
+      feedback.className = 'mg-feedback';
+      feedback.textContent = 'Chọn cửa cược và mức tiền rồi xóc bát (tốn 1h).';
+    }
+
     tabBc.addEventListener('click', () => {
+      if (activeTab === 'baucua') return;
+      clearResult();
       activeTab = 'baucua';
       tabBc.classList.add('active');
       tabTx.classList.remove('active');
       renderBoard();
     });
     tabTx.addEventListener('click', () => {
+      if (activeTab === 'taixiu') return;
+      clearResult();
       activeTab = 'taixiu';
       tabTx.classList.add('active');
       tabBc.classList.remove('active');

@@ -101,7 +101,7 @@
             this._makeBtn("Ghim Quán Phở Chị Hoa", "", () => {
               this.sim.setPinnedDest({
                 zoneId: "food_street",
-                spotId: "waiter_job",
+                spotId: "chi_hoa",
                 label: "Quán Phở Chị Hoa (trước 10:00)",
               });
               this.sim.saveToStorage();

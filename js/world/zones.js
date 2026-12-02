@@ -52,8 +52,8 @@
       leftExit: { target: 'street', spawnX: 1140, label: '◀ Về Mặt Phố Cổ' },
       rightExit: { target: 'parking_office', spawnX: 110, label: 'Sang Phố Bãi Xe ▶' },
       spots: [
-        { id: 'chi_hoa', label: 'Chị Hoa — Lời Hẹn', x: 410, width: 70, kind: 'story', desc: 'Gặp Chị Hoa để giao chìa khóa, hỏi chuyến nước dùng và việc quán mới.' },
-        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 275, width: 195, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
+        { id: 'chi_hoa', label: 'Chị Hoa — Lời Hẹn', x: 410, width: 124, kind: 'story', desc: 'Gặp Chị Hoa để giao chìa khóa, hỏi chuyến nước dùng và việc quán mới.' },
+        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 275, width: 120, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
         { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 675, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' },
         { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 1005, width: 205, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' }
       ]
@@ -158,6 +158,14 @@
     return null;
   }
 
+  function formatTravelDuration(hours) {
+    const minutes = Math.round(hours * 60);
+    const wholeHours = Math.floor(minutes / 60);
+    const remainder = minutes % 60;
+    if (!wholeHours) return remainder ? `${remainder} phút` : '0 giờ';
+    return remainder ? `${wholeHours} giờ ${remainder} phút` : `${wholeHours} giờ`;
+  }
+
   function computeTravelCost(fromId, toId, mode, sim) {
     const from = getZone(fromId);
     const to = getZone(toId);
@@ -165,12 +173,12 @@
 
     const dist = Math.abs((from.order || 0) - (to.order || 0));
     if (mode === 'walk') {
-      const hours = dist >= 2 ? 1 : 0;
-      const staminaDelta = dist >= 2 ? -5 : 0;
+      const hours = dist / 4;
+      const staminaDelta = -dist;
       return { ok: true, mode, cost: 0, hours, staminaDelta, label: 'Đi bộ' };
     }
     if (mode === 'bus') {
-      return { ok: true, mode, cost: 7000, hours: dist >= 3 ? 1 : 0, staminaDelta: 0, label: 'Xe buýt (7k)' };
+      return { ok: true, mode, cost: 7000, hours: dist >= 3 ? 0.5 : 0, staminaDelta: 0, label: 'Xe buýt' };
     }
     if (mode === 'bike') {
       const hasOwn = sim && typeof sim.hasBike === 'function' && sim.hasBike();
@@ -181,7 +189,7 @@
         cost,
         hours: 0,
         staminaDelta: 0,
-        label: hasOwn ? 'Tự chạy xe máy (0đ)' : 'Bắt Xe ôm (20k)'
+        label: hasOwn ? 'Tự chạy xe máy' : 'Xe ôm'
       };
     }
     return { ok: false, reason: 'INVALID_MODE' };
@@ -195,6 +203,7 @@
     ZONES,
     getZone,
     findNearbySpot,
-    computeTravelCost
+    computeTravelCost,
+    formatTravelDuration
   };
 })(typeof window !== 'undefined' ? window : globalThis);

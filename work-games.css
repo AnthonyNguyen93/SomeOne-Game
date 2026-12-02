@@ -373,9 +373,21 @@
 .work-parking-lanes > .btn:last-child {
   grid-column: 1/-1;
 }
-.work-parking-lane[data-blocked="true"] {
-  border-color: #ae7054;
-  background: #392820;
+.parking-path {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 38px;
+  border-inline: 2px solid #bc9d61;
+  border-radius: 4px;
+  background: repeating-linear-gradient(to bottom, #b6a47e 0 5px, transparent 5px 9px)
+    center / 2px 100% no-repeat #151b19;
+}
+.work-parking-lane .parking-path .work-prop {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  transform: rotate(-90deg);
 }
 @media (max-width: 600px) {
   .work-parking-lanes {

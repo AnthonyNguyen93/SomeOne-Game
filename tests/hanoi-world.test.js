@@ -41,7 +41,7 @@ test('M2.5: All 8 Hanoi districts connect bidirectionally without mismatched mul
   const sim = new NobodySim();
   const busPlan = Zones.computeTravelCost('alley', 'park', 'bus', sim);
   assert.strictEqual(busPlan.cost, 7000);
-  assert.strictEqual(busPlan.hours, 1);
+  assert.strictEqual(busPlan.hours, 0.5);
 
   const xeOmPlan = Zones.computeTravelCost('alley', 'park', 'bike', sim);
   assert.strictEqual(xeOmPlan.cost, 20000);

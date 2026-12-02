@@ -309,7 +309,7 @@
       this.openModal('Về Ngõ Trọ', body => {
         const quote = document.createElement('p');
         quote.className = 'modal-note';
-        quote.textContent = `${plan.label} · ${fmt(plan.cost)} · ${plan.hours} giờ · ${plan.staminaDelta} thể lực`;
+        quote.textContent = `${plan.label} · ${fmt(plan.cost)} · ${Zones.formatTravelDuration(plan.hours)} · ${plan.staminaDelta} thể lực`;
         body.appendChild(quote);
         const go = this._makeBtn('Về trọ theo tuyến này', 'primary', () => {
           this.closeModal({ skipAlerts: true });
@@ -532,7 +532,7 @@
           homeBtn.title = 'Mở Phòng Trọ Bình Dân (0đ · 0h)';
         } else {
           const homePlan = Zones.computeTravelCost(z.id, 'alley', this.travelMode, this.sim);
-          homeBtn.title = `Về Ngõ Trọ (${homePlan.label}: ${fmt(homePlan.cost)} • ${homePlan.hours}h${homePlan.staminaDelta ? ` • ${homePlan.staminaDelta} Thể lực` : ''})`;
+          homeBtn.title = `Về Ngõ Trọ (${homePlan.label}: ${fmt(homePlan.cost)} • ${Zones.formatTravelDuration(homePlan.hours)}${homePlan.staminaDelta ? ` • ${homePlan.staminaDelta} Thể lực` : ''})`;
         }
       }
       document.querySelectorAll('[data-zone-jump]').forEach((zb) => {
@@ -541,7 +541,7 @@
           zb.title = 'Đang ở khu vực này (0đ)';
         } else {
           const p = Zones.computeTravelCost(z.id, zid, this.travelMode, this.sim);
-          zb.title = `${p.label}: ${fmt(p.cost)} • ${p.hours}h${p.staminaDelta ? ` • ${p.staminaDelta} Thể lực` : ''}`;
+          zb.title = `${p.label}: ${fmt(p.cost)} • ${Zones.formatTravelDuration(p.hours)}${p.staminaDelta ? ` • ${p.staminaDelta} Thể lực` : ''}`;
         }
       });
       if (this.elVehicle) {
@@ -703,7 +703,7 @@
         li.className = `log-item tone-${entry.tone || 'info'}`;
         const stamp = document.createElement('span');
         stamp.className = 'log-time';
-        stamp.textContent = `[N${entry.day} ${String(entry.hour).padStart(2, '0')}h]`;
+        stamp.textContent = `[N${entry.day} ${global.NobodyFormatClock(entry.hour)}]`;
         li.append(stamp, ' ' + entry.text);
         this.elLogs.appendChild(li);
       }
@@ -938,7 +938,7 @@
           }, 1));
         } else if (spot.id === 'pharmacy_market') {
           if (this.sim.statuses.injured > 0) {
-            actions.appendChild(this._makeBtn(`🩹 Khám & bó vết thương (${fmt(this.sim.getInjuryTreatmentCost())} • Hết chấn thương)`, 'primary', () => {
+            actions.appendChild(this._makeBtn(`🩹 Khám & bó vết thương (${fmt(this.sim.getInjuryTreatmentCost())} • Hết chấn thương và dưỡng thương · 1h)`, 'primary', () => {
               const res = this.sim.treatInjury();
               if (!res.ok) this.sim.addLog('Không đủ tiền khám vết thương!', 'warn');
               this.closeModal();
@@ -1650,7 +1650,7 @@
         actions.className = 'modal-actions';
         if (this.sim.keyErrand?.status === 'accepted' && this.sim.day === this.sim.keyErrand.dueDay) {
           actions.appendChild(this._makeBtn('📌 Ghim Quán Phở Chị Hoa (Khu 3) lên Bản Đồ', 'primary', () => {
-            this.sim.setPinnedDest({ zoneId: 'food_street', spotId: 'waiter_job', label: 'Quán Phở Chị Hoa (Khu 3 · trước 10:00)' });
+            this.sim.setPinnedDest({ zoneId: 'food_street', spotId: 'chi_hoa', label: 'Quán Phở Chị Hoa (Khu 3 · trước 10:00)' });
             this.sim.saveToStorage();
             this.renderStoryBanner();
             this.closeModal();

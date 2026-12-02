@@ -242,7 +242,7 @@
       const unaffordable = plan.ok && plan.cost > sim.money;
       this.fare.textContent = here
         ? "Chạm tên phố để chọn điểm đến."
-        : `${cost} · ${plan.hours} giờ · ${plan.staminaDelta} thể lực${unaffordable ? " · Không đủ tiền" : ""}`;
+        : `${cost} · ${global.HanoiZones.formatTravelDuration(plan.hours)} · ${plan.staminaDelta} thể lực${unaffordable ? " · Không đủ tiền" : ""}`;
       this.go.disabled = !plan.ok || unaffordable;
       this.go.textContent = here ? "Đang ở đây" : "Đi tới";
       this.pin.textContent = pinned === zone.id ? "Bỏ ghim" : "Ghim";

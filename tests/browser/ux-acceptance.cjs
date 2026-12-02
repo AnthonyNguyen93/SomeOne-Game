@@ -159,6 +159,9 @@ async function readable(locator) {
           .nth(round === 1 ? (index + 1) % 4 : index)
           .click();
         await fits(p, ".work-parking-lane, .mg-actions .btn");
+        const paths = p.locator(".work-parking-lane");
+        assert.deepEqual(await paths.allTextContents(), ["Lối Trái", "Lối Giữa", "Lối Phải"]);
+        assert.equal(await paths.locator(".parking-path .work-prop").count(), 1);
         if (round === 1)
           await p.screenshot({ path: `${out}/${width}-parking.png` });
         await p

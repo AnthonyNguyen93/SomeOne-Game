@@ -150,7 +150,7 @@
         );
         text(
           body,
-          `Công nền ${fmt(CFG.JOB_DEFS.shipper.basePay)} × tay nghề × hiệu suất. Đúng hẹn: đủ công đơn; muộn: 55%; chưa giao: 0. Không đền xe/hàng khi chỉ chậm. Thời gian 5h: ${s.hour}:00 → ${s.previewActionOutcome({ hours: 5 }).endHourLabel}. Giờ hẹn trong ca: Chị Hoa ${s.hour + 2}:00, Cô Lan ${s.hour + 4}:00 (mốc 18s/32s trên tuyến). Đường tắt: mỗi ô vàng mất 4 giây; đường vòng thêm bước. Đồng hồ chỉ chạy sau khi chọn tuyến. Lịch sẽ bỏ lỡ: ${s.keyErrand.status === "accepted" ? "hẹn chìa khóa trước 10:00; " : ""}ca quen cùng 5h${s.day === 15 ? " và nồi lẩu nếu qua giờ 20:00" : ""}.`,
+          `Công nền ${fmt(CFG.JOB_DEFS.shipper.basePay)} × tay nghề × hiệu suất. Đúng hẹn: đủ công đơn; muộn: 55%; chưa giao: 0. Không đền xe/hàng khi chỉ chậm. Thời gian 5h: ${global.NobodyFormatClock(s.hour)} → ${s.previewActionOutcome({ hours: 5 }).endHourLabel}. Giờ hẹn trong ca: Chị Hoa ${global.NobodyFormatClock(s.hour + 2)}, Cô Lan ${global.NobodyFormatClock(s.hour + 4)} (mốc 18s/32s trên tuyến). Đường tắt: mỗi ô vàng mất 4 giây; đường vòng thêm bước. Đồng hồ chỉ chạy sau khi chọn tuyến. Lịch sẽ bỏ lỡ: ${s.keyErrand.status === "accepted" ? "hẹn chìa khóa trước 10:00; " : ""}ca quen cùng 5h${s.day === 15 ? " và nồi lẩu nếu qua giờ 20:00" : ""}.`,
         );
         body.appendChild(
           this._makeBtn("Nhận chuyến — xem bản đồ tuyến", "primary", () =>

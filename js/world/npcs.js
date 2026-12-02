@@ -36,6 +36,7 @@
       name: "Chị Hoa (Quán Phở)",
       role: "Chủ quán Phở - Bún Chả",
       x: 410,
+      interactionRadius: 68,
       spriteIdx: 1,
       tint: null,
       topics: {

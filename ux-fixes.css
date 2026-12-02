@@ -169,3 +169,116 @@ ul.modal-note {
 .work-feedback:empty {
   display: none;
 }
+
+/* Reserve little vertical space for results without shrinking the tap targets. */
+.modal-card:has(.work-gambling) {
+  width: min(820px, 96vw);
+  gap: 8px;
+}
+.work-gambling .work-scene-art {
+  height: 70px;
+  min-height: 70px;
+  aspect-ratio: auto;
+}
+.work-gambling .work-scene-caption {
+  padding: 8px 12px;
+}
+.work-gambling .work-content {
+  padding: 8px;
+}
+.work-gambling .mg-wrap {
+  gap: 6px;
+}
+.work-gambling .mg-dish-btn {
+  min-height: 48px;
+  gap: 1px;
+}
+.work-gambling .mg-mascot-grid {
+  padding: 6px;
+  gap: 6px;
+}
+.work-gambling .mg-gambling-result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.work-gambling .mg-dice-row:empty {
+  display: none;
+}
+.work-gambling .mg-die-chip {
+  padding: 3px 8px;
+  font-size: 14px;
+}
+.work-gambling .mg-feedback {
+  padding: 5px 8px;
+}
+
+@media (min-width: 560px) {
+  .work-gambling .mg-mascot-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .modal-card:has(.work-gambling) {
+    padding: 7px;
+    gap: 4px;
+  }
+  .work-gambling .work-scene-art {
+    display: none;
+  }
+  #modal-body:has(.work-gambling) > .modal-desc {
+    display: none;
+  }
+  .work-gambling .mg-gambling-controls {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr);
+    grid-template-areas:
+      "tabs  board"
+      "stake board"
+      "intel result";
+    align-items: start;
+  }
+  .work-gambling .mg-tabs {
+    grid-area: tabs;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .work-gambling .mg-tabs .btn {
+    min-width: 0;
+    padding-inline: 4px;
+    white-space: normal;
+    font-size: 12px;
+  }
+  .work-gambling .mg-dish-btn {
+    height: 44px;
+    flex-direction: row;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .work-gambling .mg-ico {
+    font-size: 18px;
+  }
+  .modal-card:has(.work-gambling) #modal-body {
+    padding: 4px;
+  }
+  .work-gambling .mg-gambling-stakes { grid-area: stake; }
+  .work-gambling .mg-gambling-board { grid-area: board; }
+  .work-gambling .mg-gambling-result { grid-area: result; }
+  .work-gambling .mg-note {
+    grid-area: intel;
+    margin: 0;
+    font-size: 11px;
+  }
+  .work-gambling .mg-mascot-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .work-gambling .mg-dish-btn,
+  .work-gambling .mg-tabs .btn,
+  .work-gambling .mg-gambling-stakes .btn,
+  .work-gambling .mg-gambling-board > .btn {
+    min-height: 44px;
+  }
+}

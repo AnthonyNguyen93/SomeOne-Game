@@ -654,9 +654,17 @@
       const lanes = el('div', 'work-parking-lanes'); actionRow.appendChild(lanes);
       const blocked = (pickupQueue[roundIdx].ticket + roundIdx) % 3;
       ['Trái', 'Giữa', 'Phải'].forEach((label, i) => {
-        const lane = el('button', 'btn work-parking-lane', `Lối ${label} — ${i === blocked ? 'có xe chắn, sẽ trầy' : 'trống, dắt an toàn'}`);
-        lane.type = 'button'; lane.dataset.blocked = String(i === blocked);
-        if (global.NobodyJobArt) lane.prepend(global.NobodyJobArt.prop(i === blocked ? 13 : 12, i === blocked ? 'Xe chắn lối' : 'Lối dắt xe'));
+        const lane = el('button', 'btn work-parking-lane', `Lối ${label}`);
+        lane.type = 'button';
+        lane.dataset.blocked = String(i === blocked);
+        lane.setAttribute('aria-description', i === blocked ? 'Một xe đỗ ngang vạch' : 'Vạch dắt xe');
+        const path = el('span', 'parking-path');
+        path.setAttribute('aria-hidden', 'true');
+        if (i === blocked) {
+          const obstacle = global.NobodyJobArt?.prop(13, '') || el('span', '', '🛵');
+          path.append(obstacle);
+        }
+        lane.prepend(path);
         lane.onclick = () => { if (ended || phase !== 'handoff') return; lanes.remove(); finishPick(pickedBike, i === blocked); };
         lanes.appendChild(lane);
       });

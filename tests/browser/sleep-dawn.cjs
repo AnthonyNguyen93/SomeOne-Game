@@ -31,7 +31,7 @@ const h = require("./campaign.cjs");
       assert.equal(await p.locator(".sleep-art img").count(), 1);
       assert.match(await p.locator(".sleep-tag").innerText(), /NGÀY 2/);
       await h.button(p, /Ghim Quán Phở/);
-      assert.equal(await p.evaluate(() => NobodyApp.sim.pinnedDest.spotId), "waiter_job");
+      assert.equal(await p.evaluate(() => NobodyApp.sim.pinnedDest.spotId), "chi_hoa");
       await h.button(p, /Bước ra ngày mới/);
       assert.ok(await p.locator("#action-modal").isHidden());
       assert.equal(await p.evaluate(() => document.activeElement.id), "world-canvas");

@@ -17,6 +17,11 @@
     return String(Math.max(0, Math.min(99, Math.floor(num)))).padStart(2, '0');
   }
 
+  function formatClock(hour) {
+    const minutes = Math.round(hour * 60);
+    return `${pad2(minutes / 60)}:${pad2(minutes % 60)}`;
+  }
+
   function getDayPhase(hour) {
     const h = Number.isFinite(hour) ? hour : 6;
     if (h < 11) return { id: 'morning', label: 'Sáng', icon: '🌅', isLateNight: false };
@@ -167,7 +172,7 @@
 
     getFormattedClock() {
       const p = getDayPhase(this.hour);
-      return `${p.icon} ${String(this.hour).padStart(2, '0')}:00 (${p.label})`;
+      return `${p.icon} ${formatClock(this.hour)} (${p.label})`;
     }
 
     getNextDebtDeadline() {
@@ -222,7 +227,7 @@
       const endHourDisplay = crossesDay ? CFG.START_HOUR : endHourRaw;
       const endHourLabel = crossesDay
         ? `06:00 (Qua ngày ${this.day + 1})`
-        : `${String(endHourDisplay).padStart(2, '0')}:00`;
+        : formatClock(endHourDisplay);
 
       // Exact same hunger ordering as applyAction + advanceTime
       const afterActionHunger = clamp(this.hunger + hungerDelta);
@@ -266,11 +271,11 @@
       if (this.health <= 0) {
         this.health = 0;
         this.flags.ending = 'HEALTH_COLLAPSE';
-        this.addLog('Kiệt sức hoàn toàn, Minh phải nhập viện cấp cứu và không thể tiếp tục mưu sinh.', 'danger');
+        this.addLog('Mình kiệt sức, phải vào viện cấp cứu. Chuyến mưu sinh dừng ở đây.', 'danger');
       } else if (this.mood <= 0) {
         this.mood = 0;
         this.flags.ending = 'MOOD_BURNOUT';
-        this.addLog('Áp lực nợ nần và cô đơn kéo dài khiến Minh suy sụp tinh thần trầm trọng.', 'danger');
+        this.addLog('Nợ nần và những ngày một mình đã rút hết sức của mình. Mình phải dừng lại.', 'danger');
       }
     }
 
@@ -378,14 +383,14 @@
       if (this.vehicle === 'owned_bike') return { ok: false, reason: 'ALREADY_OWNED' };
       if (this.vehicle === 'rented_bike') return { ok: false, reason: 'ALREADY_RENTED' };
       this.vehicle = 'rented_bike';
-      this.addLog('Đã thuê xe máy theo ngày (60.000đ/đêm) để chạy Shipper.', 'info');
+      this.addLog('Mình thuê xe chạy giao hàng, mỗi đêm để riêng 60.000đ trả tiền xe.', 'info');
       return { ok: true };
     }
 
     returnBike() {
       if (this.vehicle !== 'rented_bike') return { ok: false, reason: 'NOT_RENTED' };
       this.vehicle = 'none';
-      this.addLog('Đã trả lại xe máy thuê, không còn tốn 60.000đ/đêm.', 'info');
+      this.addLog('Mình đã trả xe thuê. Tối nay bớt được 60.000đ.', 'info');
       return { ok: true };
     }
 
@@ -396,7 +401,7 @@
       this.money -= cost;
       this.vehicle = 'owned_bike';
       this.mood = clamp(this.mood + 10);
-      this.addLog(`Mua đứt chiếc Wave cũ (${formatVND(cost)})! Từ nay chạy Shipper không lo tiền thuê ngày.`, 'good');
+      this.addLog(`Mình mua được chiếc Wave cũ với ${formatVND(cost)}. Từ mai giao hàng bằng xe của mình.`, 'good');
       return { ok: true };
     }
 
@@ -410,7 +415,7 @@
         moneyDelta: -cert.cost,
         staminaDelta: -10,
         skillDelta: cert.skillDelta,
-        logText: `Hoàn thành khóa học và nhận ${cert.name}!`,
+        logText: `Mình học xong và đã cầm ${cert.name} trong tay.`,
         tone: 'good'
       }).ok
         ? (() => { this.certificates[certId] = true; return { ok: true }; })()
@@ -427,12 +432,13 @@
       const cost = this.getInjuryTreatmentCost();
       if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
       this.statuses.injured = 0;
+      this.statuses.workRestUntilDay = 0;
       return this.applyAction({
         hours: 1,
         moneyDelta: -cost,
         healthDelta: 24,
         moodDelta: 5,
-        logText: `Mình trả ${formatVND(cost)} để băng bó. Tay đã đỡ nhức khi cử động.`,
+        logText: `Mình trả ${formatVND(cost)} để băng bó. Đã hết thời gian dưỡng thương, mình có thể nhận ca khi đủ sức.`,
         tone: 'good'
       });
     }
@@ -449,7 +455,7 @@
           hygieneDelta: 100,
           moodDelta: 10,
           reputationDelta: 1,
-          logText: 'Giặt ủi quần áo thơm tho sạch sẽ ngoài tiệm (15.000đ), tự tin hẳn lên.',
+          logText: 'Mình gửi giặt bộ áo với 15.000đ. Mai mặc đi xin việc cũng tự tin hơn.',
           tone: 'good'
         });
       }
@@ -458,7 +464,7 @@
         hygieneDelta: 100,
         moodDelta: 6,
         staminaDelta: 2,
-        logText: 'Tắm rửa, vò sạch bộ quần áo ở bể nước, người nhẹ nhõm mát mẻ.',
+        logText: 'Mình tắm rồi vò sạch bộ áo ở bể nước. Cả người nhẹ hẳn.',
         tone: 'good'
       });
     }
@@ -473,7 +479,7 @@
       if (this.hasOutfit(outfitId)) return { ok: true, owned: true };
       if (this.money < def.cost) {
         this.flags.outfitWishlist = outfitId;
-        this.addLog(`Ngắm "${def.name}" (${formatVND(def.cost)}) ở sạp Cô Lan nhưng chưa đủ tiền. Minh tự nhủ sẽ cày để mua bằng được!`, 'info');
+        this.addLog(`Mình ngắm "${def.name}" ở sạp Cô Lan, giá ${formatVND(def.cost)}. Chưa đủ tiền, mình hẹn cô ngày khác quay lại.`, 'info');
         return { ok: true, owned: false, wishlisted: true };
       }
       return { ok: true, owned: false, affordable: true };
@@ -727,7 +733,7 @@
         label: 'Quán Phở Chị Hoa (Khu 3 · trước 10:00)'
       });
       this.addLog(
-        `Nhận lời Anh Tuấn: Ngày ${dueDay} từ 06:00 đến trước 10:00 giao chùm chìa khóa cho Chị Hoa ở quán phở Khu 3 (nhận 40.000đ).`,
+        `Mình nhận lời Anh Tuấn mang chìa khóa sang quán Chị Hoa ở Khu 3 ngày ${dueDay}, từ 06:00 đến trước 10:00. Kịp hẹn được 40.000đ.`,
         'info'
       );
       return { ok: true, dueDay };
@@ -744,7 +750,7 @@
         completedOnTime: null,
         rewardPaid: false
       };
-      this.addLog('Từ chối khéo việc giao chìa khóa hộ Anh Tuấn để tập trung lo ca làm của mình.', 'info');
+      this.addLog('Mình báo Anh Tuấn không nhận giao chìa khóa vì sợ lỡ ca.', 'info');
       return { ok: true };
     }
 
@@ -781,7 +787,7 @@
           this.pinnedDest = null;
         }
         this.addLog(
-          'Giao chùm chìa khóa cho Chị Hoa trước 10:00: Nhận 40.000đ tiền công, +6 Tinh thần, +2 Uy tín! Chị Hoa cũng giới thiệu việc bưng bê ở quán.',
+          'Mình mang chìa khóa đến trước 10:00. Chị Hoa gửi 40.000đ và bảo hôm nào ghé hỏi việc bưng bê (+6 Tinh thần, +2 Uy tín).',
           'good'
         );
         return { ok: true, onTime: true, money: 40000 };
@@ -797,7 +803,7 @@
         this.pinnedDest = null;
       }
       this.addLog(
-        'Mang chìa khóa tới cho Chị Hoa từ 10:00 trở đi (trễ hẹn): Chị đã xoay tiền lẻ ở hàng bên, vẫn cảm ơn nhưng không trả 40.000đ công đúng hẹn.',
+        'Mình đến trả chìa khi đã qua 10:00. Chị Hoa đã đổi được tiền lẻ ở hàng bên. Chị cảm ơn mình, phần công 40.000đ đã lỡ hẹn.',
         'warn'
       );
       return { ok: true, onTime: false, money: 0 };
@@ -841,7 +847,7 @@
       if (!this.hasOutfit(outfitId)) return { ok: false, reason: 'NOT_OWNED' };
       const def = CFG.OUTFIT_DEFS?.[outfitId];
       this.outfit = outfitId;
-      this.addLog(`Đã thay sang: ${def?.name || outfitId}.`, 'info');
+      this.addLog(`Mình thay sang ${def?.name || outfitId}.`, 'info');
       return { ok: true };
     }
 
@@ -1045,7 +1051,7 @@
         this.statuses.injured = Math.max(this.statuses.injured, restDays + 1);
         healthDelta -= 5;
         tone = 'danger';
-        logText += ` Quá sức, Minh đau ${fatigue.injury}. Phải nghỉ ca đến sáng ngày ${this.statuses.workRestUntilDay}.`;
+        logText += ` Mình ráng quá nên đau ${fatigue.injury}. Cần dưỡng thương đến sáng ngày ${this.statuses.workRestUntilDay}.`;
       }
       const skillDelta = { [job.skillKey]: triggeredRisk ? 1 : job.skillGain };
       if (job.secondarySkillKey && job.secondarySkillGain) {
@@ -1370,7 +1376,7 @@
         staminaDelta: svc.staminaDelta,
         hungerDelta: svc.hungerDelta,
         reputationDelta: svc.repDelta,
-        logText: `Ghé Ngõ Đèn Mờ (${svc.name}, tốn ${formatVND(svc.cost)}): Tinh thần nhẹ nhõm hẳn (+${svc.moodDelta}).`,
+        logText: `Mình ghé ${svc.name} ở Ngõ Đèn Mờ, hết ${formatVND(svc.cost)}. Đầu óc nhẹ đi một chút (+${svc.moodDelta} Tinh thần).`,
         tone: 'info'
       });
     }
@@ -1399,7 +1405,7 @@
           healthDelta: 3,
           moodDelta: 4,
           skillDelta: { physical: 2 },
-          logText: 'Tập xà đơn ở vườn hoa Bờ Hồ, gân cốt dẻo dai hơn (+2 Thể chất).',
+          logText: 'Mình tập xà bên hồ. Lúc buông tay, vai đã bớt cứng (+2 Thể chất).',
           tone: 'good'
         });
       }
@@ -1408,7 +1414,7 @@
           hours: 1,
           moodDelta: 5,
           skillDelta: { intelligence: 2 },
-          logText: 'Ngồi xem các cụ đánh cờ tướng Bờ Hồ, học được nhiều nước tính sâu (+2 Thông minh).',
+          logText: 'Mình ngồi xem các cụ đánh cờ, học được cách nhịn một nước để chờ thời (+2 Thông minh).',
           tone: 'good'
         });
       }
@@ -1436,11 +1442,11 @@
       const moodBoost = Math.max(2, Math.floor(pay / 400000) * 3);
       this.mood = clamp(this.mood + moodBoost);
       this.reputation = clamp(this.reputation + 2);
-      this.addLog(`Đã trả ${formatVND(pay)} tiền nợ. Còn lại: ${formatVND(this.debt)}.`, 'good');
+      this.addLog(`Mình nộp ${formatVND(pay)} vào Sổ Nợ. Còn ${formatVND(this.debt)} phải trả.`, 'good');
 
       if (this.debt <= 0) {
         this.debt = 0;
-        this.addLog('Bạn đã trả sạch toàn bộ món nợ 15 triệu! Giờ có thể tiếp tục tích lũy đến hết ngày 30 để đổi đời.', 'good');
+        this.addLog('Mình trả sạch nợ rồi. Phần kiếm được từ giờ đến hết ngày 30 có thể dành cho mình và mẹ.', 'good');
       }
       return { ok: true, paid: pay };
     }
@@ -1449,7 +1455,7 @@
       const tier = CFG.LODGING_TIERS[tierId];
       if (!tier) return false;
       this.lodgingTier = tierId;
-      this.addLog(`Đã chuyển chỗ nghỉ sang: ${tier.name} (${formatVND(tier.rentPerNight)}/đêm).`, 'info');
+      this.addLog(`Mình dọn sang ${tier.name}, ${formatVND(tier.rentPerNight)} mỗi đêm.`, 'info');
       return true;
     }
 
@@ -1595,17 +1601,17 @@
         morningHook = 'Đã qua hẹn giao chìa khóa cho Chị Hoa hôm qua — có dịp ghé quán phở Khu 3 gửi lại chìa cho chị nhé.';
         this.addLog(morningHook, 'warn');
       } else if (this.keyErrand?.status === 'declined' && this.keyErrand.declinedDay === this.day - 1) {
-        morningHook = `Hôm qua Minh ${this.stats.yesterdaySummary}. Sáng nay có thể tiếp tục cày việc ổn định hoặc trả bớt nợ đầu ngày.`;
+        morningHook = `Hôm qua mình ${this.stats.yesterdaySummary}. Sáng nay có thể tiếp tục cày việc ổn định hoặc trả bớt nợ đầu ngày.`;
         this.addLog(morningHook, 'info');
       } else if (this.day === 2 && (this.stats?.shiftsAttempted || 0) >= 1 && this.keyErrand?.status === 'none') {
-        morningHook = `Hôm qua Minh ${this.stats.yesterdaySummary}. Hôm nay ghé Khu 4 Bãi Xe nói chuyện với Anh Tuấn xem có việc gửi gắm nhé.`;
+        morningHook = `Hôm qua mình ${this.stats.yesterdaySummary}. Hôm nay ghé Khu 4 Bãi Xe nói chuyện với Anh Tuấn xem có việc gửi gắm nhé.`;
         this.addLog(morningHook, 'info');
       }
       const message = global.HanoiStory?.familyMessage(this);
       if (message) this.addLog(message, 'info');
       this.flags.morningBanner = [morningHook, message].filter(Boolean).join('\n\n') || null;
 
-      this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội (${this.getWeatherLabel()}).`, 'info');
+      this.addLog(`Mình ra ngõ vào sáng ngày ${this.day}. ${this.getWeatherLabel()}.`, 'info');
       return { ok: true, ended: false, morningHook: this.flags.morningBanner, nightStay: stay };
     }
 
@@ -1729,6 +1735,8 @@
       if (data.skills) Object.assign(this.skills, data.skills);
       if (data.certificates) Object.assign(this.certificates, data.certificates);
       if (data.statuses) Object.assign(this.statuses, data.statuses);
+      // Recover saves from builds that healed the injury without clearing the work restriction.
+      if (this.statuses.injured <= 0) this.statuses.workRestUntilDay = 0;
       if (data.flags) Object.assign(this.flags, data.flags);
       if (!Array.isArray(this.flags.completedSideStories)) this.flags.completedSideStories = [];
       if (!Array.isArray(this.flags.seenStories)) this.flags.seenStories = [];
@@ -1758,5 +1766,6 @@
 
   global.NobodySim = NobodySim;
   global.NobodyFormatVND = formatVND;
+  global.NobodyFormatClock = formatClock;
   global.NobodyGetDayPhase = getDayPhase;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -53,6 +53,7 @@
       this.nearbySpot = null;
       this.paused = false;
       this.transition = null;
+      this.exitBadges = {};
 
       this.keys = { left: false, right: false };
       this.imageCache = {};
@@ -167,7 +168,6 @@
       window.addEventListener("keydown", (e) => {
         if (
           this.paused ||
-          this.transition ||
           document.getElementById("hud-utils")?.classList.contains("open")
         )
           return;
@@ -180,15 +180,19 @@
         const code = e.code;
         if (code === "ArrowLeft" || code === "KeyA") {
           e.preventDefault();
+          // Record a held direction during the fade; step() moves only after the swap.
           this.keys.left = true;
           this.targetX = null;
           this.pendingSpot = null;
+          this.pendingNpc = null;
         } else if (code === "ArrowRight" || code === "KeyD") {
           e.preventDefault();
           this.keys.right = true;
           this.targetX = null;
           this.pendingSpot = null;
+          this.pendingNpc = null;
         } else if (code === "KeyE" || code === "Enter" || code === "Space") {
+          if (this.transition) return;
           const tag = document.activeElement && document.activeElement.tagName;
           if (
             code !== "KeyE" &&
@@ -234,18 +238,23 @@
         });
 
         this.canvas.addEventListener("click", (e) => {
-          if (this.paused) return;
+          if (this.paused || this.transition) return;
           const rect = this.canvas.getBoundingClientRect();
           const sx = ((e.clientX - rect.left) / rect.width) * Zones.VIEW_W;
           const sy = ((e.clientY - rect.top) / rect.height) * Zones.WORLD_H;
           const wx = sx + this.cameraX;
 
           const z = Zones.getZone(this.zoneId);
-          if (z.leftExit && sx < 130 && sy > 480 && sy < 580) {
+          const hitExit = (key) => {
+            const bounds = this.exitBadges?.[key];
+            return bounds && sx >= bounds.x && sx <= bounds.x + bounds.w &&
+              sy >= bounds.y && sy <= bounds.y + bounds.h;
+          };
+          if (z.leftExit && hitExit("left")) {
             this.walkTo(16, null);
             return;
           }
-          if (z.rightExit && sx > Zones.VIEW_W - 130 && sy > 480 && sy < 580) {
+          if (z.rightExit && hitExit("right")) {
             this.walkTo(z.width - 16, null);
             return;
           }
@@ -253,7 +262,7 @@
           // Check click on Named NPC for dialogue/guidance
           const clickedNpc = this._findNpcAt(wx, sy);
           if (clickedNpc) {
-            if (Math.abs(this.playerX - clickedNpc.x) <= 95) {
+            if (Math.abs(this.playerX - clickedNpc.x) <= (clickedNpc.interactionRadius ?? 95)) {
               if (typeof this.onInteractNpc === "function") {
                 this.onInteractNpc(clickedNpc);
               }
@@ -297,7 +306,7 @@
 
     nearbyNpc() {
       const npc = Npcs?.getZoneNpcs(this.zoneId, this.getHour()).find(
-        n => Math.abs(n.x - this.playerX) <= 95,
+        n => Math.abs(n.x - this.playerX) <= (n.interactionRadius ?? 95),
       );
       if (!npc || !this.nearbySpot) return npc;
       return Math.abs(npc.x - this.playerX) <= Math.abs(this.nearbySpot.x - this.playerX)
@@ -338,7 +347,8 @@
 
     walkTo(x, spot = null, npc = null) {
       const z = Zones.getZone(this.zoneId);
-      const dest = npc ? x + (this.playerX < x ? -84 : 84) : x;
+      const approach = (npc?.interactionRadius ?? 95) - 11;
+      const dest = npc ? x + (this.playerX < x ? -approach : approach) : x;
       this.targetX = Math.max(12, Math.min(z.width - 12, dest));
       this.pendingSpot = spot;
       this.pendingNpc = npc;
@@ -365,6 +375,7 @@
     }
 
     _applyZoneSwap(nextZone, spawnX) {
+      this.exitBadges = {};
       this.zoneId = nextZone.id;
       this.streetSpeech = null;
       this.ambientBubble = null;
@@ -639,7 +650,7 @@
       if (
         phase !== this._lastPhase ||
         Math.abs(hour - this._lastHour) >= 2 ||
-        (hour !== this._lastHour && [11, 18, 19, 20].includes(hour))
+        [11, 18, 19, 20].some(mark => this._lastHour < mark && hour >= mark)
       ) {
         this.timeCue = {
           hour: this.getHour(),
@@ -1225,14 +1236,17 @@
       ctx.save();
       const zone = Zones.getZone(this.zoneId);
       const near = alignRight
-        ? this.playerX >= zone.width - 80
-        : this.playerX <= 80;
-      const displayLabel =
-        (near ? "[E] Sang khu · " : "") + (isPinnedDir ? `📌 ${label}` : label);
+        ? this.playerX >= zone.width - 34
+        : this.playerX <= 34;
+      const exit = alignRight ? zone.rightExit : zone.leftExit;
+      const plan = near ? Zones.computeTravelCost(zone.id, exit.target, "walk") : null;
+      const displayLabel = (near ? "[E] " : "") + (isPinnedDir ? `📌 ${label}` : label) +
+        (plan ? ` · ${Zones.formatTravelDuration(plan.hours)} · ${plan.staminaDelta} thể lực` : "");
       ctx.font = "bold 14.5px 'Noto Sans VN', system-ui, sans-serif";
       const w = ctx.measureText(displayLabel).width + 26;
       const bx = alignRight ? edgeX - w : edgeX;
       const by = 524;
+      this.exitBadges[alignRight ? "right" : "left"] = { x: bx, y: by, w, h: 32 };
       ctx.fillStyle = isPinnedDir
         ? "rgba(46, 34, 14, 0.95)"
         : "rgba(25, 44, 33, 0.92)";

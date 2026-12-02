@@ -122,7 +122,7 @@ fs.mkdirSync(out, { recursive: true });
     );
     assert.match(
       await modal.locator("#street-map-fare").innerText(),
-      /0đ.*1 giờ.*-5 thể lực/,
+      /0đ.*1 giờ 15 phút.*-5 thể lực/,
     );
     await modal.getByRole("button", { name: "Ghim", exact: true }).tap();
     assert.equal(

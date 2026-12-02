@@ -135,7 +135,7 @@
       details.append(skills);
       for (const log of app.sim.logs.slice(0, 8)) {
         const line = document.createElement("p");
-        line.textContent = `Ngày ${log.day}, ${log.hour}h · ${log.text}`;
+        line.textContent = `Ngày ${log.day}, ${global.NobodyFormatClock(log.hour)} · ${log.text}`;
         details.append(line);
       }
       body.append(details);

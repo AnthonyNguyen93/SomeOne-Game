@@ -106,3 +106,30 @@ test("rain conditions are committed per shift and overwork can cause a missed de
   assert.equal(loaded.day, 9);
   assert.equal(loaded.canDoJob("parking").ok, true);
 });
+
+test("paid treatment clears the job lock and old healed saves recover without another charge", () => {
+  const sim = new Sim({
+    day: 1, hour: 9.25, money: 54000, stamina: 95, hunger: 90, health: 75,
+    statuses: { injured: 2, workRestUntilDay: 3 }
+  });
+  assert.equal(sim.canDoJob("scrap").ok, false);
+  const before = sim.serialize();
+  assert.equal(sim.treatInjury().reason, "NO_MONEY");
+  assert.equal(sim.serialize(), before);
+
+  sim.money = 100000;
+  assert.equal(sim.treatInjury().ok, true);
+  assert.equal(sim.money, 45000);
+  assert.equal(sim.hour, 10.25);
+  assert.equal(sim.statuses.injured, 0);
+  assert.equal(sim.statuses.workRestUntilDay, 0);
+  assert.equal(sim.canDoJob("scrap").ok, true);
+  assert.equal(sim.treatInjury().reason, "NO_INJURY");
+
+  const old = JSON.parse(sim.serialize());
+  old.statuses.workRestUntilDay = 3;
+  const restored = new Sim(old);
+  assert.equal(restored.statuses.workRestUntilDay, 0);
+  assert.equal(restored.money, 45000);
+  assert.equal(restored.canDoJob("scrap").ok, true);
+});

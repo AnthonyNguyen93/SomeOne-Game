@@ -109,7 +109,7 @@
     ctx.fillStyle = "#eddbac";
     ctx.font = "22px 'Noto Serif VN', Georgia, serif";
     ctx.fillText(
-      `${String(notice.hour).padStart(2, "0")}:00 · ${p.title}`,
+      `${global.NobodyFormatClock(notice.hour)} · ${p.title}`,
       640,
       top + 31,
     );
