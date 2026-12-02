@@ -1537,9 +1537,21 @@ kbd {
 .work-parking-lanes > .btn:last-child {
   grid-column: 1/-1;
 }
-.work-parking-lane[data-blocked="true"] {
-  border-color: #ae7054;
-  background: #392820;
+.parking-path {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 38px;
+  border-inline: 2px solid #bc9d61;
+  border-radius: 4px;
+  background: repeating-linear-gradient(to bottom, #b6a47e 0 5px, transparent 5px 9px)
+    center / 2px 100% no-repeat #151b19;
+}
+.work-parking-lane .parking-path .work-prop {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  transform: rotate(-90deg);
 }
 @media (max-width: 600px) {
   .work-parking-lanes {
@@ -1892,6 +1904,11 @@ body {
   background: #8d7a4020;
   border-color: #a48b56;
   font-family: "Noto Serif VN", Georgia, serif;
+}
+.story-banner .pin-badge {
+  color: #302819;
+  background: #edd7a6;
+  border-color: #8f753d;
 }
 .story-objective-text {
   color: #3c3827;
@@ -4012,6 +4029,119 @@ ul.modal-note {
   display: none;
 }
 
+/* Reserve little vertical space for results without shrinking the tap targets. */
+.modal-card:has(.work-gambling) {
+  width: min(820px, 96vw);
+  gap: 8px;
+}
+.work-gambling .work-scene-art {
+  height: 70px;
+  min-height: 70px;
+  aspect-ratio: auto;
+}
+.work-gambling .work-scene-caption {
+  padding: 8px 12px;
+}
+.work-gambling .work-content {
+  padding: 8px;
+}
+.work-gambling .mg-wrap {
+  gap: 6px;
+}
+.work-gambling .mg-dish-btn {
+  min-height: 48px;
+  gap: 1px;
+}
+.work-gambling .mg-mascot-grid {
+  padding: 6px;
+  gap: 6px;
+}
+.work-gambling .mg-gambling-result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.work-gambling .mg-dice-row:empty {
+  display: none;
+}
+.work-gambling .mg-die-chip {
+  padding: 3px 8px;
+  font-size: 14px;
+}
+.work-gambling .mg-feedback {
+  padding: 5px 8px;
+}
+
+@media (min-width: 560px) {
+  .work-gambling .mg-mascot-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .modal-card:has(.work-gambling) {
+    padding: 7px;
+    gap: 4px;
+  }
+  .work-gambling .work-scene-art {
+    display: none;
+  }
+  #modal-body:has(.work-gambling) > .modal-desc {
+    display: none;
+  }
+  .work-gambling .mg-gambling-controls {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr);
+    grid-template-areas:
+      "tabs  board"
+      "stake board"
+      "intel result";
+    align-items: start;
+  }
+  .work-gambling .mg-tabs {
+    grid-area: tabs;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .work-gambling .mg-tabs .btn {
+    min-width: 0;
+    padding-inline: 4px;
+    white-space: normal;
+    font-size: 12px;
+  }
+  .work-gambling .mg-dish-btn {
+    height: 44px;
+    flex-direction: row;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .work-gambling .mg-ico {
+    font-size: 18px;
+  }
+  .modal-card:has(.work-gambling) #modal-body {
+    padding: 4px;
+  }
+  .work-gambling .mg-gambling-stakes { grid-area: stake; }
+  .work-gambling .mg-gambling-board { grid-area: board; }
+  .work-gambling .mg-gambling-result { grid-area: result; }
+  .work-gambling .mg-note {
+    grid-area: intel;
+    margin: 0;
+    font-size: 11px;
+  }
+  .work-gambling .mg-mascot-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .work-gambling .mg-dish-btn,
+  .work-gambling .mg-tabs .btn,
+  .work-gambling .mg-gambling-stakes .btn,
+  .work-gambling .mg-gambling-board > .btn {
+    min-height: 44px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -4683,7 +4813,7 @@ ul.modal-note {
       details.append(skills);
       for (const log of app.sim.logs.slice(0, 8)) {
         const line = document.createElement("p");
-        line.textContent = `Ngày ${log.day}, ${log.hour}h · ${log.text}`;
+        line.textContent = `Ngày ${log.day}, ${global.NobodyFormatClock(log.hour)} · ${log.text}`;
         details.append(line);
       }
       body.append(details);
@@ -5198,6 +5328,11 @@ ul.modal-note {
     return String(Math.max(0, Math.min(99, Math.floor(num)))).padStart(2, '0');
   }
 
+  function formatClock(hour) {
+    const minutes = Math.round(hour * 60);
+    return `${pad2(minutes / 60)}:${pad2(minutes % 60)}`;
+  }
+
   function getDayPhase(hour) {
     const h = Number.isFinite(hour) ? hour : 6;
     if (h < 11) return { id: 'morning', label: 'Sáng', icon: '🌅', isLateNight: false };
@@ -5348,7 +5483,7 @@ ul.modal-note {
 
     getFormattedClock() {
       const p = getDayPhase(this.hour);
-      return `${p.icon} ${String(this.hour).padStart(2, '0')}:00 (${p.label})`;
+      return `${p.icon} ${formatClock(this.hour)} (${p.label})`;
     }
 
     getNextDebtDeadline() {
@@ -5403,7 +5538,7 @@ ul.modal-note {
       const endHourDisplay = crossesDay ? CFG.START_HOUR : endHourRaw;
       const endHourLabel = crossesDay
         ? `06:00 (Qua ngày ${this.day + 1})`
-        : `${String(endHourDisplay).padStart(2, '0')}:00`;
+        : formatClock(endHourDisplay);
 
       // Exact same hunger ordering as applyAction + advanceTime
       const afterActionHunger = clamp(this.hunger + hungerDelta);
@@ -5447,11 +5582,11 @@ ul.modal-note {
       if (this.health <= 0) {
         this.health = 0;
         this.flags.ending = 'HEALTH_COLLAPSE';
-        this.addLog('Kiệt sức hoàn toàn, Minh phải nhập viện cấp cứu và không thể tiếp tục mưu sinh.', 'danger');
+        this.addLog('Mình kiệt sức, phải vào viện cấp cứu. Chuyến mưu sinh dừng ở đây.', 'danger');
       } else if (this.mood <= 0) {
         this.mood = 0;
         this.flags.ending = 'MOOD_BURNOUT';
-        this.addLog('Áp lực nợ nần và cô đơn kéo dài khiến Minh suy sụp tinh thần trầm trọng.', 'danger');
+        this.addLog('Nợ nần và những ngày một mình đã rút hết sức của mình. Mình phải dừng lại.', 'danger');
       }
     }
 
@@ -5559,14 +5694,14 @@ ul.modal-note {
       if (this.vehicle === 'owned_bike') return { ok: false, reason: 'ALREADY_OWNED' };
       if (this.vehicle === 'rented_bike') return { ok: false, reason: 'ALREADY_RENTED' };
       this.vehicle = 'rented_bike';
-      this.addLog('Đã thuê xe máy theo ngày (60.000đ/đêm) để chạy Shipper.', 'info');
+      this.addLog('Mình thuê xe chạy giao hàng, mỗi đêm để riêng 60.000đ trả tiền xe.', 'info');
       return { ok: true };
     }
 
     returnBike() {
       if (this.vehicle !== 'rented_bike') return { ok: false, reason: 'NOT_RENTED' };
       this.vehicle = 'none';
-      this.addLog('Đã trả lại xe máy thuê, không còn tốn 60.000đ/đêm.', 'info');
+      this.addLog('Mình đã trả xe thuê. Tối nay bớt được 60.000đ.', 'info');
       return { ok: true };
     }
 
@@ -5577,7 +5712,7 @@ ul.modal-note {
       this.money -= cost;
       this.vehicle = 'owned_bike';
       this.mood = clamp(this.mood + 10);
-      this.addLog(`Mua đứt chiếc Wave cũ (${formatVND(cost)})! Từ nay chạy Shipper không lo tiền thuê ngày.`, 'good');
+      this.addLog(`Mình mua được chiếc Wave cũ với ${formatVND(cost)}. Từ mai giao hàng bằng xe của mình.`, 'good');
       return { ok: true };
     }
 
@@ -5591,7 +5726,7 @@ ul.modal-note {
         moneyDelta: -cert.cost,
         staminaDelta: -10,
         skillDelta: cert.skillDelta,
-        logText: `Hoàn thành khóa học và nhận ${cert.name}!`,
+        logText: `Mình học xong và đã cầm ${cert.name} trong tay.`,
         tone: 'good'
       }).ok
         ? (() => { this.certificates[certId] = true; return { ok: true }; })()
@@ -5608,12 +5743,13 @@ ul.modal-note {
       const cost = this.getInjuryTreatmentCost();
       if (this.money < cost) return { ok: false, reason: 'NO_MONEY' };
       this.statuses.injured = 0;
+      this.statuses.workRestUntilDay = 0;
       return this.applyAction({
         hours: 1,
         moneyDelta: -cost,
         healthDelta: 24,
         moodDelta: 5,
-        logText: `Mình trả ${formatVND(cost)} để băng bó. Tay đã đỡ nhức khi cử động.`,
+        logText: `Mình trả ${formatVND(cost)} để băng bó. Đã hết thời gian dưỡng thương, mình có thể nhận ca khi đủ sức.`,
         tone: 'good'
       });
     }
@@ -5630,7 +5766,7 @@ ul.modal-note {
           hygieneDelta: 100,
           moodDelta: 10,
           reputationDelta: 1,
-          logText: 'Giặt ủi quần áo thơm tho sạch sẽ ngoài tiệm (15.000đ), tự tin hẳn lên.',
+          logText: 'Mình gửi giặt bộ áo với 15.000đ. Mai mặc đi xin việc cũng tự tin hơn.',
           tone: 'good'
         });
       }
@@ -5639,7 +5775,7 @@ ul.modal-note {
         hygieneDelta: 100,
         moodDelta: 6,
         staminaDelta: 2,
-        logText: 'Tắm rửa, vò sạch bộ quần áo ở bể nước, người nhẹ nhõm mát mẻ.',
+        logText: 'Mình tắm rồi vò sạch bộ áo ở bể nước. Cả người nhẹ hẳn.',
         tone: 'good'
       });
     }
@@ -5654,7 +5790,7 @@ ul.modal-note {
       if (this.hasOutfit(outfitId)) return { ok: true, owned: true };
       if (this.money < def.cost) {
         this.flags.outfitWishlist = outfitId;
-        this.addLog(`Ngắm "${def.name}" (${formatVND(def.cost)}) ở sạp Cô Lan nhưng chưa đủ tiền. Minh tự nhủ sẽ cày để mua bằng được!`, 'info');
+        this.addLog(`Mình ngắm "${def.name}" ở sạp Cô Lan, giá ${formatVND(def.cost)}. Chưa đủ tiền, mình hẹn cô ngày khác quay lại.`, 'info');
         return { ok: true, owned: false, wishlisted: true };
       }
       return { ok: true, owned: false, affordable: true };
@@ -5908,7 +6044,7 @@ ul.modal-note {
         label: 'Quán Phở Chị Hoa (Khu 3 · trước 10:00)'
       });
       this.addLog(
-        `Nhận lời Anh Tuấn: Ngày ${dueDay} từ 06:00 đến trước 10:00 giao chùm chìa khóa cho Chị Hoa ở quán phở Khu 3 (nhận 40.000đ).`,
+        `Mình nhận lời Anh Tuấn mang chìa khóa sang quán Chị Hoa ở Khu 3 ngày ${dueDay}, từ 06:00 đến trước 10:00. Kịp hẹn được 40.000đ.`,
         'info'
       );
       return { ok: true, dueDay };
@@ -5925,7 +6061,7 @@ ul.modal-note {
         completedOnTime: null,
         rewardPaid: false
       };
-      this.addLog('Từ chối khéo việc giao chìa khóa hộ Anh Tuấn để tập trung lo ca làm của mình.', 'info');
+      this.addLog('Mình báo Anh Tuấn không nhận giao chìa khóa vì sợ lỡ ca.', 'info');
       return { ok: true };
     }
 
@@ -5962,7 +6098,7 @@ ul.modal-note {
           this.pinnedDest = null;
         }
         this.addLog(
-          'Giao chùm chìa khóa cho Chị Hoa trước 10:00: Nhận 40.000đ tiền công, +6 Tinh thần, +2 Uy tín! Chị Hoa cũng giới thiệu việc bưng bê ở quán.',
+          'Mình mang chìa khóa đến trước 10:00. Chị Hoa gửi 40.000đ và bảo hôm nào ghé hỏi việc bưng bê (+6 Tinh thần, +2 Uy tín).',
           'good'
         );
         return { ok: true, onTime: true, money: 40000 };
@@ -5978,7 +6114,7 @@ ul.modal-note {
         this.pinnedDest = null;
       }
       this.addLog(
-        'Mang chìa khóa tới cho Chị Hoa từ 10:00 trở đi (trễ hẹn): Chị đã xoay tiền lẻ ở hàng bên, vẫn cảm ơn nhưng không trả 40.000đ công đúng hẹn.',
+        'Mình đến trả chìa khi đã qua 10:00. Chị Hoa đã đổi được tiền lẻ ở hàng bên. Chị cảm ơn mình, phần công 40.000đ đã lỡ hẹn.',
         'warn'
       );
       return { ok: true, onTime: false, money: 0 };
@@ -6022,7 +6158,7 @@ ul.modal-note {
       if (!this.hasOutfit(outfitId)) return { ok: false, reason: 'NOT_OWNED' };
       const def = CFG.OUTFIT_DEFS?.[outfitId];
       this.outfit = outfitId;
-      this.addLog(`Đã thay sang: ${def?.name || outfitId}.`, 'info');
+      this.addLog(`Mình thay sang ${def?.name || outfitId}.`, 'info');
       return { ok: true };
     }
 
@@ -6226,7 +6362,7 @@ ul.modal-note {
         this.statuses.injured = Math.max(this.statuses.injured, restDays + 1);
         healthDelta -= 5;
         tone = 'danger';
-        logText += ` Quá sức, Minh đau ${fatigue.injury}. Phải nghỉ ca đến sáng ngày ${this.statuses.workRestUntilDay}.`;
+        logText += ` Mình ráng quá nên đau ${fatigue.injury}. Cần dưỡng thương đến sáng ngày ${this.statuses.workRestUntilDay}.`;
       }
       const skillDelta = { [job.skillKey]: triggeredRisk ? 1 : job.skillGain };
       if (job.secondarySkillKey && job.secondarySkillGain) {
@@ -6551,7 +6687,7 @@ ul.modal-note {
         staminaDelta: svc.staminaDelta,
         hungerDelta: svc.hungerDelta,
         reputationDelta: svc.repDelta,
-        logText: `Ghé Ngõ Đèn Mờ (${svc.name}, tốn ${formatVND(svc.cost)}): Tinh thần nhẹ nhõm hẳn (+${svc.moodDelta}).`,
+        logText: `Mình ghé ${svc.name} ở Ngõ Đèn Mờ, hết ${formatVND(svc.cost)}. Đầu óc nhẹ đi một chút (+${svc.moodDelta} Tinh thần).`,
         tone: 'info'
       });
     }
@@ -6580,7 +6716,7 @@ ul.modal-note {
           healthDelta: 3,
           moodDelta: 4,
           skillDelta: { physical: 2 },
-          logText: 'Tập xà đơn ở vườn hoa Bờ Hồ, gân cốt dẻo dai hơn (+2 Thể chất).',
+          logText: 'Mình tập xà bên hồ. Lúc buông tay, vai đã bớt cứng (+2 Thể chất).',
           tone: 'good'
         });
       }
@@ -6589,7 +6725,7 @@ ul.modal-note {
           hours: 1,
           moodDelta: 5,
           skillDelta: { intelligence: 2 },
-          logText: 'Ngồi xem các cụ đánh cờ tướng Bờ Hồ, học được nhiều nước tính sâu (+2 Thông minh).',
+          logText: 'Mình ngồi xem các cụ đánh cờ, học được cách nhịn một nước để chờ thời (+2 Thông minh).',
           tone: 'good'
         });
       }
@@ -6617,11 +6753,11 @@ ul.modal-note {
       const moodBoost = Math.max(2, Math.floor(pay / 400000) * 3);
       this.mood = clamp(this.mood + moodBoost);
       this.reputation = clamp(this.reputation + 2);
-      this.addLog(`Đã trả ${formatVND(pay)} tiền nợ. Còn lại: ${formatVND(this.debt)}.`, 'good');
+      this.addLog(`Mình nộp ${formatVND(pay)} vào Sổ Nợ. Còn ${formatVND(this.debt)} phải trả.`, 'good');
 
       if (this.debt <= 0) {
         this.debt = 0;
-        this.addLog('Bạn đã trả sạch toàn bộ món nợ 15 triệu! Giờ có thể tiếp tục tích lũy đến hết ngày 30 để đổi đời.', 'good');
+        this.addLog('Mình trả sạch nợ rồi. Phần kiếm được từ giờ đến hết ngày 30 có thể dành cho mình và mẹ.', 'good');
       }
       return { ok: true, paid: pay };
     }
@@ -6630,7 +6766,7 @@ ul.modal-note {
       const tier = CFG.LODGING_TIERS[tierId];
       if (!tier) return false;
       this.lodgingTier = tierId;
-      this.addLog(`Đã chuyển chỗ nghỉ sang: ${tier.name} (${formatVND(tier.rentPerNight)}/đêm).`, 'info');
+      this.addLog(`Mình dọn sang ${tier.name}, ${formatVND(tier.rentPerNight)} mỗi đêm.`, 'info');
       return true;
     }
 
@@ -6776,17 +6912,17 @@ ul.modal-note {
         morningHook = 'Đã qua hẹn giao chìa khóa cho Chị Hoa hôm qua — có dịp ghé quán phở Khu 3 gửi lại chìa cho chị nhé.';
         this.addLog(morningHook, 'warn');
       } else if (this.keyErrand?.status === 'declined' && this.keyErrand.declinedDay === this.day - 1) {
-        morningHook = `Hôm qua Minh ${this.stats.yesterdaySummary}. Sáng nay có thể tiếp tục cày việc ổn định hoặc trả bớt nợ đầu ngày.`;
+        morningHook = `Hôm qua mình ${this.stats.yesterdaySummary}. Sáng nay có thể tiếp tục cày việc ổn định hoặc trả bớt nợ đầu ngày.`;
         this.addLog(morningHook, 'info');
       } else if (this.day === 2 && (this.stats?.shiftsAttempted || 0) >= 1 && this.keyErrand?.status === 'none') {
-        morningHook = `Hôm qua Minh ${this.stats.yesterdaySummary}. Hôm nay ghé Khu 4 Bãi Xe nói chuyện với Anh Tuấn xem có việc gửi gắm nhé.`;
+        morningHook = `Hôm qua mình ${this.stats.yesterdaySummary}. Hôm nay ghé Khu 4 Bãi Xe nói chuyện với Anh Tuấn xem có việc gửi gắm nhé.`;
         this.addLog(morningHook, 'info');
       }
       const message = global.HanoiStory?.familyMessage(this);
       if (message) this.addLog(message, 'info');
       this.flags.morningBanner = [morningHook, message].filter(Boolean).join('\n\n') || null;
 
-      this.addLog(`Bắt đầu Ngày ${this.day} tại Phố Cổ Hà Nội (${this.getWeatherLabel()}).`, 'info');
+      this.addLog(`Mình ra ngõ vào sáng ngày ${this.day}. ${this.getWeatherLabel()}.`, 'info');
       return { ok: true, ended: false, morningHook: this.flags.morningBanner, nightStay: stay };
     }
 
@@ -6910,6 +7046,8 @@ ul.modal-note {
       if (data.skills) Object.assign(this.skills, data.skills);
       if (data.certificates) Object.assign(this.certificates, data.certificates);
       if (data.statuses) Object.assign(this.statuses, data.statuses);
+      // Recover saves from builds that healed the injury without clearing the work restriction.
+      if (this.statuses.injured <= 0) this.statuses.workRestUntilDay = 0;
       if (data.flags) Object.assign(this.flags, data.flags);
       if (!Array.isArray(this.flags.completedSideStories)) this.flags.completedSideStories = [];
       if (!Array.isArray(this.flags.seenStories)) this.flags.seenStories = [];
@@ -6939,6 +7077,7 @@ ul.modal-note {
 
   global.NobodySim = NobodySim;
   global.NobodyFormatVND = formatVND;
+  global.NobodyFormatClock = formatClock;
   global.NobodyGetDayPhase = getDayPhase;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -7435,8 +7574,8 @@ ul.modal-note {
       leftExit: { target: 'street', spawnX: 1140, label: '◀ Về Mặt Phố Cổ' },
       rightExit: { target: 'parking_office', spawnX: 110, label: 'Sang Phố Bãi Xe ▶' },
       spots: [
-        { id: 'chi_hoa', label: 'Chị Hoa — Lời Hẹn', x: 410, width: 70, kind: 'story', desc: 'Gặp Chị Hoa để giao chìa khóa, hỏi chuyến nước dùng và việc quán mới.' },
-        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 275, width: 195, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
+        { id: 'chi_hoa', label: 'Chị Hoa — Lời Hẹn', x: 410, width: 124, kind: 'story', desc: 'Gặp Chị Hoa để giao chìa khóa, hỏi chuyến nước dùng và việc quán mới.' },
+        { id: 'waiter_job', jobId: 'waiter', label: 'Quán Phở — Bưng Bê', x: 275, width: 120, kind: 'job', desc: 'Nhớ order, bưng đồ ăn nhanh không đổ (Yêu cầu Giao tiếp >= 12).' },
         { id: 'banhmi_cart', label: 'Xe Bánh Mì Vỉa Hè', x: 675, width: 150, kind: 'life', desc: 'Mua ổ bánh mì trứng 20.000đ ăn vội cho đỡ đói.' },
         { id: 'barista_job', jobId: 'barista', label: 'Tiệm Trà Sữa – Cafe', x: 1005, width: 205, kind: 'job', desc: 'Pha chế đúng công thức cho khách trẻ (Yêu cầu Kỹ thuật >= 12 hoặc Chứng chỉ).' }
       ]
@@ -7541,6 +7680,14 @@ ul.modal-note {
     return null;
   }
 
+  function formatTravelDuration(hours) {
+    const minutes = Math.round(hours * 60);
+    const wholeHours = Math.floor(minutes / 60);
+    const remainder = minutes % 60;
+    if (!wholeHours) return remainder ? `${remainder} phút` : '0 giờ';
+    return remainder ? `${wholeHours} giờ ${remainder} phút` : `${wholeHours} giờ`;
+  }
+
   function computeTravelCost(fromId, toId, mode, sim) {
     const from = getZone(fromId);
     const to = getZone(toId);
@@ -7548,12 +7695,12 @@ ul.modal-note {
 
     const dist = Math.abs((from.order || 0) - (to.order || 0));
     if (mode === 'walk') {
-      const hours = dist >= 2 ? 1 : 0;
-      const staminaDelta = dist >= 2 ? -5 : 0;
+      const hours = dist / 4;
+      const staminaDelta = -dist;
       return { ok: true, mode, cost: 0, hours, staminaDelta, label: 'Đi bộ' };
     }
     if (mode === 'bus') {
-      return { ok: true, mode, cost: 7000, hours: dist >= 3 ? 1 : 0, staminaDelta: 0, label: 'Xe buýt (7k)' };
+      return { ok: true, mode, cost: 7000, hours: dist >= 3 ? 0.5 : 0, staminaDelta: 0, label: 'Xe buýt' };
     }
     if (mode === 'bike') {
       const hasOwn = sim && typeof sim.hasBike === 'function' && sim.hasBike();
@@ -7564,7 +7711,7 @@ ul.modal-note {
         cost,
         hours: 0,
         staminaDelta: 0,
-        label: hasOwn ? 'Tự chạy xe máy (0đ)' : 'Bắt Xe ôm (20k)'
+        label: hasOwn ? 'Tự chạy xe máy' : 'Xe ôm'
       };
     }
     return { ok: false, reason: 'INVALID_MODE' };
@@ -7578,7 +7725,8 @@ ul.modal-note {
     ZONES,
     getZone,
     findNearbySpot,
-    computeTravelCost
+    computeTravelCost,
+    formatTravelDuration
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -7622,6 +7770,7 @@ ul.modal-note {
       name: "Chị Hoa (Quán Phở)",
       role: "Chủ quán Phở - Bún Chả",
       x: 410,
+      interactionRadius: 68,
       spriteIdx: 1,
       tint: null,
       topics: {
@@ -8547,7 +8696,7 @@ ul.modal-note {
     ctx.fillStyle = "#eddbac";
     ctx.font = "22px 'Noto Serif VN', Georgia, serif";
     ctx.fillText(
-      `${String(notice.hour).padStart(2, "0")}:00 · ${p.title}`,
+      `${global.NobodyFormatClock(notice.hour)} · ${p.title}`,
       640,
       top + 31,
     );
@@ -9227,6 +9376,7 @@ ul.modal-note {
       this.nearbySpot = null;
       this.paused = false;
       this.transition = null;
+      this.exitBadges = {};
 
       this.keys = { left: false, right: false };
       this.imageCache = {};
@@ -9341,7 +9491,6 @@ ul.modal-note {
       window.addEventListener("keydown", (e) => {
         if (
           this.paused ||
-          this.transition ||
           document.getElementById("hud-utils")?.classList.contains("open")
         )
           return;
@@ -9354,15 +9503,19 @@ ul.modal-note {
         const code = e.code;
         if (code === "ArrowLeft" || code === "KeyA") {
           e.preventDefault();
+          // Record a held direction during the fade; step() moves only after the swap.
           this.keys.left = true;
           this.targetX = null;
           this.pendingSpot = null;
+          this.pendingNpc = null;
         } else if (code === "ArrowRight" || code === "KeyD") {
           e.preventDefault();
           this.keys.right = true;
           this.targetX = null;
           this.pendingSpot = null;
+          this.pendingNpc = null;
         } else if (code === "KeyE" || code === "Enter" || code === "Space") {
+          if (this.transition) return;
           const tag = document.activeElement && document.activeElement.tagName;
           if (
             code !== "KeyE" &&
@@ -9408,18 +9561,23 @@ ul.modal-note {
         });
 
         this.canvas.addEventListener("click", (e) => {
-          if (this.paused) return;
+          if (this.paused || this.transition) return;
           const rect = this.canvas.getBoundingClientRect();
           const sx = ((e.clientX - rect.left) / rect.width) * Zones.VIEW_W;
           const sy = ((e.clientY - rect.top) / rect.height) * Zones.WORLD_H;
           const wx = sx + this.cameraX;
 
           const z = Zones.getZone(this.zoneId);
-          if (z.leftExit && sx < 130 && sy > 480 && sy < 580) {
+          const hitExit = (key) => {
+            const bounds = this.exitBadges?.[key];
+            return bounds && sx >= bounds.x && sx <= bounds.x + bounds.w &&
+              sy >= bounds.y && sy <= bounds.y + bounds.h;
+          };
+          if (z.leftExit && hitExit("left")) {
             this.walkTo(16, null);
             return;
           }
-          if (z.rightExit && sx > Zones.VIEW_W - 130 && sy > 480 && sy < 580) {
+          if (z.rightExit && hitExit("right")) {
             this.walkTo(z.width - 16, null);
             return;
           }
@@ -9427,7 +9585,7 @@ ul.modal-note {
           // Check click on Named NPC for dialogue/guidance
           const clickedNpc = this._findNpcAt(wx, sy);
           if (clickedNpc) {
-            if (Math.abs(this.playerX - clickedNpc.x) <= 95) {
+            if (Math.abs(this.playerX - clickedNpc.x) <= (clickedNpc.interactionRadius ?? 95)) {
               if (typeof this.onInteractNpc === "function") {
                 this.onInteractNpc(clickedNpc);
               }
@@ -9471,7 +9629,7 @@ ul.modal-note {
 
     nearbyNpc() {
       const npc = Npcs?.getZoneNpcs(this.zoneId, this.getHour()).find(
-        n => Math.abs(n.x - this.playerX) <= 95,
+        n => Math.abs(n.x - this.playerX) <= (n.interactionRadius ?? 95),
       );
       if (!npc || !this.nearbySpot) return npc;
       return Math.abs(npc.x - this.playerX) <= Math.abs(this.nearbySpot.x - this.playerX)
@@ -9512,7 +9670,8 @@ ul.modal-note {
 
     walkTo(x, spot = null, npc = null) {
       const z = Zones.getZone(this.zoneId);
-      const dest = npc ? x + (this.playerX < x ? -84 : 84) : x;
+      const approach = (npc?.interactionRadius ?? 95) - 11;
+      const dest = npc ? x + (this.playerX < x ? -approach : approach) : x;
       this.targetX = Math.max(12, Math.min(z.width - 12, dest));
       this.pendingSpot = spot;
       this.pendingNpc = npc;
@@ -9539,6 +9698,7 @@ ul.modal-note {
     }
 
     _applyZoneSwap(nextZone, spawnX) {
+      this.exitBadges = {};
       this.zoneId = nextZone.id;
       this.streetSpeech = null;
       this.ambientBubble = null;
@@ -9813,7 +9973,7 @@ ul.modal-note {
       if (
         phase !== this._lastPhase ||
         Math.abs(hour - this._lastHour) >= 2 ||
-        (hour !== this._lastHour && [11, 18, 19, 20].includes(hour))
+        [11, 18, 19, 20].some(mark => this._lastHour < mark && hour >= mark)
       ) {
         this.timeCue = {
           hour: this.getHour(),
@@ -10399,14 +10559,17 @@ ul.modal-note {
       ctx.save();
       const zone = Zones.getZone(this.zoneId);
       const near = alignRight
-        ? this.playerX >= zone.width - 80
-        : this.playerX <= 80;
-      const displayLabel =
-        (near ? "[E] Sang khu · " : "") + (isPinnedDir ? `📌 ${label}` : label);
+        ? this.playerX >= zone.width - 34
+        : this.playerX <= 34;
+      const exit = alignRight ? zone.rightExit : zone.leftExit;
+      const plan = near ? Zones.computeTravelCost(zone.id, exit.target, "walk") : null;
+      const displayLabel = (near ? "[E] " : "") + (isPinnedDir ? `📌 ${label}` : label) +
+        (plan ? ` · ${Zones.formatTravelDuration(plan.hours)} · ${plan.staminaDelta} thể lực` : "");
       ctx.font = "bold 14.5px 'Noto Sans VN', system-ui, sans-serif";
       const w = ctx.measureText(displayLabel).width + 26;
       const bx = alignRight ? edgeX - w : edgeX;
       const by = 524;
+      this.exitBadges[alignRight ? "right" : "left"] = { x: bx, y: by, w, h: 32 };
       ctx.fillStyle = isPinnedDir
         ? "rgba(46, 34, 14, 0.95)"
         : "rgba(25, 44, 33, 0.92)";
@@ -12534,9 +12697,17 @@ ul.modal-note {
       const lanes = el('div', 'work-parking-lanes'); actionRow.appendChild(lanes);
       const blocked = (pickupQueue[roundIdx].ticket + roundIdx) % 3;
       ['Trái', 'Giữa', 'Phải'].forEach((label, i) => {
-        const lane = el('button', 'btn work-parking-lane', `Lối ${label} — ${i === blocked ? 'có xe chắn, sẽ trầy' : 'trống, dắt an toàn'}`);
-        lane.type = 'button'; lane.dataset.blocked = String(i === blocked);
-        if (global.NobodyJobArt) lane.prepend(global.NobodyJobArt.prop(i === blocked ? 13 : 12, i === blocked ? 'Xe chắn lối' : 'Lối dắt xe'));
+        const lane = el('button', 'btn work-parking-lane', `Lối ${label}`);
+        lane.type = 'button';
+        lane.dataset.blocked = String(i === blocked);
+        lane.setAttribute('aria-description', i === blocked ? 'Một xe đỗ ngang vạch' : 'Vạch dắt xe');
+        const path = el('span', 'parking-path');
+        path.setAttribute('aria-hidden', 'true');
+        if (i === blocked) {
+          const obstacle = global.NobodyJobArt?.prop(13, '') || el('span', '', '🛵');
+          path.append(obstacle);
+        }
+        lane.prepend(path);
         lane.onclick = () => { if (ended || phase !== 'handoff') return; lanes.remove(); finishPick(pickedBike, i === blocked); };
         lanes.appendChild(lane);
       });
@@ -13909,13 +14080,14 @@ ul.modal-note {
       'Nai': '🦌'
     };
 
-    const wrap = el('div', 'mg-wrap');
+    container.closest('.work-park')?.classList.add('work-gambling');
+    const wrap = el('div', 'mg-wrap mg-gambling-controls');
     const intel = sim.skills.intelligence || 5;
     const intelEdgePct = Math.round((sim.getGamblingIntelligenceEdge ? sim.getGamblingIntelligenceEdge() : 0) * 18);
     const intelNote = el(
       'p',
       'mg-note',
-      `🧠 Thông minh hiện tại: ${intel}${intel >= 8 ? ` (Đang mở khóa Đọc Vị Lắc Bát +${intelEdgePct}% cơ hội bắt bài!)` : ' (Tăng Thông minh >= 8 qua đánh cờ/học nghề để đọc vị tốt hơn)'}`
+      `Thông minh ${intel} · ${intel >= 8 ? `+${intelEdgePct}% cơ hội đọc nhịp lắc` : 'Từ mức 8 có thể đọc nhịp lắc'}`
     );
 
     const tabs = el('div', 'mg-tabs');
@@ -13925,7 +14097,7 @@ ul.modal-note {
     tabTx.type = 'button';
     tabs.append(tabBc, tabTx);
 
-    const stakeRow = el('div', 'mg-actions');
+    const stakeRow = el('div', 'mg-actions mg-gambling-stakes');
     [10000, 20000, 50000, 100000].forEach((amt) => {
       const b = el('button', `btn${amt === stakePerPick ? ' active' : ''}`, fmt(amt));
       b.type = 'button';
@@ -13938,11 +14110,14 @@ ul.modal-note {
       stakeRow.appendChild(b);
     });
 
-    const board = el('div', 'mg-wrap');
+    const board = el('div', 'mg-wrap mg-gambling-board');
     const diceBox = el('div', 'mg-dice-row');
     const feedback = el('div', 'mg-feedback', 'Chọn cửa cược và mức tiền rồi xóc bát (tốn 1h).');
 
-    wrap.append(intelNote, tabs, stakeRow, board, diceBox, feedback);
+    const result = el('div', 'mg-gambling-result');
+    result.setAttribute('aria-live', 'polite');
+    result.append(diceBox, feedback);
+    wrap.append(intelNote, tabs, stakeRow, board, result);
     container.appendChild(wrap);
 
     function renderBoard() {
@@ -13993,8 +14168,8 @@ ul.modal-note {
           setTimeout(() => sound?.playSfx(res.net >= 0 ? 'coin' : 'error'), 260);
           feedback.className = res.net >= 0 ? 'mg-feedback good' : 'mg-feedback danger';
           feedback.textContent = res.net >= 0
-            ? `Mở bát: ${res.dice.join(' - ')}! Lãi ${fmt(res.net)}${res.readTell ? ' (Nhờ Thông minh đọc vị!)' : ''}`
-            : `Mở bát: ${res.dice.join(' - ')} — Trắng tay mất ${fmt(-res.net)}.`;
+            ? `Lãi ${fmt(res.net)}${res.readTell ? ' (đọc được nhịp lắc bát)' : ''}.`
+            : `Mất ${fmt(-res.net)}.`;
           onAfterAction?.();
         });
         board.appendChild(rollBtn);
@@ -14031,25 +14206,35 @@ ul.modal-note {
             return;
           }
           sound?.playSfx('dice');
-          diceBox.innerHTML = res.dice.map((d) => `<span class="mg-die-chip">🎲 ${d}</span>`).join('') + `<span class="mg-die-chip gold">Tổng: ${res.sum}</span>`;
+          diceBox.innerHTML = res.dice.map((d) => `<span class="mg-die-chip">🎲 ${d}</span>`).join('') + `<span class="mg-die-chip gold">Tổng ${res.sum}</span>`;
           setTimeout(() => sound?.playSfx(res.won ? 'coin' : 'error'), 260);
           feedback.className = res.won ? 'mg-feedback good' : 'mg-feedback danger';
           feedback.textContent = res.won
-            ? `Về ${res.sum} điểm! Thắng ${fmt(res.net)}${res.readTell ? ' (Thông minh bắt bài lắc bát!)' : ''}!`
-            : `Về ${res.sum} điểm${res.isTriple ? ' (BÃO nhà cái ăn hết!)' : ''}! Thua ${fmt(-res.net)}.`;
+            ? `Thắng ${fmt(res.net)}${res.readTell ? ' (đọc được nhịp lắc bát)' : ''}.`
+            : `${res.isTriple ? 'Ba mặt giống nhau. ' : ''}Mất ${fmt(-res.net)}.`;
           onAfterAction?.();
         });
         board.appendChild(rollBtn);
       }
     }
 
+    function clearResult() {
+      diceBox.replaceChildren();
+      feedback.className = 'mg-feedback';
+      feedback.textContent = 'Chọn cửa cược và mức tiền rồi xóc bát (tốn 1h).';
+    }
+
     tabBc.addEventListener('click', () => {
+      if (activeTab === 'baucua') return;
+      clearResult();
       activeTab = 'baucua';
       tabBc.classList.add('active');
       tabTx.classList.remove('active');
       renderBoard();
     });
     tabTx.addEventListener('click', () => {
+      if (activeTab === 'taixiu') return;
+      clearResult();
       activeTab = 'taixiu';
       tabTx.classList.add('active');
       tabBc.classList.remove('active');
@@ -16280,7 +16465,7 @@ ul.modal-note {
       const unaffordable = plan.ok && plan.cost > sim.money;
       this.fare.textContent = here
         ? "Chạm tên phố để chọn điểm đến."
-        : `${cost} · ${plan.hours} giờ · ${plan.staminaDelta} thể lực${unaffordable ? " · Không đủ tiền" : ""}`;
+        : `${cost} · ${global.HanoiZones.formatTravelDuration(plan.hours)} · ${plan.staminaDelta} thể lực${unaffordable ? " · Không đủ tiền" : ""}`;
       this.go.disabled = !plan.ok || unaffordable;
       this.go.textContent = here ? "Đang ở đây" : "Đi tới";
       this.pin.textContent = pinned === zone.id ? "Bỏ ghim" : "Ghim";
@@ -16949,7 +17134,7 @@ ul.modal-note {
       this.openModal('Về Ngõ Trọ', body => {
         const quote = document.createElement('p');
         quote.className = 'modal-note';
-        quote.textContent = `${plan.label} · ${fmt(plan.cost)} · ${plan.hours} giờ · ${plan.staminaDelta} thể lực`;
+        quote.textContent = `${plan.label} · ${fmt(plan.cost)} · ${Zones.formatTravelDuration(plan.hours)} · ${plan.staminaDelta} thể lực`;
         body.appendChild(quote);
         const go = this._makeBtn('Về trọ theo tuyến này', 'primary', () => {
           this.closeModal({ skipAlerts: true });
@@ -17172,7 +17357,7 @@ ul.modal-note {
           homeBtn.title = 'Mở Phòng Trọ Bình Dân (0đ · 0h)';
         } else {
           const homePlan = Zones.computeTravelCost(z.id, 'alley', this.travelMode, this.sim);
-          homeBtn.title = `Về Ngõ Trọ (${homePlan.label}: ${fmt(homePlan.cost)} • ${homePlan.hours}h${homePlan.staminaDelta ? ` • ${homePlan.staminaDelta} Thể lực` : ''})`;
+          homeBtn.title = `Về Ngõ Trọ (${homePlan.label}: ${fmt(homePlan.cost)} • ${Zones.formatTravelDuration(homePlan.hours)}${homePlan.staminaDelta ? ` • ${homePlan.staminaDelta} Thể lực` : ''})`;
         }
       }
       document.querySelectorAll('[data-zone-jump]').forEach((zb) => {
@@ -17181,7 +17366,7 @@ ul.modal-note {
           zb.title = 'Đang ở khu vực này (0đ)';
         } else {
           const p = Zones.computeTravelCost(z.id, zid, this.travelMode, this.sim);
-          zb.title = `${p.label}: ${fmt(p.cost)} • ${p.hours}h${p.staminaDelta ? ` • ${p.staminaDelta} Thể lực` : ''}`;
+          zb.title = `${p.label}: ${fmt(p.cost)} • ${Zones.formatTravelDuration(p.hours)}${p.staminaDelta ? ` • ${p.staminaDelta} Thể lực` : ''}`;
         }
       });
       if (this.elVehicle) {
@@ -17343,7 +17528,7 @@ ul.modal-note {
         li.className = `log-item tone-${entry.tone || 'info'}`;
         const stamp = document.createElement('span');
         stamp.className = 'log-time';
-        stamp.textContent = `[N${entry.day} ${String(entry.hour).padStart(2, '0')}h]`;
+        stamp.textContent = `[N${entry.day} ${global.NobodyFormatClock(entry.hour)}]`;
         li.append(stamp, ' ' + entry.text);
         this.elLogs.appendChild(li);
       }
@@ -17578,7 +17763,7 @@ ul.modal-note {
           }, 1));
         } else if (spot.id === 'pharmacy_market') {
           if (this.sim.statuses.injured > 0) {
-            actions.appendChild(this._makeBtn(`🩹 Khám & bó vết thương (${fmt(this.sim.getInjuryTreatmentCost())} • Hết chấn thương)`, 'primary', () => {
+            actions.appendChild(this._makeBtn(`🩹 Khám & bó vết thương (${fmt(this.sim.getInjuryTreatmentCost())} • Hết chấn thương và dưỡng thương · 1h)`, 'primary', () => {
               const res = this.sim.treatInjury();
               if (!res.ok) this.sim.addLog('Không đủ tiền khám vết thương!', 'warn');
               this.closeModal();
@@ -18290,7 +18475,7 @@ ul.modal-note {
         actions.className = 'modal-actions';
         if (this.sim.keyErrand?.status === 'accepted' && this.sim.day === this.sim.keyErrand.dueDay) {
           actions.appendChild(this._makeBtn('📌 Ghim Quán Phở Chị Hoa (Khu 3) lên Bản Đồ', 'primary', () => {
-            this.sim.setPinnedDest({ zoneId: 'food_street', spotId: 'waiter_job', label: 'Quán Phở Chị Hoa (Khu 3 · trước 10:00)' });
+            this.sim.setPinnedDest({ zoneId: 'food_street', spotId: 'chi_hoa', label: 'Quán Phở Chị Hoa (Khu 3 · trước 10:00)' });
             this.sim.saveToStorage();
             this.renderStoryBanner();
             this.closeModal();
@@ -18649,7 +18834,7 @@ ul.modal-note {
         );
         text(
           body,
-          `Công nền ${fmt(CFG.JOB_DEFS.shipper.basePay)} × tay nghề × hiệu suất. Đúng hẹn: đủ công đơn; muộn: 55%; chưa giao: 0. Không đền xe/hàng khi chỉ chậm. Thời gian 5h: ${s.hour}:00 → ${s.previewActionOutcome({ hours: 5 }).endHourLabel}. Giờ hẹn trong ca: Chị Hoa ${s.hour + 2}:00, Cô Lan ${s.hour + 4}:00 (mốc 18s/32s trên tuyến). Đường tắt: mỗi ô vàng mất 4 giây; đường vòng thêm bước. Đồng hồ chỉ chạy sau khi chọn tuyến. Lịch sẽ bỏ lỡ: ${s.keyErrand.status === "accepted" ? "hẹn chìa khóa trước 10:00; " : ""}ca quen cùng 5h${s.day === 15 ? " và nồi lẩu nếu qua giờ 20:00" : ""}.`,
+          `Công nền ${fmt(CFG.JOB_DEFS.shipper.basePay)} × tay nghề × hiệu suất. Đúng hẹn: đủ công đơn; muộn: 55%; chưa giao: 0. Không đền xe/hàng khi chỉ chậm. Thời gian 5h: ${global.NobodyFormatClock(s.hour)} → ${s.previewActionOutcome({ hours: 5 }).endHourLabel}. Giờ hẹn trong ca: Chị Hoa ${global.NobodyFormatClock(s.hour + 2)}, Cô Lan ${global.NobodyFormatClock(s.hour + 4)} (mốc 18s/32s trên tuyến). Đường tắt: mỗi ô vàng mất 4 giây; đường vòng thêm bước. Đồng hồ chỉ chạy sau khi chọn tuyến. Lịch sẽ bỏ lỡ: ${s.keyErrand.status === "accepted" ? "hẹn chìa khóa trước 10:00; " : ""}ca quen cùng 5h${s.day === 15 ? " và nồi lẩu nếu qua giờ 20:00" : ""}.`,
         );
         body.appendChild(
           this._makeBtn("Nhận chuyến — xem bản đồ tuyến", "primary", () =>
@@ -19385,7 +19570,7 @@ ul.modal-note {
             this._makeBtn("Ghim Quán Phở Chị Hoa", "", () => {
               this.sim.setPinnedDest({
                 zoneId: "food_street",
-                spotId: "waiter_job",
+                spotId: "chi_hoa",
                 label: "Quán Phở Chị Hoa (trước 10:00)",
               });
               this.sim.saveToStorage();
