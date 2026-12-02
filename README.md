@@ -2,7 +2,7 @@
 
 Game mô phỏng mưu sinh ở Hà Nội. Minh lên thành phố học đại học, mang theo khoản nợ 15 triệu đồng và có 30 ngày để tìm cách trả. Có tám khu phố, tám nghề, các tuyến quan hệ với hàng xóm và ba kết cục cho tuyến nợ.
 
-[Chơi bản online](https://anthonynguyen93.github.io/SomeOne-Game/) · [Tài liệu bàn giao](HANDOFF.md)
+[Chơi bản online](https://anthonynguyen93.github.io/SomeOne-Game/) · [Tài liệu bàn giao](HANDOFF.md) · [Quyền sử dụng](QUYEN_SU_DUNG.md)
 
 ## Chạy từ một workspace mới
 

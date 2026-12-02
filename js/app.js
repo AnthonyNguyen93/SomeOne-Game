@@ -266,6 +266,8 @@
         }
       });
 
+      document.getElementById('btn-credits')?.addEventListener('click', () => this.openCreditsModal());
+
       document.getElementById('btn-save')?.addEventListener('click', () => {
         if (this.world) this.sim.setWorldPosition(this.world.zoneId, this.world.playerX);
         this.sim.saveToStorage();
@@ -1886,6 +1888,20 @@
         actions.className = 'modal-actions';
         actions.appendChild(this._makeBtn('✓ Ghi nhớ & Tiếp tục', 'primary', () => this.closeModal()));
         body.appendChild(actions);
+      });
+    }
+
+    openCreditsModal() {
+      this.openModal('Thông tin & bản quyền', body => {
+        const notice = document.createElement('section');
+        notice.className = 'story-intro-card credits-notice';
+        notice.innerHTML = `
+          <h3>Ngõ Nhỏ, Đời Lớn</h3>
+          <p>© 2026 AnthonyNguyen93 · Phần nội dung và mã do dự án sở hữu được bảo lưu quyền.</p>
+          <p>Bạn có thể chơi và chia sẻ <a href="https://anthonynguyen93.github.io/SomeOne-Game/" target="_blank" rel="noopener">link chơi chính thức</a>. Vui lòng xin phép trước khi đăng lại bản game, phát hành bản sửa đổi hoặc bán lại phần thuộc quyền của dự án.</p>
+          <p>Phông chữ Noto theo <a href="assets/fonts/LICENSE.txt" download="Noto-SIL-OFL.txt">SIL Open Font License 1.1</a>. Giọng phố tổng hợp bằng Piper, dùng mô hình huấn luyện trên <a href="https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus" target="_blank" rel="noopener">VAIS 1000</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). Các tài sản của bên thứ ba giữ giấy phép riêng.</p>
+        `;
+        body.append(notice, this._makeBtn('Đóng', '', () => this.closeModal()));
       });
     }
 

@@ -8,6 +8,8 @@ Mã nguồn, cấu hình môi trường và dữ liệu ván chơi có vòng đ�
 
 ## Bản hiện tại
 
+- **Cài đặt / Tiện ích → Thông tin & bản quyền** ghi tên phát hành, link chơi chính thức và nguồn của bên thứ ba. Bản HTML nhúng nguyên văn giấy phép Noto để mở được cả khi tải game về. [Quyền sử dụng](QUYEN_SU_DUNG.md)
+
 - Tám kết cục lấy tên, lời kết, tranh khu phố và huy hiệu từ `NobodyDebtArc.ENDINGS`. Bộ sưu tập lưu trong `nobody_hanoi_endings_v1`, tách khỏi ván chơi. Trả sạch nợ và có 12 triệu cuối tháng cũng đủ đạt Đổi đời với trọ thường. Sau khi sạch nợ, hướng dẫn chuyển sang mục tiêu Wave, quỹ gia đình và chuyện quán mới.
 - Chế độ ngang thu gọn áp dụng cho điện thoại hoặc viewport ngang cao tối đa 540px. Nhiệm vụ mở được Cốt truyện & Hướng đi. Pha chế hiện bước chưa chọn đường/đá và chia bàn thao tác với nút hành động thành hai cột. Biển mép đường cho bấm E trong phạm vi 72 đơn vị và nhận click theo vị trí đã vẽ.
 - Save v6 lưu thu, chi và tiền trả nợ theo các giao dịch tiền túi. Tổng kết bao gồm phí đêm, thu/chi của vé cược hoặc ca quyết toán theo số tiền thực cộng/trừ. Ván cũ bắt đầu ghi từ khi tải bản mới. Mỗi chuỗi 3 ngày đủ no, không chấn thương hay ngất cộng 5 Tinh thần vào sáng hôm sau.

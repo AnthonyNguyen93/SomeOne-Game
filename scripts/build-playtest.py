@@ -17,10 +17,10 @@ def build(output: Path) -> None:
             if relative not in assets:
                 payload = base64.b64encode((root / relative).read_bytes()).decode('ascii')
                 extension = Path(relative).suffix.lower()
-                mime = {'.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff': 'font/woff', '.mp3': 'audio/mpeg'}[extension]
+                mime = {'.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.txt': 'text/plain;charset=utf-8'}[extension]
                 assets[relative] = 'data:' + mime + ';base64,' + payload
             return asset[1] + assets[relative] + asset[1]
-        return re.sub(r'''(['"])(assets/[^'"]+\.(?:jpg|png|webp|woff|mp3))\1''', asset_literal, source)
+        return re.sub(r'''(['"])(assets/[^'"]+\.(?:jpg|png|webp|woff|mp3|txt))\1''', asset_literal, source)
 
     def stylesheet(match):
         css = (root / match[1]).read_text(encoding='utf-8')

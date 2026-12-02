@@ -455,3 +455,13 @@ html[data-compact-landscape="true"] .work-scene[data-job="barista"] .barista-top
   flex-direction: row;
   min-height: 44px;
 }
+
+.credits-notice a {
+  color: #ffe3a4;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.credits-notice a:focus-visible {
+  outline: 2px solid #ffe3a4;
+  outline-offset: 2px;
+}
