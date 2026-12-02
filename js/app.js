@@ -1898,9 +1898,11 @@
         notice.innerHTML = `
           <h3>Ngõ Nhỏ, Đời Lớn</h3>
           <p>© 2026 AnthonyNguyen93 · Phần nội dung và mã do dự án sở hữu được bảo lưu quyền.</p>
-          <p>Bạn có thể chơi và chia sẻ <a href="https://anthonynguyen93.github.io/SomeOne-Game/" target="_blank" rel="noopener">link chơi chính thức</a>. Vui lòng xin phép trước khi đăng lại bản game, phát hành bản sửa đổi hoặc bán lại phần thuộc quyền của dự án.</p>
+          <p>Bạn có thể chơi và chia sẻ <a data-official-game-link href="https://anthonynguyen93.github.io/SomeOne-Game/" target="_blank" rel="noopener">link chơi chính thức</a>. Vui lòng xin phép trước khi đăng lại bản game, phát hành bản sửa đổi hoặc bán lại phần thuộc quyền của dự án.</p>
           <p>Phông chữ Noto theo <a href="assets/fonts/LICENSE.txt" download="Noto-SIL-OFL.txt">SIL Open Font License 1.1</a>. Giọng phố tổng hợp bằng Piper, dùng mô hình huấn luyện trên <a href="https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus" target="_blank" rel="noopener">VAIS 1000</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). Các tài sản của bên thứ ba giữ giấy phép riêng.</p>
         `;
+        const canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical) notice.querySelector('[data-official-game-link]').href = canonical.href;
         body.append(notice, this._makeBtn('Đóng', '', () => this.closeModal()));
       });
     }

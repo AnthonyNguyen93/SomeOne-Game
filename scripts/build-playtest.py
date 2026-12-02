@@ -2,6 +2,7 @@
 """Bundle this checkout into a self-contained HTML playtest; no third-party packages."""
 import argparse
 import base64
+import os
 from pathlib import Path
 import re
 
@@ -9,6 +10,14 @@ import re
 def build(output: Path) -> None:
     root = Path(__file__).resolve().parents[1]
     html = (root / 'index.html').read_text(encoding='utf-8')
+    production_host = os.getenv('VERCEL_PROJECT_PRODUCTION_URL', '')
+    if re.fullmatch(r'[a-zA-Z0-9.-]+\.[a-zA-Z0-9-]+', production_host):
+        html = re.sub(
+            r'(<link rel="canonical" href=")[^"]+',
+            lambda match: f'{match[1]}https://{production_host}/',
+            html,
+            count=1,
+        )
     assets = {}
 
     def inline_assets(source):

@@ -89,6 +89,8 @@ Trên Windows PowerShell, đặt biến bằng `$env:CHROMIUM_PATH = "C:\đườ
 
 ## Dựng và phát hành
 
+Để đưa bản chơi lên Vercel, chủ tài khoản import `AnthonyNguyen93/SomeOne-Game` trong [Vercel Dashboard](https://vercel.com/new). Giữ thư mục gốc của repo và các thiết lập trong `vercel.json`. Lệnh build dùng Python 3 để tạo `dist/index.html`. Vercel công khai thư mục `dist/` và dùng `VERCEL_PROJECT_PRODUCTION_URL` làm link chính thức trong bản dựng nếu biến được cung cấp. Kiểm tra link production trong cửa sổ ẩn danh trước khi đổi quyền xem repo GitHub. Dữ liệu save trên GitHub Pages và Vercel lưu riêng theo tên miền.
+
 Dùng Python 3.10 trở lên để dựng một HTML chứa các tài sản mà game tải khi chơi. Dựng từ thư mục repo. Trên Windows có thể dùng `py -3` thay cho `python3`.
 
 ```sh
